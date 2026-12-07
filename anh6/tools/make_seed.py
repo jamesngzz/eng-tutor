@@ -57,12 +57,12 @@ select gen_random_uuid(), id, id::text, jsonb_build_object('sub', id::text, 'ema
 from auth.users where email = 'chi@test.local' on conflict do nothing;""")
 (ROOT / "supabase" / "seed.local.sql").write_text("\n".join(local) + "\n", encoding="utf-8")
 
-prod = [head, "-- Chạy MỘT lần trên project thật, SAU migration. Sửa 2 chỗ đánh dấu SỬA trước khi chạy.",
+prod = [head, "-- Chạy MỘT lần trên project thật, SAU migration. Sửa chỗ đánh dấu SỬA trước khi chạy.",
         "begin;",
         "-- SỬA: email chị dùng đăng nhập chi.html (tạo user này trong Authentication → Users trước)",
         "insert into teachers(email, name) values ('EMAIL_CUA_CHI@example.com', 'Chị') on conflict do nothing;",
-        "-- SỬA: mã các em CLC trong danh sách dưới (hiện để trống)"]
-prod += common(lambda c: "replace(gen_random_uuid()::text, '-', '')", clc=set())
+        "-- Em CLC: A6-02, A6-03"]
+prod += common(lambda c: "replace(gen_random_uuid()::text, '-', '')", clc={"A6-02", "A6-03"})  # 2 em CLC (chị chốt 07/12)
 prod.append("commit;")
 (ROOT / "supabase" / "seed.prod.sql").write_text("\n".join(prod) + "\n", encoding="utf-8")
 print("ok", len(D["GIFTS"]), "gifts", D["STARS_START"])

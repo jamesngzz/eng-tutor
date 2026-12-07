@@ -1,13 +1,13 @@
 -- SINH TỰ ĐỘNG bởi anh6/tools/make_seed.py từ legacy. Không sửa tay.
 
--- Chạy MỘT lần trên project thật, SAU migration. Sửa 2 chỗ đánh dấu SỬA trước khi chạy.
+-- Chạy MỘT lần trên project thật, SAU migration. Sửa chỗ đánh dấu SỬA trước khi chạy.
 begin;
 -- SỬA: email chị dùng đăng nhập chi.html (tạo user này trong Authentication → Users trước)
 insert into teachers(email, name) values ('EMAIL_CUA_CHI@example.com', 'Chị') on conflict do nothing;
--- SỬA: mã các em CLC trong danh sách dưới (hiện để trống)
+-- Em CLC: A6-02, A6-03
 insert into students(code, token, clc) values ('A6-01', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;
-insert into students(code, token, clc) values ('A6-02', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;
-insert into students(code, token, clc) values ('A6-03', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;
+insert into students(code, token, clc) values ('A6-02', replace(gen_random_uuid()::text, '-', ''), true) on conflict (code) do nothing;
+insert into students(code, token, clc) values ('A6-03', replace(gen_random_uuid()::text, '-', ''), true) on conflict (code) do nothing;
 insert into students(code, token, clc) values ('A6-04', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;
 insert into students(code, token, clc) values ('A6-99', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;
 insert into star_ledger(student_code, delta, requested, kind, reason, reason_key, created_by) values ('A6-01', 51, 51, 'class_start', 'Sao trên lớp', 'start', 'system') on conflict do nothing;
