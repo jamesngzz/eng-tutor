@@ -119,6 +119,7 @@ hook("render",function(o,a){
  const r=o.apply(this,a);
  // Trang chị chỉ vào bằng URL chi.html: bản cho em không có nút "Chị xem" (chị dặn 07/12)
  document.querySelectorAll('#app [onclick="teacher()"]').forEach(b=>b.remove());
+ document.querySelectorAll('a[target=_blank]').forEach(x=>x.rel="noopener noreferrer"); // link có token: không lộ qua Referer
  if(SYNC.on)document.querySelectorAll('#app button').forEach(b=>{if(/localStorage\.removeItem\(KEY\)/.test(b.getAttribute("onclick")||""))b.remove();}); // "Đổi mã em": mã theo link
  return r;
 });
@@ -173,7 +174,7 @@ hook("lookWord",function(o,a){const r=o.apply(this,a);const g=GLOSS[a[0]]&&GLOSS
 hook("saveNote",function(o,a){emit("note_saved",{kp:a[0],example:a[1]||null});return o.apply(this,a);});
 hook("showSolution",function(o,a){if(PR&&PR.it)emit("solution_view",{id:PR.it.id});return o.apply(this,a);});
 hook("theory",function(o,a){emit("theory_open",{kp:a[0]});return o.apply(this,a);});
-hook("giftDetail",function(o,a){emit("gift_view",{gift_id:a[0]});return o.apply(this,a);});
+hook("giftDetail",function(o,a){emit("gift_view",{gift_id:a[0]});const r=o.apply(this,a);document.querySelectorAll('a[target=_blank]').forEach(x=>x.rel="noopener noreferrer");return r;});
 hook("exportData",function(o,a){emit("export_zalo",{});return o.apply(this,a);});
 hook("pickCode",function(o,a){
  const r=o.apply(this,a);

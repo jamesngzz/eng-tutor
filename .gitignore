@@ -5,3 +5,4 @@ __pycache__/
 .env*
 supabase/.temp/
 node_modules/
+build/
