@@ -507,3 +507,22 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - Golden (`tests/golden/probe.js`): 439 câu × (đáp án chuẩn + 10 biến thể gõ, mẫu sai + biến thể, mọi lựa chọn, A–D cho câu tìm lỗi, xếp theo thứ tự tile/đảo ngược, null) = 8.387 phép `grade`; `answerText`; 37 chuỗi `norm`; `stripCtx` cho mọi đáp án câu dò tự viết; `classify` trên 110 tổ hợp × (KP bấm nút, KP tự viết, null) và cho từng KP; `needSecond` mọi KP × R/G/F/W/U × typo; `predict`/`plan9`/`ledger` trên 12 state mẫu sinh bằng seed cố định. Chạy với giờ `Asia/Ho_Chi_Minh`.
 - `legacy/tests/t2|t3|t4.py` không sửa; `tests/legacy_runner.py` chạy chúng trên file bất kỳ (thay URL, đường dẫn ảnh `/home/claude/...` của máy cũ, cố định `random` và `Math.random`). `test_legacy_flows.py` so kết quả in ra giữa legacy và build (che số epoch ms).
 - Repo: chưa có `toan7-web.zip` bản 2 và `p1-technical-plan.md` trên máy → M2 (migration) chờ hai file này.
+
+**Quyết định D-021b (chị Nam, 07/12) — thay D-021: Anh 6 dùng project Supabase RIÊNG, không dùng chung với Toán.**
+- Lý do: Toán đang viết lại sang P1 (Next.js) và sẽ đổi bảng; dùng chung thì mỗi lần Toán đổi có thể phá web Anh trước thi.
+- Hệ quả: mục 4.1 "đọc toan7-web.zip trước" và luật "không sửa bảng/hàm Toán", "hồi quy 3 hàm Toán" **không còn áp dụng**. Anh tự có đủ bảng trong schema `public` của project riêng, **chép đúng thiết kế schema v2 của Toán** (`legacy/toan7/supabase/schema.sql` bên repo Toán) để hai bên cùng kiểu: `students(code, token, class, active)`, `events(student_code, cid, sid, ts, kind, payload)` chống trùng `(student_code, cid)`, `snapshots`, `teachers(email)`, `is_teacher()`, `create_student()`. Ba hàm đồng bộ đặt tên `anh_log_events`, `anh_save_state`, `anh_load_state` (cùng chữ ký với hàm Toán) để mọi hàm anon đều có tiền tố `anh_`; pgTAP test cả ba.
+- Không cần `000_toan_v2.sql`. Migration: `100_anh6_core.sql` (bảng v2-style + đồng bộ), `110_anh6_rewards.sql`, `120_anh6_rpc.sql`, `130_anh6_views.sql`.
+- Giữ nguyên: RLS mọi bảng, anon chỉ gọi hàm học sinh, sao/quà do database quyết định, danh mục sự kiện, golden.
+- Toán P1 (`TECH_PLAN.md` mục 1.3b, 4.0) đang giả định dùng lại `star_ledger`/`gifts` của Anh → cần báo chat Toán sửa. P1 muốn gộp thì chuyển dữ liệu Anh sang sau.
+
+**M2 (07/12):** migration `100_anh6_core`, `110_anh6_rewards`, `120_anh6_rpc`, `130_anh6_views_seed`; pgTAP 65 test + test đổi quà song song (`anh6/tests/db`).
+- `reason_key` dùng **đúng key legacy**: `diag`, `clc`, `mas:<KP>`, `set:<ts>`, `rev:<KP>:<stage>` (PLAN ghi `kp:SVA`, legacy thật là `mas:`). Mỗi kind có `key_pattern` trong `reward_rules`.
+- Bằng chứng: event đúng `evidence_kind` của chính em đó, `payload.key = reason_key`, thêm kiểm `kp`/`stage`/`ok`/`n`/`first` theo kind. Bộ đề: **một** dòng ledger gồm 2 + 1 thưởng (`first ≥ ceil(0,8·n)`), giống `finishSet` legacy (một key, một toast); `exam_set_bonus` không xin riêng được.
+- Vượt trần vẫn ghi dòng 0 sao kèm "(đủ trần 20 sao/ngày)" và key đã dùng thì không xin lại — đúng `ledger()` legacy.
+- Dữ liệu chuyển từ bản cũ (`payload.legacy`, ts trước `legacy_cutoff` = 11/12 00:00 VN) tính trần theo ngày em làm thật để số sao khớp bản cũ. Nợ: client sửa được ts của event legacy trong khoảng đó; tối đa 20 sao/ngày cũ. P1 chấm lại trên máy chủ.
+- **Giới hạn đã biết:** server chỉ kiểm có event bằng chứng hợp lệ, chưa chấm lại câu trả lời (việc của P1). Client bị sửa có thể tạo event giả, nhưng vẫn bị luật số sao, chống trùng key và trần ngày chặn.
+- Quà: `stars` cho phép null (Kuromi "Chị đang định giá" — legacy hiện nhưng không đổi được) → `gift_no_price`. Link `http://` bị từ chối theo PLAN (legacy cho qua); link để trống vẫn được. Tên rỗng → "Quà em chọn", cắt 80 ký tự. Xoá quà riêng = ẩn (`active=false`) vì redemptions tham chiếu.
+- Cờ CLC: cột `students.clc` (project riêng nên thêm cột được).
+- Thêm hàm chị: `anh_set_start_stars`, `anh_hide_student_gift`, `anh_set_active`, `anh_teacher_{log_events,claim_stars,add_gift,request_redeem,save_state}` cho "Chị nhập tay" (mục 8).
+- Giới hạn gọi: 60 lần/phút/em (`app_settings.rate_per_min`), PLAN ghi 30; nâng lên để nhập dữ liệu cũ không bị chặn.
+- Seed sinh từ legacy bằng `anh6/tools/make_seed.py` → `seed.local.sql` (token cố định `tok-a6-0x`, chị test `chi@test.local`) và `seed.prod.sql` (chị sửa email + mã em CLC).
