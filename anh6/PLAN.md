@@ -550,3 +550,43 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - **Phát hiện:** tự chuyển bài từ file HTML cũ chỉ chạy khi cùng địa chỉ web (localStorage tách theo origin). Bài các em làm trên file HTML gửi qua Zalo nằm ở origin khác → không tự chuyển được; cần "Gửi kết quả cho chị" (JSON) + chị nhập tay (màn nhập trong chi.html, đang để sau).
 
 **07/12 tối — chị chốt (không cần duyệt từng thay đổi):** được đổi giao diện, chữ, luật sao/kinh tế thưởng; A6-01 thành em CLC. **Không đổi:** nội dung câu (`content*.js`), engine chấm/luật dò (`engine.js`) — build.py kiểm 4 file FROZEN là nguyên văn legacy; golden kiểm grade/norm/stripCtx/classify/needSecond/predict. Bỏ `test_legacy_flows.py` (t2/t3/t4 so bản ghép cơ học) vì giao diện đã được phép đổi; e2e thay thế.
+
+**07/12 tối — kinh tế sao gắn với nhớ lâu + mục tiêu chung cả lớp (migration 160, `anh6/src/economy.js`; chị: "cứ làm, không cần duyệt").**
+Vấn đề từ dữ liệu thật (A6-01, tối 07/12): 4 mục "thạo" trong ~1 phút (3 câu đúng liền trong phiên → +2 ngay, chưa từng nhớ lại); Đọc hiểu 23 lượt trả lời nhưng 12 câu khác nhau, trung vị ~4 giây/câu (nhớ đáp án); 4 bộ = +12 sao/12 phút; chạm trần 20 sao sau ~30 phút.
+
+Luật mới (server quyết định; client chỉ đặt key và giải thích):
+
+| Việc | Sao | Trần ngày | Ghi chú |
+|---|---|---|---|
+| Dò kiến thức / bộ CLC | +5 / +5 | không | giữ nguyên |
+| Thạo một mục hoặc một dạng đề (3 câu đúng liền) | **+1** ("thạo tạm") | có | trước +2, chỉ mục kiến thức; nay cả dạng đề để có mốc ôn |
+| Nhớ lâu: ôn đúng khi đến hạn (≥2 ngày sau thạo; ≥5 ngày sau lần ôn 1) | **+2** mỗi lần | **không** | trước +1 có trần. Đo bằng giờ server (ledger `created_at`, event `received_at`), dung sai 6 giờ |
+| Quên: ôn đến hạn mà sai | **−2** | — | server tự ghi bằng trigger `events_lapse`; mục quay lại phần luyện (engine đã reset) |
+| Luyện lại thạo sau khi quên (vòng 2, 3…) | +1, rồi +2, +2 | như trên | key có hậu tố vòng: `mas:DO:2`, `rev:DO:2:2`, `lapse:DO:1` |
+| Bộ đề ≥70% câu "tính được" | +2, +1 nếu đúng ngay ≥80% | có | "tính được" = câu mới (em chưa làm trong 3 ngày trước bộ) **và** không làm vội |
+| Bộ đề 30–69% câu tính được | +1 | có | |
+| Bộ đề <30% (toàn câu cũ / làm vội) | 0 | — | lý do ghi vào lịch sử sao + màn xong bộ |
+| Trần ngày | **15** (trước 20) | | chỉ thạo + bộ đề |
+
+Lý do chọn số: một mục học thật (thạo + 2 lần nhớ lâu) = 5 sao ≥ 2+1 của luật cũ, nhưng 4/5 nằm ở việc quay lại sau vài ngày → sao ≈ nhớ lâu, không cắt thẳng tay. Phạt −2 > thạo tạm +1: thạo vội rồi quên thì lỗ 1, nên em không "xả" mục cho nhanh; nhưng lấy lại được (+5 vòng mới) nên không nản. Nhớ lâu không tính trần để khuyến khích quay lại các ngày sau. "Làm vội" theo `wall_ms` (từ lúc hiện câu): mặc định <3 giây, Đọc hiểu <8, Đọc điền từ <6, viết câu <5, sắp xếp <4 (`app_settings.rush_ms`). Không dùng `active_ms` vì nó bỏ qua thời gian đọc trước thao tác đầu tiên. Câu "mới" = chưa làm trong `set_fresh_days` = 3 ngày: pool mỗi dạng chỉ 6–12 câu nên bộ thứ hai trong ngày gần như toàn câu cũ; làm lại sau 3 ngày là ôn cách quãng thật nên được tính lại.
+
+Chống gian:
+- Phạt do server ghi khi nhận event `answer` mode `review`, `first=false` (không cần client xin; client bị sửa vẫn bị trừ nếu đã gửi câu trả lời). Chỉ phạt khi server thấy mục đang ở lịch ôn và đã thật sự đến hạn; idempotent theo `lapse:<mục>:<vòng>`; câu từ bản cũ (`legacy`) không phạt.
+- Thưởng nhớ lâu: chỉ khi `p_now ≥ mốc + hạn − 6 giờ`, mốc = giờ server lúc ghi "thạo"/"nhớ lâu lần 1" của đúng vòng (không thì `not_due`). Vòng = 1 + số câu ôn sai của mục trên server (client đếm cùng cách từ `S.attempts`); key sai vòng → `bad_cycle`. Em không xin được kind `lapse`.
+- Bộ đề: server tự đếm câu trả lời theo `set_cid` (= `SETST.t0`; client nay gửi đúng trong `set_finish`, trước đây gửi nhầm giờ kết thúc), tự tính câu mới/làm vội/đúng ngay; bỏ qua `n`/`first` em gửi. Không thấy câu trả lời → 0 sao (lý do ghi rõ).
+- Dữ liệu chuyển từ bản cũ (payload.legacy, ts < `legacy_cutoff`) giữ luật cũ (`app_settings.legacy_amounts`) để số sao khớp bản cũ.
+- Còn hở (P1): client sửa được `wall_ms` và có thể tạo event `answer` giả; server chưa chấm lại đáp án. Câu ôn chỉ 1 câu (trắc nghiệm đoán đúng 25%). Em không quay lại ôn thì không bị trừ (chỉ mất +2); bù bằng nhắc và việc engine luôn hỏi ôn trước khi cho luyện tiếp.
+
+Mục tiêu chung: **"Đi ăn lẩu cả lớp" cuối tháng 12** (`app_settings.team_goal`, chị sửa được): cần cả hai — (1) tổng sao cả lớp kiếm trên web trong tháng 12 ≥ **300 ★**; (2) ít nhất **3/4 bạn** có điểm dự đoán ≥ **8,0** (event `predict` mới nhất), hạn 31/12. Thành viên = danh sách `members` (A6-01…04; A6-99 và tài khoản e2e không tính).
+- Sao tháng = tổng `delta` các kind trong `reward_rules` (gồm cả bị trừ), giờ VN; không tính `class_start`, `class_adjust` (chị chỉnh tay), không trừ khi đổi quà. Sao kiếm từ 01/12 theo luật cũ cũng tính.
+- Ước lượng chỉ tiêu: còn 25 ngày (07→31/12), giả định mỗi em học ~12 buổi. Một em chăm: dò 5 (+CLC 5) + ~10 mục thạo ×1 + nhớ lâu ~10 mục × 2 lần × 2 × ~75% nhớ ≈ 30 + bộ đề mới ~12 bộ × ~2,5 ≈ 30 + thạo dạng đề ~5 ≈ **80 ★/em**. 4 em đều chăm ≈ 320; thực tế không đều ≈ 220–260. Chọn **300** ≈ 75 ★/em: phải quay lại ôn đều (phần nhớ lâu ~40% tổng), không đạt được bằng cày một buổi (trần 15/ngày, bộ cũ 0 sao). Điểm: 3/4 thay vì 4/4 để một bạn yếu không làm cả lớp mất buổi (tránh đổ lỗi); 8,0 thay vì 9 (mục tiêu cá nhân trên thước) để khả thi trong 3 tuần. Chị chỉnh sau tuần đầu nếu lệch nhiều.
+- Hàm em `anh_team_goal(p_token)` và `anh_boot().team`: tiêu đề, hạn, số ngày còn, chỉ tiêu, tổng lớp, **phần của em**, số bạn đạt điểm, cần mấy bạn, mỗi ngày lớp cần thêm bao nhiêu. Không trả mã/điểm/sao của bạn khác, không xếp hạng. Chị xem từng em: view `v_anh_team_month`.
+
+Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mới có, không thì ngay sau `.sky`; class `.card`, `.goal-card`, `.review-card`; style tối thiểu trong `<style id="econCss">`):
+- Thẻ ôn lại: "N mục đến hạn ôn lại" + tên mục + luật (+2 không tính trần / −2 trừ cả vào sao của lớp, mục quá hạn >2 ngày) + nút "Ôn ngay" (chế độ chỉ ôn, xong thì báo lần ôn tới). Chưa đến hạn: "Sắp đến hạn ôn lại · Ngày mai: …".
+- Thẻ mục tiêu lẩu: 2 thanh tiến độ, phần của em, điểm của em còn thiếu bao nhiêu, "mỗi ngày cả lớp cần thêm khoảng X ★".
+- Màn câu ôn: "nhớ đúng +2 ★ · quên −2 ★ và luyện lại". Bị trừ: toast **sau khi server xác nhận** (đúng số thật), nói rõ cách lấy lại (+1, +2, +2).
+- Xong bộ: giải thích số sao (bao nhiêu câu cũ trong 3 ngày, bao nhiêu câu làm vội, vì sao không tính), gợi ý dạng còn nhiều câu mới, tiến độ lẩu. Menu dạng đề: "Còn N câu mới" / "Câu mới trở lại: Ngày mai".
+- "Cách kiếm sao nhanh nhất" (giftDetail): thêm "Ôn lại N mục đến hạn" lên đầu.
+- Chữ đổi trong `app.js` (đúng dòng): onboarding bước 2–3, lộ trình, earnWays, giftDetail (trần), examMenu, lịch sử sao hiện "−2" thay "+-2"; `record` cho sao thạo cả dạng đề. `STAR_RULES` mới trong `rules.js`; client tự lấy số từ `anh_boot().rules/settings`.
+- Golden: bản em bỏ so các trường sao (`ledger`, `plan9.acts[].stars`); predict, phần còn lại của plan9, grade/norm/stripCtx/classify/needSecond vẫn khớp 100%. Bản legacy vẫn so đủ.

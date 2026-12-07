@@ -42,6 +42,7 @@ git commit … && git push       # Vercel tự deploy
 ## 5. Database
 - Migration nằm trong `supabase/migrations/`. Chạy lên project thật: `supabase db push --db-url "$SUPABASE_DB_URL"` (chuỗi **Session pooler** trong `.env.local`, không commit). Máy không có IPv6 nên phải dùng pooler.
 - Đã chạy trên project thật: `100`–`150`, `seed.prod.sql`, tài khoản 5 em (07/12/2026).
+- **Chưa chạy:** `160_anh6_economy.sql` (luật sao nhớ lâu/phạt, trần 15, mục tiêu lẩu). Chạy migration rồi deploy web mới ngay sau đó (web cũ gửi sai `set_cid` nên bộ đề làm trên web cũ sẽ được 0 sao). Kiểm: `select kind, amount, daily_capped from reward_rules;` (kp_mastered 1, review 2 không trần, lapse −2), `select key, value from app_settings where key in ('daily_cap','team_goal');`. Đổi chỉ tiêu lẩu: `update app_settings set value = jsonb_set(value, '{stars_target}', '250') where key = 'team_goal';`
 
 ## 6. Việc còn lại
 - `chi.html` (trang chị: đăng nhập, ma trận, sao/quà, tạo link, copy dữ liệu gộp, nhập JSON Zalo) — để sau theo chị dặn.
