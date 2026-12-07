@@ -27,9 +27,9 @@ PLACEHOLDER = "/*@@SCRIPTS@@*/\n"
 FROZEN = ["content.js", "private_notes.js", "content2.js", "engine.js"]
 LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rules.js", "private_stars.js",
              "rules2.js", "gifts_legacy.js", "app.js", "teacher_legacy.js", "boot_legacy.js"]
-# bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards, boot mới
+# bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards/economy (luật sao 160), boot mới
 STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "engine.js", "rules.js", "stub_stars.js",
-              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "boot.js"]
+              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret"]
 

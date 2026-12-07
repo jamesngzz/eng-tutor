@@ -148,6 +148,7 @@ def diag(pg, wrong=(), limit=200):
         answer(pg, it, it["s"] not in wrong)
         pg.click("#chk")
         if pg.evaluate("kdStage") == 2:
+            assert pg.locator("text=Em giữ nguyên").count(), (it, pg.evaluate("document.getElementById('app').innerText.slice(0,600)"))
             pg.click("text=Em giữ nguyên")
         n += 1
     return n
@@ -156,6 +157,44 @@ def diag(pg, wrong=(), limit=200):
 def synced(pg, timeout=20000):
     pg.evaluate("SYNC.backoff=0;flush()")
     pg.wait_for_function("SYNC.q.length===0&&!SYNC.busy", timeout=timeout)
+
+
+def slow_clock(pg):
+    """Cho đồng hồ trong trang chạy nhanh hơn theo ý test (giả lập em đọc kỹ mỗi câu)."""
+    pg.evaluate("(()=>{if(window.__skip)return;const o=Date.now.bind(Date);let off=0;window.__skip=ms=>{off+=ms};Date.now=()=>o()+off;})()")
+
+
+def do_set(pg, sk, skip_ms=0, correct=True):
+    pg.evaluate(f"startSet('{sk}')")
+    while pg.evaluate("!!SETST"):
+        if skip_ms:
+            pg.evaluate(f"__skip({skip_ms})")
+        answer(pg, pg.evaluate("PR.it"), correct); pg.click("#chk")
+        if not correct and pg.locator("#chk").count():
+            pg.click("text=Em không hiểu"); pg.locator(".codes button").first.click()
+        if pg.evaluate("!!SETST"):
+            pg.evaluate("nextPrac()")
+
+
+def db(q, *args):
+    """SQL thẳng vào Supabase local (chỉ để giả lập 'đã qua vài ngày' theo giờ server)."""
+    psycopg2 = pytest.importorskip("psycopg2")
+    c = psycopg2.connect("postgresql://postgres:postgres@127.0.0.1:54322/postgres")
+    try:
+        with c, c.cursor() as cur:
+            cur.execute(q, args)
+            return cur.fetchall() if cur.description else None
+    finally:
+        c.close()
+
+
+def master(pg, sk, limit=12):
+    for _ in range(limit):
+        if pg.evaluate(f"!!(S.mastery['{sk}']&&S.mastery['{sk}'].mastered)"):
+            return
+        pg.evaluate(f"practiceSkill('{sk}')")
+        answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
+    raise AssertionError("không thạo được " + sk)
 
 
 # ---------- tests ----------
@@ -173,26 +212,24 @@ def test_link_diag_mastery_set_stars(page, site, chi):
     assert st["SVA"] == "HONG" and len(st) == 33
     assert chi.ledger(code) == {"diag": 5}
 
-    # luyện chỗ hổng đến thạo → +2
+    # luyện chỗ hổng đến thạo → +1 (thạo tạm, luật 160)
     for _ in range(8):
         if pg.evaluate("!!(S.mastery.SVA&&S.mastery.SVA.mastered)"):
             break
         pg.evaluate("practiceSkill('SVA')")
         answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
     synced(pg)
-    assert chi.ledger(code).get("mas:SVA") == 2
+    assert chi.ledger(code).get("mas:SVA") == 1
 
-    # bộ đề 10 câu đúng hết → +3
-    pg.evaluate("startSet('VOC')")
-    while pg.evaluate("!!SETST"):
-        answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
-        if pg.evaluate("!!SETST"):
-            pg.evaluate("nextPrac()")
+    # bộ đề 10 câu mới, làm kỹ (5 giây/câu), đúng hết → +3
+    slow_clock(pg)
+    do_set(pg, "VOC", skip_ms=5000)
     synced(pg)
     sets = [v for k, v in chi.ledger(code).items() if k.startswith("set:")]
     assert sets == [3]
+    assert chi.ledger(code).get("mas:VOC") == 1, "đúng 3 câu liền của dạng đề cũng là thạo (+1, có lịch ôn lại)"
     pg.reload(); pg.wait_for_function("SYNC.ready")
-    assert pg.evaluate("stars()") == 5 + 2 + 3
+    assert pg.evaluate("stars()") == 5 + 1 + 3 + 1
     assert pg.locator(".starbox .num").first.inner_text() == "★ 10"
 
 
@@ -342,3 +379,88 @@ def test_student_bundle_has_no_private_data():
     for s in re.findall(r'note:"([^"]{20,})"', paper):
         assert s not in html
     assert "STARS_START={\"A6" not in html and '"A6-01":51' not in html
+
+
+def test_set_old_or_rushed_items_few_stars(page, site, chi):
+    """Bộ đề: làm lại câu cũ ngay / làm vội → 0 sao, có giải thích; server tự chấm từ câu trả lời."""
+    code, pw = chi.new_student()
+    pg = page()
+    login(pg, site, code, pw); onboard(pg); diag(pg)
+    slow_clock(pg)
+    do_set(pg, "R_COMP", skip_ms=12000)
+    pg.wait_for_selector("text=Xong bộ")
+    do_set(pg, "R_COMP", skip_ms=12000)     # làm lại ngay: phần lớn câu cũ
+    pg.wait_for_selector("text=câu em đã làm trong 3 ngày qua")
+    do_set(pg, "SIGN")                       # câu mới nhưng bấm liền tay (< 3 giây/câu)
+    pg.wait_for_selector("text=làm vội")
+    synced(pg)
+    rows = {r["reason_key"]: r for r in chi.get(f"star_ledger?student_code=eq.{code}&kind=eq.exam_set&select=reason_key,delta,reason,created_at&order=created_at")}
+    deltas = [r["delta"] for r in sorted(rows.values(), key=lambda r: r["created_at"])]
+    assert deltas == [3, 0, 0], rows
+    assert any("câu đã làm trong 3 ngày qua" in r["reason"] for r in rows.values())
+    assert any("câu làm vội" in r["reason"] for r in rows.values())
+    pg.evaluate("examMenu()")
+    assert "câu mới" in pg.locator("button.sk:has-text('Đọc hiểu') .econ-fresh").inner_text().lower()
+
+
+def test_review_due_reward_and_lapse_penalty(page, site, chi):
+    """Thạo +1; 'qua 3 ngày' (giờ server lùi lại) → thẻ ôn lại; nhớ đúng +2; quên −2 do server tự ghi; luyện lại → vòng 2."""
+    code, pw = chi.new_student()
+    pg = page()
+    login(pg, site, code, pw); onboard(pg)
+    diag(pg, wrong={"SVA", "DO"})
+    master(pg, "SVA"); master(pg, "DO")
+    synced(pg)
+    assert chi.ledger(code) == {"diag": 5, "mas:SVA": 1, "mas:DO": 1}
+    # chưa đến hạn: thẻ chỉ báo "sắp đến hạn"
+    pg.evaluate("home()")
+    assert pg.locator("#reviewCard:has-text('Sắp đến hạn ôn lại')").count() == 1
+    assert pg.locator("#reviewCard button").count() == 0
+    # qua 3 ngày: lùi giờ server của dòng "thạo" và hạn ôn trên máy em
+    db("update star_ledger set created_at = created_at - interval '3 days' where student_code = %s and reason_key like 'mas:%%'", code)
+    pg.evaluate("['SVA','DO'].forEach(k=>S.mastery[k].due=Date.now()-1000);save();home()")
+    pg.wait_for_selector("#reviewCard:has-text('2 mục đến hạn ôn lại')")
+    assert pg.locator("#goalCard").count() == 1
+    pg.click("#reviewCard button:has-text('Ôn ngay')")
+    seen = []
+    for _ in range(6):
+        if pg.locator("text=Xong phần ôn lại").count():
+            break
+        sk, mode = pg.evaluate("[PR.it.s, PR.mode]")
+        if mode == "review":
+            seen.append(sk)
+            assert "quên" in pg.locator(".mut:has-text('Ôn lại mục em đã thạo')").first.inner_text()
+        if sk == "DO" and mode == "review":
+            pg.click("text=Em không hiểu"); pg.locator(".codes button").first.click()
+            synced(pg)
+            pg.wait_for_selector(".toast:has-text('em quên mất rồi')")
+        else:  # nhớ đúng SVA; câu luyện lại DO (cùng mục, sau khi sai) làm đúng
+            answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
+        pg.click("button:has-text('Câu tiếp')")
+    assert sorted(seen) == ["DO", "SVA"]
+    pg.wait_for_selector("text=Xong phần ôn lại")
+    synced(pg)
+    L = chi.ledger(code)
+    assert L["rev:SVA:2"] == 2 and L["lapse:DO:1"] == -2
+    assert pg.evaluate("stars()") == 5 + 1 + 1 + 2 - 2
+    # luyện lại DO cho thạo → vòng 2, lại +1
+    master(pg, "DO")
+    synced(pg)
+    assert chi.ledger(code)["mas:DO:2"] == 1
+    pg.evaluate("starsHistory()")
+    assert pg.locator(".hist:has-text('Quên mục')").count() == 1 and pg.locator(".hist .n.neg:has-text('−2')").count() == 1
+
+
+def test_team_goal_card(page, site, chi):
+    pg = page()
+    login(pg, site, "99", "hs-a6-99")
+    if not pg.evaluate("S.onboarded"):
+        onboard(pg)
+    pg.evaluate("home()")
+    card = pg.locator("#goalCard")
+    card.wait_for()
+    t = card.inner_text()
+    assert "Đi ăn lẩu cả lớp" in t and "/ 300 ★" in t and "Tài khoản thử" in t
+    team = pg.evaluate("SYNC.srv.team")
+    assert set(team) >= {"stars_total", "my_stars", "n_reached", "score_need", "days_left"}
+    assert "A6-0" not in json.dumps(team)

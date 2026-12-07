@@ -239,7 +239,7 @@ function evidenceFor(key,d,legacy){
  if(pre==="mas")return{kind:"kp_mastered",claim:"kp_mastered",p:{key,kp:a,kp_name:SKILLS[a]?SKILLS[a].n:a}};
  if(pre==="rev")return{kind:"review_done",claim:"review",p:{key,kp:a,stage:b,ok:true,kp_name:SKILLS[a]?SKILLS[a].n:a}};
  if(pre==="set"){const s=(d.sets||[]).find(x=>String(x.ts)===a)||(legacy?null:(d.sets||[])[d.sets.length-1]);if(!s)return null;
-  return{kind:"set_finish",claim:"exam_set",p:{key,set_cid:a,skill:s.sk,skill_name:SKILLS[s.sk]?SKILLS[s.sk].n:s.sk,n:s.n,first:s.first,first_pct:s.n?s.first/s.n:0}};}
+  return{kind:"set_finish",claim:"exam_set",p:{key,set_cid:String(s.t0||a),skill:s.sk,skill_name:SKILLS[s.sk]?SKILLS[s.sk].n:s.sk,n:s.n,first:s.first,first_pct:s.n?s.first/s.n:0}};}
  return null;
 }
 async function importLegacy(L){
