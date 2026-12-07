@@ -110,9 +110,10 @@ async function saveState(keep){
 function indicator(){
  if(!SYNC.on)return;let d=document.getElementById("syncdot");
  if(!d){d=document.createElement("div");d.id="syncdot";d.setAttribute("aria-live","polite");
-  d.style.cssText="position:fixed;right:8px;bottom:8px;z-index:50;font-size:12px;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid #ddd;color:#555;pointer-events:none";document.body.appendChild(d);}
- const n=SYNC.q.length;
- d.textContent=SYNC.blocked?"Cần đăng nhập lại":n?(navigator.onLine===false||SYNC.backoff?"Đang chờ mạng ("+n+")":"Đang lưu…"):"Đã lưu";
+  document.body.appendChild(d);}  // kiểu dáng: #syncdot trong shell.html
+ const n=SYNC.q.length,off=navigator.onLine===false||SYNC.backoff;
+ d.className=SYNC.blocked?"err":n?"wait":"";
+ d.textContent=SYNC.blocked?"Cần đăng nhập lại":n?(off?"Đang chờ mạng ("+n+")":"Đang lưu…"):"Đã lưu";
 }
 
 /* ---- đo thời gian làm thật: trừ lúc ẩn tab và các khoảng không thao tác quá 60 giây (PLAN 5.3) ---- */
@@ -280,13 +281,19 @@ function applySrv(){
 async function refreshSrv(){SYNC.srv=await rpc("anh_boot",{p_token:SYNC.token});lsSet(SRVKEY,SYNC.srv);applySrv();try{_save0();}catch(e){}}
 function bootMsg(h){render(`<h1>Ôn thi HK1 · Tiếng Anh 6</h1><div class="card">${h}</div>`);}
 function loginScreen(msg){
- render(`<h1>Ôn thi HK1 · Tiếng Anh 6</h1>
- <div class="card"><b>Đăng nhập</b><div class="mut">Mã và mật khẩu chị đã gửi riêng cho em qua Zalo.</div>
- <label class="small" for="lc">Mã của em</label><input type="text" id="lc" placeholder="Ví dụ: 01" autocomplete="username" autocapitalize="off" spellcheck="false">
- <label class="small" for="lp">Mật khẩu</label><input type="password" id="lp" autocomplete="current-password">
+ render(`<div class="login"><div class="box">
+ <div class="side" aria-hidden="true"><div style="font-size:44px">🚀</div><h2>Ôn đúng chỗ em còn hổng, kiếm sao đổi quà.</h2>
+  <ul><li><span>🔍</span>Dò kiến thức 20 phút: biết ngay mình vững chỗ nào.</li><li><span>🎯</span>Luyện đúng mục cần luyện, xem điểm dự đoán tăng lên.</li><li><span>🎁</span>Mỗi việc làm xong được sao, đủ sao thì đổi quà.</li></ul></div>
+ <div class="form"><div class="brand"><div class="logo">⭐</div><h1>Ôn thi HK1 · Tiếng Anh 6</h1><div class="mut">Lớp chị Trúc</div></div>
+ <div class="card"><div class="card-h" style="margin-top:6px">Đăng nhập</div><div class="mut small">Mã và mật khẩu chị đã gửi riêng cho em qua Zalo.</div>
+ <label class="small" for="lc">Mã của em</label><input type="text" id="lc" placeholder="Ví dụ: 01" autocomplete="username" autocapitalize="off" spellcheck="false" inputmode="text">
+ <label class="small" for="lp">Mật khẩu</label><div class="pw"><input type="password" id="lp" autocomplete="current-password" placeholder="Mật khẩu chị gửi"><button type="button" id="lpeye" aria-label="Hiện mật khẩu" onclick="const i=$('#lp'),v=i.type==='password';i.type=v?'text':'password';this.textContent=v?'Ẩn':'Hiện';this.setAttribute('aria-label',v?'Ẩn mật khẩu':'Hiện mật khẩu');i.focus()">Hiện</button></div>
  <div id="lerr">${msg?`<div class="fb hint">${esc(msg)}</div>`:""}</div>
- <button class="pri big" style="margin-top:12px" id="lbtn" onclick="doLogin()">Vào học</button></div>`);
+ <button class="pri big" style="margin-top:16px" id="lbtn" onclick="doLogin()">Vào học</button></div>
+ <div class="help">Quên mật khẩu? Em nhắn chị Trúc để lấy lại nhé.</div></div>
+ </div></div>`);
  $("#lp").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doLogin();}};
+ $("#lc").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#lp").focus();}};
 }
 async function doLogin(){
  const code=codeFromInput($("#lc").value),pw=$("#lp").value||"";

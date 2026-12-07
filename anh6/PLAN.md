@@ -550,3 +550,9 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - **Phát hiện:** tự chuyển bài từ file HTML cũ chỉ chạy khi cùng địa chỉ web (localStorage tách theo origin). Bài các em làm trên file HTML gửi qua Zalo nằm ở origin khác → không tự chuyển được; cần "Gửi kết quả cho chị" (JSON) + chị nhập tay (màn nhập trong chi.html, đang để sau).
 
 **07/12 tối — chị chốt (không cần duyệt từng thay đổi):** được đổi giao diện, chữ, luật sao/kinh tế thưởng; A6-01 thành em CLC. **Không đổi:** nội dung câu (`content*.js`), engine chấm/luật dò (`engine.js`) — build.py kiểm 4 file FROZEN là nguyên văn legacy; golden kiểm grade/norm/stripCtx/classify/needSecond/predict. Bỏ `test_legacy_flows.py` (t2/t3/t4 so bản ghép cơ học) vì giao diện đã được phép đổi; e2e thay thế.
+
+**07/12 khuya — làm lại giao diện (desktop + trẻ em):**
+- `render()` gắn `body[data-view]` = `quiz` (có `#chk`) / `home` (có `#homeMain`) / `onb` / `login` / `page`; CSS chọn bố cục theo đó. ≥980px: trang chủ 2 cột (1200px), làm bài 860px (bài đọc: 1200px, đoạn văn cột trái), trang thường 1040px.
+- **Hợp đồng trang chủ:** `#homeMain` (lời chào + sao + điểm dự đoán, việc cần làm, lộ trình) và `#homeSide` (quà, sổ, gửi kết quả, liên kết). Thẻ chèn thêm dùng `.card`; thẻ nổi bật màu ấm dùng thêm `.goal-card`; tiêu đề thẻ dùng `.card-h`.
+- Phím tắt khi làm bài: 1–4 / A–D chọn đáp án, Enter nộp / sang câu tiếp (`#nxt`). Màn của `engine.js` (bài dò, kết quả dò) chỉ đổi bằng CSS.
+- Mọi ô nhập (cả password) cùng một kiểu; màn đăng nhập mới (nút Hiện/Ẩn mật khẩu). Lịch sử sao in đúng dấu âm (sửa nợ "+-4").

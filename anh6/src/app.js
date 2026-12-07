@@ -73,7 +73,8 @@ function flyNote(fromEl,name){
  const el=document.createElement("div");el.className="flynote";el.textContent="📒 Đã lưu vào Sổ kiến thức: "+name;
  el.style.left=Math.max(8,Math.min(r.left,innerWidth-260))+"px";el.style.top=r.top+"px";el.style.maxWidth="250px";document.body.appendChild(el);
  if(RM||!el.animate){setTimeout(()=>el.remove(),1800);return;}
- const dx=innerWidth-60-parseFloat(el.style.left),dy=10-r.top;
+ const dk=$("#dock"),tr=dk?dk.getBoundingClientRect():{left:innerWidth-60,top:10};
+ const dx=tr.left-parseFloat(el.style.left),dy=tr.top-r.top;
  el.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:"translate(0,-14px) scale(1.04)",opacity:1,offset:.25},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:.2}],{duration:1300,easing:"cubic-bezier(.5,0,.2,1)",delay:350}).onfinish=()=>el.remove();
 }
 function sheet(html){const s=document.createElement("div");s.className="sheet";s.innerHTML=`<div class="in" role="dialog" aria-modal="true">${html}<button class="big" onclick="this.closest('.sheet').remove()">Đóng</button></div>`;s.onclick=e=>{if(e.target===s)s.remove();};document.body.appendChild(s);return s;}
@@ -95,17 +96,29 @@ function lookWord(pas,i,btn){
 /* ============ Màn hình ============ */
 let cur=null;
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&cur)cur.tabs++;});
-function render(h){$("#app").innerHTML=h;window.scrollTo(0,0);}
+/* data-view trên <body> để CSS chọn bố cục: quiz (làm bài, tập trung), home (2 cột), onb (thẻ giữa màn), page */
+function viewOf(h){return/id="chk"/.test(h)?"quiz":/id="homeMain"/.test(h)?"home":/class="login/.test(h)?"login":/class="onb/.test(h)?"onb":"page";}
+function render(h){document.body.dataset.view=viewOf(h);$("#app").innerHTML=h;window.scrollTo(0,0);}
+/* Phím tắt khi làm bài: 1–4 hoặc A–D chọn đáp án, Enter để nộp / sang câu tiếp */
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector(".sheet"))return;
+ const t=e.target,tag=t&&t.tagName;
+ if(tag==="TEXTAREA"||tag==="SELECT"||(tag==="INPUT"&&!/^(radio|checkbox)$/.test(t.type)))return;
+ const opts=[...document.querySelectorAll("#app .opt")],k=String(e.key||"").toUpperCase();
+ const i=k.length===1?Math.max("1234".indexOf(k),"ABCD".indexOf(k)):-1;
+ if(i>=0&&opts[i]){if(!opts[i].disabled){e.preventDefault();opts[i].click();}return;}
+ if(e.key==="Enter"&&(!t||t===document.body||tag==="INPUT"||(t.classList&&t.classList.contains("opt")))){const b=$("#chk")||$("#nxt");if(b&&!b.disabled){e.preventDefault();b.click();}}
+});
 
 /* ============ Màn hình: hành trình ============ */
 function mainDone(d){d=d||S;return!!(d&&d.kd&&KP_ORDER.every(k=>d.kd.res[k]));}
 function clcDone(d){d=d||S;return!!(d&&d.kd&&KP_CLC.every(k=>d.kd.res[k]));}
 function goDiag(){if(!S.kd)kdStart();if(S.kd.done&&S.clc&&!clcDone())return clcStart();showKD();}
 function onboarding(step){
- const st=STARS_START[S.code]||0;
- const dots=`<div class="dots">${[0,1,2].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
- if(step===0)return render(`<div class="onb"><div class="emo">👋</div><h1>Chào em! Đây là góc tự ôn thi học kỳ I môn Tiếng Anh của lớp chị Trúc.</h1><p class="mut">Ở đây em biết mình vững chỗ nào, hổng chỗ nào, luyện đúng chỗ đó, và kiếm sao để đổi quà.</p><label class="small" for="nk">Em muốn được gọi là gì?</label><input type="text" id="nk" placeholder="Ví dụ: Mèo" value="${esc(S.nick||"")}" maxlength="20">${dots}<button class="pri big" onclick="S.nick=($('#nk').value||'').trim();save();onboarding(1)">Tiếp</button></div>`);
- if(step===1)return render(`<div class="onb"><div class="emo">★</div><h1>Em đang có ${st} sao trên lớp. Ở đây kiếm thêm rất dễ.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li><li><b>Luyện chỗ hổng</b><div class="mut small">Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao.</div></li><li><b>Luyện dạng đề</b><div class="mut small">Mỗi bộ ${SET_N} câu: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}.</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
+ const st=stars();
+ const dots=`<div class="dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
+ if(step===0)return render(`<div class="onb"><div class="emo">👋</div><h1>Chào em! Đây là góc tự ôn thi học kỳ I môn Tiếng Anh của lớp chị Trúc.</h1><p class="mut">Ở đây em biết mình vững chỗ nào, hổng chỗ nào, luyện đúng chỗ đó, và kiếm sao để đổi quà.</p><label class="small" for="nk">Em muốn chị gọi em là gì?</label><input type="text" id="nk" placeholder="Ví dụ: Mèo" value="${esc(S.nick||"")}" maxlength="20" onkeydown="if(event.key==='Enter')this.closest('.onb').querySelector('button.pri').click()">${dots}<button class="pri big" onclick="S.nick=($('#nk').value||'').trim();save();onboarding(1)">Tiếp</button></div>`);
+ if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây kiếm thêm sao rất dễ.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li><li><b>Luyện chỗ hổng</b><div class="mut small">Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao.</div></li><li><b>Luyện dạng đề</b><div class="mut small">Mỗi bộ ${SET_N} câu: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}.</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
  return render(`<div class="onb"><div class="emo">✍️</div><h1>Một luật duy nhất: em tự làm.</h1><p>Không mở vở, không hỏi bạn, không tra mạng. Kết quả gửi về chị, và bố mẹ cũng xem.</p><p class="mut">Em làm thật thì máy mới biết đúng chỗ em cần luyện, và điểm dự đoán mới đúng. Sai không bị trừ sao.</p>${dots}<button class="gold big" onclick="S.onboarded=true;save();home()">Em hiểu rồi, bắt đầu</button></div>`);
 }
 function rulerHTML(pr){
@@ -121,37 +134,48 @@ function home(){
  const due=[...activeKPs(),...EXAM_SK].filter(k=>{const m=S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=now();}).length;
  const nNotes=Object.keys(S.notes).length;
  const gl=allGifts().sort((a,b)=>(a.stars??999)-(b.stars??999));
+ // quà gợi ý ở cột phụ: món đủ sao đắt nhất + vài món sắp đủ
+ const priced=gl.filter(g=>g.stars!=null),okG=priced.filter(g=>g.stars<=L.total),nextG=priced.filter(g=>g.stars>L.total);
+ const pick=okG.slice(-1).concat(nextG.slice(0,okG.length?2:3));
  const stop=(cls,i,title,rw,sub,btn)=>`<div class="stop ${cls}"><span class="dot">${cls==="done"?"✓":i}</span><b>${title}</b><div class="rw">${rw}</div><div class="mut small">${sub}</div>${btn||""}</div>`;
- render(`
- <div class="sky"><div class="hello">Chào ${esc(S.nick||("bạn số "+S.code.replace("A6-","")))}</div><h1>${pr==null?"Bắt đầu bằng bài dò kiến thức nhé.":pr>=9?"Em đang ở mức 9 điểm. Giữ vững nhé!":"Từ "+fmt1(pr)+" lên 9 điểm: chỉ cần vài việc dưới đây."}</h1>
-  <div class="starbox"><div><div class="num">★ ${L.total}</div><div class="lbl">sao của em</div></div><button class="gold" onclick="giftsPage()">Đổi quà</button></div>
+ render(`<div class="home">
+ <div id="homeMain">
+ <div class="sky"><div class="top2"><div><div class="hello">Chào ${esc(S.nick||("bạn số "+S.code.replace("A6-","")))} 👋</div><h1>${pr==null?"Bắt đầu bằng bài dò kiến thức nhé.":pr>=9?"Em đang ở mức 9 điểm. Giữ vững nhé!":"Từ "+fmt1(pr)+" lên 9 điểm: chỉ cần vài việc dưới đây."}</h1></div>
+  <div class="starbox"><div><div class="num">★ ${L.total}</div><div class="lbl">sao của em</div></div><button class="gold" onclick="giftsPage()">Đổi quà</button></div></div>
   ${rulerHTML(pr)}</div>
- <div class="card"><b>${pl.need?"Việc đầu tiên":"Để lên 9 điểm, em làm những việc này"}</b>
+ <div class="card"><div class="card-h">${pl.need?"🚀 Việc đầu tiên":"🎯 Để lên 9 điểm, em làm những việc này"}</div>
   ${pl.acts.length?pl.acts.map(a=>`<div class="todo"><div class="gain">${a.gain!=null?"+"+fmt1(Math.max(.1,a.gain))+"đ":"→"}<small>+${a.stars} ★</small></div><div class="txt"><b>${esc(a.t)}</b><div class="mut small">${esc(a.sub||"")}</div></div><button class="pri" onclick="${a.go}">Làm</button></div>`).join(""):`<div class="mut">Em đã vững các mục. Ôn lại đúng hạn để giữ điểm.</div>`}
-  ${!pl.need&&pl.acts.length?`<div class="mut small" style="margin-top:6px">Làm xong các việc trên: điểm ước tính khoảng ${fmt1(pl.reach)}.</div>`:""}
+  ${!pl.need&&pl.acts.length?`<div class="mut small" style="margin-top:6px">Làm xong các việc trên: điểm ước tính khoảng <b>${fmt1(pl.reach)}</b>.</div>`:""}
  </div>
- <h2>Lộ trình của em</h2>
- <div class="card"><div class="path">
+ <div class="card"><div class="card-h">🗺️ Lộ trình của em</div><div class="path">
   ${stop(md?"done":"now",1,"Dò kiến thức ngữ pháp và ngữ âm",`+${STAR_RULES.diag} ★ khi làm xong`,md?"Đã xong.":(S.kd?`Em đã làm ${S.kd.pos} câu.`:"Khoảng 20 phút. Không tính điểm, chỉ để biết em cần luyện gì."),md?`<button class="link small" onclick="kdResult()">Xem bản đồ kiến thức</button>`:`<button class="pri big" onclick="goDiag()">${S.kd?"Làm tiếp":"Bắt đầu"}</button>`)}
   ${S.clc?stop(clcDone()?"done":md?"now":"",2,"Bộ nâng cao (lớp CLC)",`+${STAR_RULES.clc} ★ khi làm xong`,clcDone()?"Đã xong.":"So sánh bằng, so sánh kép, biến đổi câu, phrasal verbs, từ nối.",md&&!clcDone()?`<button class="pri big" onclick="clcStart()">Làm bộ nâng cao</button>`:""):""}
   ${stop(md&&!gaps.length?"done":md?"now":"",S.clc?3:2,"Luyện chỗ hổng kiến thức",`+${STAR_RULES.kpMastered} ★ mỗi mục thạo`,!md?"Mở sau bài dò.":gaps.length?`Còn ${gaps.length} mục cần luyện.${due?` ${due} mục đến hạn ôn lại.`:""}`:"Không còn mục nào cần luyện.",md&&(gaps.length||due)?`<button class="pri big" onclick="startPrac('kp')">Luyện kiến thức</button>`:"")}
   ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ ${SET_N} câu`,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
  </div></div>
+ </div>
+ <div id="homeSide">
+ <div class="card"><div class="card-h">🎁 Quà của em</div>
+  ${pick.map(giftMini).join("")}
+  <button class="big" style="margin-top:12px" onclick="giftsPage()">Xem tất cả quà</button></div>
  <div class="shelf">
   <button onclick="notesPage()"><b>📒 ${nNotes}</b>Kiến thức em hay sai</button>
   <button onclick="wordsPage()"><b>🔤 ${S.words.length}</b>Sổ từ mới</button>
  </div>
- <h2>Quà</h2>
- <div class="hscroll">${gl.map(giftCard).join("")}</div>
- <button class="link" onclick="giftsPage()">Xem tất cả quà</button>
- <div class="card"><b>Gửi kết quả cho chị</b><div class="mut">Bấm để copy, rồi dán vào Zalo gửi chị.</div><button class="big" onclick="exportData()">Gửi kết quả cho chị</button>
+ <div class="card"><div class="card-h">📨 Gửi kết quả cho chị</div><div class="mut small">Bấm để copy, rồi dán vào Zalo gửi chị.</div><button class="big" onclick="exportData()">Gửi kết quả cho chị</button>
  <div class="row small" style="margin-top:6px"><label><input type="radio" name="wh" value="nha" ${S.where==="nha"?"checked":""}> Em làm ở nhà</label><label><input type="radio" name="wh" value="lop" ${S.where==="lop"?"checked":""}> Đang ở lớp</label></div></div>
- <div class="row small"><button class="link" onclick="starsHistory()">Lịch sử sao</button><button class="link" onclick="teacher()">Chị xem</button><button class="link" onclick="if(confirm('Đổi mã sẽ xoá dữ liệu trên máy này. Tiếp tục?')){localStorage.removeItem(KEY);S=null;home();}">Đổi mã em</button></div>`);
+ <div class="links"><button class="link" onclick="starsHistory()">⭐ Lịch sử sao</button><button class="link" onclick="teacher()">Chị xem</button><button class="link" onclick="if(confirm('Đổi mã sẽ xoá dữ liệu trên máy này. Tiếp tục?')){localStorage.removeItem(KEY);S=null;home();}">Đổi mã em</button></div>
+ </div>
+ </div>`);
  document.querySelectorAll('input[name=wh]').forEach(r=>r.onchange=e=>{S.where=e.target.value;save();});
 }
 function giftCard(g){
  const t=stars(),ok=g.stars!=null&&t>=g.stars;
  return`<button class="gift ${ok?"ok":""}" onclick="giftDetail('${g.id}')"><div class="pic">${g.emoji||"🎁"}</div><div class="nm">${esc(g.name)}</div><div class="need">${g.stars==null?"Chị đang định giá":`★ ${g.stars}`}</div>${g.stars!=null?`<div class="bar"><i style="width:${Math.min(100,Math.round(100*t/g.stars))}%"></i></div><div class="pr">${ok?"Đủ sao rồi!":`Còn thiếu ${g.stars-t} sao`}</div>`:""}</button>`;
+}
+function giftMini(g){
+ const t=stars(),ok=t>=g.stars;
+ return`<button class="gmini ${ok?"ok":""}" onclick="giftDetail('${g.id}')"><span class="e">${g.emoji||"🎁"}</span><span class="i"><b>${esc(g.name)}</b><span class="bar" style="display:block"><i style="width:${Math.min(100,Math.round(100*t/g.stars))}%"></i></span><span class="s">${ok?"Đủ sao rồi! Chạm để đổi":`Còn thiếu ${g.stars-t} sao`}</span></span><span class="p">★ ${g.stars}</span></button>`;
 }
 function earnWays(){
  const w=[];
@@ -204,30 +228,32 @@ function delGift(id){ensure();if(!confirm("Xoá món quà này?"))return;S.myGif
 function cancelRedeem(i){ensure();if(S.redeem[i]&&S.redeem[i].status==="cho"&&confirm("Huỷ yêu cầu này và nhận lại sao?")){S.redeem[i].status="huy";save();giftsPage();}}
 function giftsPage(){
  ensure();const t=stars();const req=S.redeem.map((r,i)=>({r,i})).filter(x=>x.r.status==="cho");
- render(`<div class="top"><h1>Đổi quà</h1><button class="link" onclick="home()">Về trang chủ</button></div>
- <div class="card"><div class="starbox" style="background:var(--star-soft);border-color:#EBD38A;color:var(--ink)"><div><div class="num" style="color:#B07E00">★ ${t}</div><div class="lbl">sao của em</div></div></div>
- <div class="mut small" style="margin-top:6px">Sao trên lớp và sao kiếm trên web được cộng chung. Chạm vào một món để xem còn thiếu bao nhiêu.</div></div>
- ${req.length?`<div class="card"><b>Đang chờ chị trao</b>${req.map(x=>`<div class="todo"><div class="txt">${esc(x.r.name)} · ★ ${x.r.stars}</div><button onclick="cancelRedeem(${x.i})">Huỷ</button></div>`).join("")}</div>`:""}
- <button class="pri big" onclick="addGiftForm()">+ Thêm quà mới</button>
- <div class="gifts">${allGifts().sort((a,b)=>(a.stars??999)-(b.stars??999)).map(giftCard).join("")}</div>`);
+ render(`<div class="top"><h1>🎁 Đổi quà</h1><button class="link" onclick="home()">Về trang chủ</button></div>
+ <div class="pagegrid"><div class="card">
+ <div class="wallet"><div style="font-size:34px">⭐</div><div><div class="num">${t}</div><div class="lbl">sao của em</div></div></div>
+ <div class="mut small" style="margin-top:10px">Sao trên lớp và sao kiếm trên web được cộng chung. Chạm vào một món để xem còn thiếu bao nhiêu.</div>
+ ${req.length?`<div class="card-h" style="margin-top:16px">Đang chờ chị trao</div>${req.map(x=>`<div class="wait"><div class="txt">${esc(x.r.name)} · <b>★ ${x.r.stars}</b></div><button onclick="cancelRedeem(${x.i})">Huỷ</button></div>`).join("")}`:""}
+ <button class="pri big" style="margin-top:14px" onclick="addGiftForm()">+ Thêm quà mới</button></div>
+ <div class="gifts">${allGifts().sort((a,b)=>(a.stars??999)-(b.stars??999)).map(giftCard).join("")}</div></div>`);
 }
 function starsHistory(){
  const L=ledger(S);
- render(`<div class="top"><h1>Lịch sử sao</h1><button class="link" onclick="home()">Về trang chủ</button></div>
- <div class="card"><table><tr><td>Sao trên lớp (tính đến 07/12)</td><td><b>${L.start}</b></td></tr><tr><td>Kiếm được trên web</td><td><b>+${L.earned}</b></td></tr><tr><td>Đã xin đổi quà</td><td><b>−${L.spent}</b></td></tr><tr><td>Còn lại</td><td><b>★ ${L.total}</b></td></tr></table></div>
- <div class="card">${L.ev.length?`<table>${L.ev.map(e=>`<tr><td class="small">${new Date(e.t).toLocaleDateString("vi-VN")}</td><td class="small">${esc(e.why)}</td><td><b>+${e.n}</b></td></tr>`).join("")}</table>`:`<div class="mut">Chưa có sao nào trên web. Làm bài dò kiến thức để nhận ★ ${STAR_RULES.diag} đầu tiên.</div>`}</div>`);
+ const sign=n=>n<0?"−"+(-n):"+"+n;
+ render(`<div class="top"><h1>⭐ Lịch sử sao</h1><button class="link" onclick="home()">Về trang chủ</button></div>
+ <div class="stats"><div class="stat"><b>${L.start}</b><span>Sao trên lớp (tính đến 07/12)</span></div><div class="stat"><b>+${L.earned}</b><span>Kiếm được trên web</span></div><div class="stat"><b>−${L.spent}</b><span>Đã xin đổi quà</span></div><div class="stat total"><b>★ ${L.total}</b><span>Còn lại</span></div></div>
+ <div class="card">${L.ev.length?L.ev.map(e=>`<div class="hist"><span class="d">${new Date(e.t).toLocaleDateString("vi-VN")}</span><span class="w">${esc(e.why)}</span><span class="n ${e.n<0?"neg":e.n===0?"zero":""}">${sign(e.n)}</span></div>`).join(""):`<div class="mut">Chưa có sao nào trên web. Làm bài dò kiến thức để nhận ★ ${STAR_RULES.diag} đầu tiên.</div>`}</div>`);
 }
 function notesPage(){
  ensure();const ks=Object.keys(S.notes).sort((a,b)=>S.notes[b].count-S.notes[a].count);
- render(`<div class="top"><h1>Kiến thức em hay sai</h1><button class="link" onclick="home()">Về trang chủ</button></div>
+ render(`<div class="top"><h1>📒 Kiến thức em hay sai</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">Mỗi lần em sai, quy tắc được lưu vào đây. Đọc lại trước khi luyện, và trước hôm thi.</div>
- ${ks.length?ks.map(k=>{const n=S.notes[k],sk=SKILLS[k];if(!sk)return"";const m=S.mastery[k];return`<div class="note"><div class="top"><b>${esc(sk.n)}</b><span class="cnt">${m&&m.mastered?"Đã thạo ✓":"Sai "+n.count+" lần"}</span></div><div style="margin:6px 0">${esc(sk.hint)}</div>${n.ex?`<div class="small mut">Lần sai gần nhất: <i>${esc((n.ex.q||"").slice(0,90))}</i><br>Em viết: <b>${esc(n.ex.resp||"")}</b> · Đúng: <b>${esc(n.ex.ans||"")}</b></div>`:""}<button class="link small" onclick="practiceSkill('${k}')">Luyện mục này</button></div>`;}).join(""):`<div class="card"><div class="mut">Chưa có gì. Câu nào em sai khi luyện sẽ được lưu vào đây.</div></div>`}`);
+ ${ks.length?`<div class="notes">${ks.map(k=>{const n=S.notes[k],sk=SKILLS[k];if(!sk)return"";const m=S.mastery[k],ok=m&&m.mastered;return`<div class="note ${ok?"ok":""}"><div class="top"><b>${esc(sk.n)}</b><span class="cnt">${ok?"Đã thạo ✓":"Sai "+n.count+" lần"}</span></div><div style="margin:6px 0">${esc(sk.hint)}</div>${n.ex?`<div class="small mut">Lần sai gần nhất: <i>${esc((n.ex.q||"").slice(0,90))}</i><br>Em viết: <b>${esc(n.ex.resp||"")}</b> · Đúng: <b>${esc(n.ex.ans||"")}</b></div>`:""}<button class="link small" onclick="practiceSkill('${k}')">Luyện mục này →</button></div>`;}).join("")}</div>`:`<div class="card"><div class="mut">Chưa có gì. Câu nào em sai khi luyện sẽ được lưu vào đây.</div></div>`}`);
 }
 function wordsPage(){
  ensure();
- render(`<div class="top"><h1>Sổ từ mới</h1><button class="link" onclick="home()">Về trang chủ</button></div>
+ render(`<div class="top"><h1>🔤 Sổ từ mới</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">Những từ em đã tra khi đọc bài. Nghĩa ghi theo đúng bài đọc.</div>
- <div class="card">${S.words.length?`<table>${S.words.slice().reverse().map(w=>`<tr><td><b>${esc(w.w)}</b></td><td>${esc(w.m)}</td></tr>`).join("")}</table>`:`<div class="mut">Chưa có từ nào. Khi làm bài đọc, bấm "Em không biết nghĩa 1 từ" để tra.</div>`}</div>`);
+ ${S.words.length?`<div class="wordgrid">${S.words.slice().reverse().map(w=>`<div class="wcard"><b>${esc(w.w)}</b><span>${esc(w.m)}</span></div>`).join("")}</div>`:`<div class="card"><div class="mut">Chưa có từ nào. Khi làm bài đọc, bấm "Em không biết nghĩa 1 từ" để tra.</div></div>`}`);
 }
 function practiceSkill(sk){if(SKILLS[sk]&&SKILLS[sk].kp){pracScope="kp";sessionCount=0;SETST=null;force=sk;nextPrac();}else startSet(sk);}
 function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hint)}</p>`);}
@@ -236,11 +262,11 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const n=Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length);return`<button class="sk" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${n}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
- render(`<div class="top"><h1>Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const n=Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length);return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${n}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
+ render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}.</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
- ${PARTS.slice(0,6).map((p,i)=>`<h2>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
+ ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
 function startSet(sk){pracScope="exam";sessionCount=0;force=null;SETST={sk,n:Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length),done:0,first:0,t0:now()};nextPrac();}
 function finishSet(){
@@ -248,7 +274,7 @@ function finishSet(){
  const bonus=s.first>=Math.ceil(.8*s.n)?STAR_RULES.examSetBonus:0;
  S.sets.push({sk:s.sk,n:s.n,first:s.first,ts});save();
  giveStars(STAR_RULES.examSet+bonus,"Xong bộ "+SKILLS[s.sk].n+(bonus?" (đúng ngay "+s.first+"/"+s.n+")":""),"set:"+ts);
- render(`<div class="onb" style="min-height:60vh"><div class="emo">${bonus?"🌟":"⭐"}</div><h1>Xong bộ ${esc(SKILLS[s.sk].n)}!</h1><p>Em đúng ngay <b>${s.first}/${s.n}</b> câu.${bonus?" Được thêm sao thưởng.":` Đúng ngay từ ${Math.ceil(.8*s.n)} câu là có thêm ${STAR_RULES.examSetBonus} sao.`}</p>
+ render(`<div class="onb done"><div class="emo">${bonus?"🏆":"⭐"}</div><h1>Xong bộ ${esc(SKILLS[s.sk].n)}!</h1><div class="bar" style="max-width:420px;width:100%;margin:6px auto 4px"><i style="width:${Math.round(100*s.first/s.n)}%;background:linear-gradient(90deg,#3CCB8C,var(--leaf))"></i></div><p>Em đúng ngay <b>${s.first}/${s.n}</b> câu.${bonus?" Được thêm sao thưởng.":` Đúng ngay từ ${Math.ceil(.8*s.n)} câu là có thêm ${STAR_RULES.examSetBonus} sao.`}</p>
  <button class="pri big" onclick="startSet('${s.sk}')">Làm thêm một bộ</button><button class="big" onclick="examMenu()">Chọn dạng khác</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
 }
 
@@ -269,15 +295,17 @@ function setCode(){
 
 /* ---- Hiển thị một câu (diag=true: không hiện tên mục kiến thức, tránh gợi ý) ---- */
 function itemHTML(it,opts,diag){
- let h=diag?"":(PARTS[SKILLS[it.s].p]!==SKILLS[it.s].n?`<span class="part">${PARTS[SKILLS[it.s].p]}</span>`:"")+`<span class="part">${esc(SKILLS[it.s].n)}</span>`;
- if(it.pas)h+=`<div class="passage">${esc(PASSAGES[it.pas])}</div>`+(diag?"":glossBox(it.pas));
+ let h=diag?"":`<div class="chips">${(PARTS[SKILLS[it.s].p]!==SKILLS[it.s].n?`<span class="part">${PARTS[SKILLS[it.s].p]}</span>`:"")}<span class="part">${esc(SKILLS[it.s].n)}</span></div>`;
+ if(it.pas)h+=`<div class="qpas"><div class="passage">${esc(PASSAGES[it.pas])}</div>${diag?"":glossBox(it.pas)}</div>`;
  if(it.sign)h+=`<div><span class="sign">${esc(it.sign)}</span></div>`;
+ const opt=(v,k,html)=>`<button class="opt" data-v="${esc(v)}"><span class="k">${k}</span><span class="t">${html}</span></button>`;
+ const tip=`<div class="kbdtip">Mẹo: bấm phím <kbd>1</kbd>–<kbd>4</kbd> (hoặc <kbd>A</kbd>–<kbd>D</kbd>) để chọn, <kbd>Enter</kbd> để ${diag?"nộp":"kiểm tra"}.</div>`;
  if(it.t==="err"){
   h+=`<div class="q">${esc(it.q)}</div><div class="q err">${esc(it.sent).replace(/\{([A-D])\|(.+?)\}/g,"<b>$1</b><u>$2</u>")}</div>`;
-  h+=["A","B","C","D"].map(L=>{const m=it.sent.match(new RegExp("\\{"+L+"\\|(.+?)\\}"));return`<button class="opt" data-v="${L}">${L}. ${esc(m?m[1]:"")}</button>`;}).join("");
+  h+=`<div class="opts">${["A","B","C","D"].map(L=>{const m=it.sent.match(new RegExp("\\{"+L+"\\|(.+?)\\}"));return opt(L,L,esc(m?m[1]:""));}).join("")}</div>`+tip;
  }else if(it.t==="mcq"){
   h+=`<div class="q" style="white-space:pre-line">${ul(it.q)}</div>`;
-  h+=opts.order.map((o,k)=>`<button class="opt" data-v="${esc(o)}">${"ABCD"[k]}. ${ul(o)}</button>`).join("");
+  h+=`<div class="opts${opts.order.some(o=>String(o).length>34)?" long":""}">${opts.order.map((o,k)=>opt(o,"ABCD"[k],ul(o))).join("")}</div>`+tip;
  }else if(it.t==="txt"){
   h+=`<div class="q" style="white-space:pre-line">${esc(it.q)}</div>`;
   h+=`<input type="text" id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${it.pre?esc(it.pre)+" …  (viết cả câu)":"Gõ phần còn thiếu"}">`;
@@ -313,22 +341,23 @@ function startPrac(scope){pracScope=scope;sessionCount=0;force=null;nextPrac();}
 function nextPrac(){
  if(SETST&&SETST.done>=SETST.n)return finishSet();
  const pk=SETST?{sk:SETST.sk,mode:"prac"}:pickSkill(pracScope);
- if(!pk){render(`<h1>${pracScope==="kp"?"Xong phần luyện kiến thức! 🎉":"Hết câu cần luyện hôm nay"}</h1><div class="card">${pracScope==="kp"?"Em đã luyện hết các mục kiến thức cần luyện. Sang Bước 3: luyện theo dạng đề thi.":"Em quay lại vào ngày mai để ôn lại nhé."}</div><button class="pri big" onclick="${pracScope==="kp"?"startPrac('exam')":"home()"}">${pracScope==="kp"?"Sang Bước 3":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button>`);return;}
+ if(!pk){render(`<div class="onb done"><div class="emo">${pracScope==="kp"?"🎉":"🌙"}</div><h1>${pracScope==="kp"?"Xong phần luyện kiến thức!":"Hết câu cần luyện hôm nay"}</h1><p class="mut">${pracScope==="kp"?"Em đã luyện hết các mục kiến thức cần luyện. Sang Bước 3: luyện theo dạng đề thi.":"Em quay lại vào ngày mai để ôn lại nhé."}</p><button class="pri big" onclick="${pracScope==="kp"?"startPrac('exam')":"home()"}">${pracScope==="kp"?"Sang Bước 3":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  const {sk,mode}=pk;lastSkill=sk;
  const it=pickItem(sk);curOpts=prepOpts(it);
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
- render(`<div id="dock" class="dock"></div><div class="top" style="padding-right:96px"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b></div>
- ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}
+ render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
+ ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
  <div class="card" id="ic">${itemHTML(it,curOpts,false)}
  <div id="fb"></div>
  <div id="act"><button class="pri big" id="chk" onclick="pracCheck()">Kiểm tra</button>
  <div class="row"><button class="link small" onclick="dontUnderstand()">Em không hiểu</button><button class="link small" style="text-align:right" onclick="theory('${sk}')">Xem lý thuyết</button></div></div></div>
- <div class="row"><button class="link" onclick="SETST=null;home()">Tạm nghỉ</button><span class="mut small" style="text-align:right">Hôm nay: ${sessionCount} câu</span></div>`);
+ <div class="qfoot"><span></span><span class="mut small">Hôm nay: ${sessionCount} câu</span></div>`);
  bindItem(it);dock();
 }
+function focusNext(){setTimeout(()=>{const b=$("#nxt");if(b)try{b.focus({preventScroll:true});}catch(e){}},30);}
 function lockItem(){document.querySelectorAll(".opt,.tile").forEach(b=>b.disabled=true);const ti=$("#ti");if(ti)ti.disabled=true;}
 function markOpts(it,resp){document.querySelectorAll(".opt").forEach(b=>{if(b.dataset.v===it.ans)b.classList.add("right");else if(b.dataset.v===resp)b.classList.add("wrong");});}
 function record(ok1,sol,selfc){
@@ -355,7 +384,7 @@ function pracCheck(){
   const first=PR.tries===0;record(first,false,null);
   if(!first)force=it.s;
   $("#fb").innerHTML=`<div class="fb ok"><b>${first?"Đúng rồi!":"Đúng rồi, lần này em sửa được."}</b> ${esc(it.ex)}${PR.newMas?`<div style="margin-top:6px">⭐ Em đã <b>thạo ở nhà</b> mục này. Hai ngày nữa máy sẽ hỏi lại.</div>`:""}${!first?'<div class="small mut" style="margin-top:6px">Câu tiếp theo cùng mục để em chốt lại cách làm.</div>':""}</div>`;
-  $("#act").innerHTML=`<button class="pri big" onclick="nextPrac()">Câu tiếp</button>`;
+  $("#act").innerHTML=`<button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
   return;
  }
  if(!PR.cause)PR.cause=g.cause||null;
@@ -386,7 +415,7 @@ function showSolution(){
 function selfCode(c){
  if(PR.done)return;PR.done=true;
  record(false,true,c);force=PR.it.s;
- $("#act").innerHTML=`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" onclick="nextPrac()">Câu tiếp (cùng mục)</button>`;
+ $("#act").innerHTML=`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`;focusNext();
  document.querySelectorAll(".codes button").forEach(b=>b.disabled=true);
 }
 
