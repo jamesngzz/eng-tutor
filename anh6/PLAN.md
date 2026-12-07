@@ -540,3 +540,11 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - Nợ (P1): `plan9_click`, `nudge_*`, `pause/resume` chưa phát (nút inline trong HTML cũ, không móc được mà không sửa chữ/code); `vis` + `view` thay tạm. "Lịch sử sao" hiện `+-4` với dòng chị trừ sao (template cũ in `+${n}`). `exportData` vẫn ở chỗ cũ (PLAN muốn chuyển xuống cuối — giữ để không đổi giao diện).
 
 **07/12 — đổi chữ (chị duyệt):** màn giới thiệu "lớp chị Nam" → "lớp chị Trúc". Mọi thay đổi chữ so với legacy ghi trong `APPROVED_TEXT` của build.py; build.py kiểm bản ghép cơ học = legacy + đúng các thay đổi đó.
+
+**07/12 — chị chốt: bỏ link ?t=token, em đăng nhập Supabase Auth (migration 150).** Thay PLAN mục 1 "Em vào bằng gì" và 7.3.
+- Mỗi em 1 user Auth, email giả `<mã thường>@anh6.example.com` (không email thật), `students.user_id`. Em gõ mã ngắn (`01`) + mật khẩu; client tự ghép email.
+- Mọi hàm của em nhận diện bằng `auth.uid()` (`anh__student`); tham số `p_token` giữ cho khỏi đổi chữ ký nhưng bị bỏ qua. Lỗi mới: `not_logged_in`, `not_student`. **anon không thực thi được hàm nào.**
+- Client gọi REST Auth trực tiếp (không thêm thư viện): đăng nhập password grant, lưu phiên `anh6_session`, tự gia hạn (refresh) khi sắp hết hạn hoặc gặp 401; mất mạng thì hàng chờ đợi.
+- Không có phiên → màn đăng nhập (bỏ bộ chọn mã, chị chốt). "Đổi mã em" → "Đăng xuất" (cùng chỗ; cảnh báo nếu còn mục chưa gửi).
+- `anh_create_student(code, clc, email)` gắn user có sẵn; bỏ `anh_rotate_token`. Tạo user trên project thật: `anh6/tools/create_student_users.py` (mật khẩu ngẫu nhiên → `passwords.local.txt`, không commit).
+- **Phát hiện:** tự chuyển bài từ file HTML cũ chỉ chạy khi cùng địa chỉ web (localStorage tách theo origin). Bài các em làm trên file HTML gửi qua Zalo nằm ở origin khác → không tự chuyển được; cần "Gửi kết quả cho chị" (JSON) + chị nhập tay (màn nhập trong chi.html, đang để sau).

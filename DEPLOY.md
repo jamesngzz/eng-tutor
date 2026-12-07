@@ -2,7 +2,7 @@
 
 ## Kiến trúc: không có server riêng
 - **Vercel** chỉ phục vụ file tĩnh trong `anh6/web/` (`index.html`, `vercel.json`, `robots.txt`). Không build, không server.
-- **Supabase** (project `bjgxvifobtxvvsecmgva`) là toàn bộ backend: bảng + hàm `anh_*` (RPC) trong database. Trình duyệt em gọi thẳng Supabase bằng khoá **publishable** (được phép công khai). Khoá service/mật khẩu database **không bao giờ** nằm trong repo hay web.
+- **Supabase** (project `bjgxvifobtxvvsecmgva`) là toàn bộ backend: bảng + hàm `anh_*` (RPC) trong database. Trình duyệt em đăng nhập Supabase Auth rồi gọi thẳng các hàm bằng phiên đăng nhập + khoá **publishable** (được phép công khai). Khoá service/mật khẩu database **không bao giờ** nằm trong repo hay web.
 
 ## 1. Vercel (làm một lần, ~5 phút)
 1. vercel.com → **Add New… → Project** → Import Git Repository → chọn `jamesngzz/eng-tutor`.
@@ -15,19 +15,18 @@
 4. (Nên làm) Settings → **Deployment Protection**: tắt "Vercel Authentication" cho Production, nếu không em mở link sẽ bị bắt đăng nhập Vercel.
 5. Từ giờ mỗi lần push lên nhánh `main`, Vercel tự deploy lại.
 
-## 2. Link cho từng em
-Link có dạng `https://<địa-chỉ-vercel>/?t=<token>` (em CLC thêm `&clc=1`). Token nằm trong bảng `students` (chỉ chị đọc được).
-Cách lấy (trước khi có trang chị): Supabase → **SQL Editor** → chạy:
-```sql
-select code, 'https://<địa-chỉ-vercel>/?t=' || token || case when clc then '&clc=1' else '' end as link
-from students where active order by code;
-```
-Gửi riêng từng link qua Zalo. Dặn em mở trên **đúng máy đã làm bản cũ** để bài tự chuyển lên.
-Lộ link: chạy `select anh_rotate_token('A6-0x');` khi đăng nhập là chị — hoặc tạm thời trong SQL Editor:
-`update students set token = replace(gen_random_uuid()::text,'-','') where code = 'A6-0x';` rồi gửi link mới.
+## 2. Tài khoản của các em (Supabase Auth)
+Em vào web bằng **mã + mật khẩu** (không còn link riêng). Mỗi em là một user trong Supabase → Authentication → Users,
+email giả `<mã thường>@anh6.example.com` (ví dụ `a6-01@anh6.example.com`; không dùng email thật của em, không gửi email nào).
+Em chỉ gõ mã ngắn: `01` (hoặc `1`, `A6-01`) + mật khẩu. Đăng nhập một lần, máy nhớ; nút "Đăng xuất" ở cuối trang chủ.
+- Mật khẩu ban đầu: file `passwords.local.txt` trên máy (không commit). Gửi **riêng** từng em qua Zalo.
+- Em quên mật khẩu / lộ mật khẩu: Authentication → Users → chọn user → **Reset password** (đặt mật khẩu mới) → gửi lại em.
+- Thêm em mới: tạo user `a6-0x@anh6.example.com` (tick Auto Confirm) → SQL Editor: `insert into students(code, user_id) select 'A6-0x', id from auth.users where email = 'a6-0x@anh6.example.com';`
+  (hoặc chạy `python3 anh6/tools/create_student_users.py` sau khi thêm dòng `students`).
+- **Nên tắt đăng ký công khai:** Authentication → Sign In / Providers → tắt "Allow new users to sign up". (Người lạ tự đăng ký cũng không vào được dữ liệu vì không gắn với em nào, nhưng tắt cho sạch.)
 
 ## 3. Kiểm tra sau deploy (bằng em test A6-99)
-1. Mở link của A6-99 trên điện thoại (Chrome Android) → thanh địa chỉ không còn `?t=` → góc dưới hiện "Đã lưu".
+1. Mở web trên điện thoại (Chrome Android) → đăng nhập mã `99` + mật khẩu A6-99 → góc dưới hiện "Đã lưu".
 2. Làm 3 câu bài dò.
 3. SQL Editor: `select * from v_anh_activity;` không hiện A6-99 (view lọc em test); xem thô: `select kind, count(*) from events where student_code='A6-99' group by 1;` thấy `answer` = 3.
 
@@ -42,7 +41,7 @@ git commit … && git push       # Vercel tự deploy
 
 ## 5. Database
 - Migration nằm trong `supabase/migrations/`. Chạy lên project thật: `supabase db push --db-url "$SUPABASE_DB_URL"` (chuỗi **Session pooler** trong `.env.local`, không commit). Máy không có IPv6 nên phải dùng pooler.
-- Đã chạy trên project thật: `100`–`140` và `seed.prod.sql` (07/12/2026).
+- Đã chạy trên project thật: `100`–`150`, `seed.prod.sql`, tài khoản 5 em (07/12/2026).
 
 ## 6. Việc còn lại
 - `chi.html` (trang chị: đăng nhập, ma trận, sao/quà, tạo link, copy dữ liệu gộp, nhập JSON Zalo) — để sau theo chị dặn.

@@ -9,10 +9,8 @@ select is(
 
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['anh_add_gift','anh_boot','anh_cancel_redeem','anh_claim_stars','anh_delete_gift',
-        'anh_load_state','anh_log_events','anh_request_redeem','anh_save_state'],
-  'anon chỉ thực thi được 9 hàm học sinh');
+    where n.nspname = 'public' and p.proname like 'anh%' and has_function_privilege('anon', p.oid, 'execute')),
+  null, 'anon (chưa đăng nhập) không thực thi được hàm anh_* nào');
 
 select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace

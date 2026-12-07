@@ -30,3 +30,43 @@ on conflict do nothing;
 insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
 select gen_random_uuid(), id, id::text, jsonb_build_object('sub', id::text, 'email', email), 'email', now(), now()
 from auth.users where email = 'chi@test.local' on conflict do nothing;
+insert into auth.users(instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000601', 'authenticated', 'authenticated', 'a6-01@anh6.example.com',
+  crypt('hs-a6-01', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000601', '00000000-0000-4000-8000-000000000601', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000601', 'email', 'a6-01@anh6.example.com'), 'email', now(), now()) on conflict do nothing;
+update students set user_id = '00000000-0000-4000-8000-000000000601' where code = 'A6-01';
+insert into auth.users(instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000602', 'authenticated', 'authenticated', 'a6-02@anh6.example.com',
+  crypt('hs-a6-02', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000602', '00000000-0000-4000-8000-000000000602', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000602', 'email', 'a6-02@anh6.example.com'), 'email', now(), now()) on conflict do nothing;
+update students set user_id = '00000000-0000-4000-8000-000000000602' where code = 'A6-02';
+insert into auth.users(instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000603', 'authenticated', 'authenticated', 'a6-03@anh6.example.com',
+  crypt('hs-a6-03', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000603', '00000000-0000-4000-8000-000000000603', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000603', 'email', 'a6-03@anh6.example.com'), 'email', now(), now()) on conflict do nothing;
+update students set user_id = '00000000-0000-4000-8000-000000000603' where code = 'A6-03';
+insert into auth.users(instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000604', 'authenticated', 'authenticated', 'a6-04@anh6.example.com',
+  crypt('hs-a6-04', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000604', '00000000-0000-4000-8000-000000000604', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000604', 'email', 'a6-04@anh6.example.com'), 'email', now(), now()) on conflict do nothing;
+update students set user_id = '00000000-0000-4000-8000-000000000604' where code = 'A6-04';
+insert into auth.users(instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000699', 'authenticated', 'authenticated', 'a6-99@anh6.example.com',
+  crypt('hs-a6-99', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000699', '00000000-0000-4000-8000-000000000699', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000699', 'email', 'a6-99@anh6.example.com'), 'email', now(), now()) on conflict do nothing;
+update students set user_id = '00000000-0000-4000-8000-000000000699' where code = 'A6-99';

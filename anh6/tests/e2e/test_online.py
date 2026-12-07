@@ -8,11 +8,14 @@ from legacy_runner import ANH6
 
 API = "http://127.0.0.1:54321"
 KEY = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+# khoá service DEMO mặc định của `supabase start` (công khai, chỉ chạy trên máy local) — chỉ để tạo user test
+LOCAL_SERVICE = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0"
+                 ".EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU")
 
 
 # ---------- REST (vai chị) ----------
-def rest(method, path, body=None, jwt=None):
-    h = {"apikey": KEY, "Content-Type": "application/json"}
+def rest(method, path, body=None, jwt=None, key=KEY):
+    h = {"apikey": key, "Content-Type": "application/json"}
     if jwt:
         h["Authorization"] = "Bearer " + jwt
     req = urllib.request.Request(API + path, json.dumps(body).encode() if body is not None else None, h, method=method)
@@ -40,7 +43,11 @@ def chi():
 
         def new_student(self, clc=False):
             code = "E2E-" + "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
-            return code, self.rpc("anh_create_student", p_code=code, p_clc=clc)
+            pw = "pw-" + "".join(random.choices(string.ascii_lowercase, k=8))
+            rest("POST", "/auth/v1/admin/users", {"email": code.lower() + "@anh6.example.com", "password": pw, "email_confirm": True},
+                 LOCAL_SERVICE, LOCAL_SERVICE)
+            self.rpc("anh_create_student", p_code=code, p_clc=clc)
+            return code, pw
 
         def answers(self, code):
             return self.get(f"events?student_code=eq.{code}&kind=eq.answer&select=cid,payload")
@@ -121,8 +128,10 @@ def answer(pg, it, correct=True):
                     pg.locator(f'.tile[data-k="{k}"]').click()
 
 
-def open_link(pg, site, token):
-    pg.goto(f"{site}?t={token}")
+def login(pg, site, code, pw, goto=True):
+    if goto:
+        pg.goto(site)
+    pg.fill("#lc", code); pg.fill("#lp", pw); pg.click("#lbtn")
     pg.wait_for_function("typeof SYNC!=='undefined'&&SYNC.ready")
 
 
@@ -151,11 +160,9 @@ def synced(pg, timeout=20000):
 
 # ---------- tests ----------
 def test_link_diag_mastery_set_stars(page, site, chi):
-    code, tok = chi.new_student()
+    code, pw = chi.new_student()
     pg = page()
-    open_link(pg, site, tok)
-    assert "t=" not in pg.url, "token phải được xoá khỏi thanh địa chỉ"
-    assert pg.evaluate("localStorage.getItem('anh6_token')") == json.dumps(tok)
+    login(pg, site, code, pw)
     assert pg.locator("button:has-text('Chị xem')").count() == 0, "không có nút vào trang chị"
     onboard(pg)
     n = diag(pg, wrong={"SVA"})
@@ -190,9 +197,9 @@ def test_link_diag_mastery_set_stars(page, site, chi):
 
 
 def test_offline_10_answers_no_loss_no_dup(page, site, chi):
-    code, tok = chi.new_student()
+    code, pw = chi.new_student()
     pg = page()
-    open_link(pg, site, tok)
+    login(pg, site, code, pw)
     onboard(pg)
     pg.click("button:has-text('Bắt đầu')")
     synced(pg)
@@ -211,10 +218,10 @@ def test_offline_10_answers_no_loss_no_dup(page, site, chi):
 
 
 def test_two_devices_same_student(page, site, chi):
-    code, tok = chi.new_student()
+    code, pw = chi.new_student()
     a, b = page(), page()
     for pg in (a, b):
-        open_link(pg, site, tok); onboard(pg); pg.click("button:has-text('Bắt đầu')")
+        login(pg, site, code, pw); onboard(pg); pg.click("button:has-text('Bắt đầu')")
     for pg in (a, b):
         for _ in range(3):
             it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
@@ -237,12 +244,12 @@ LEGACY_STATE = """(code)=>{const T=Date.now()-2*86400000;const res={};KP_ORDER.f
 
 
 def test_legacy_import_no_double_stars(page, site, chi):
-    code, tok = chi.new_student()
+    code, pw = chi.new_student()
     pg = page()
     pg.goto(site)  # không link: như bản cũ
     old = pg.evaluate(f"JSON.stringify(({LEGACY_STATE})({json.dumps(code)}))")  # cùng một bản dữ liệu cũ cho cả 2 lần
     pg.evaluate("s=>localStorage.setItem('anh6hk1_v2',s)", old)
-    open_link(pg, site, tok)
+    login(pg, site, code, pw, goto=False)
     synced(pg)
     assert chi.ledger(code) == {"diag": 5, "mas:SVA": 2, pg.evaluate("'set:'+S.sets[0].ts"): 3}
     assert pg.evaluate("stars()") == 5 + 2 + 3 - 3  # sticker đang chờ trao
@@ -250,7 +257,7 @@ def test_legacy_import_no_double_stars(page, site, chi):
     assert len(chi.answers(code)) == 2
     # chạy lại chuyển dữ liệu (máy còn bản cũ chưa đánh dấu) → không cộng trùng
     pg.evaluate("s=>localStorage.setItem('anh6hk1_v2',s)", old)
-    pg.goto(f"{site}?t={tok}"); pg.wait_for_function("SYNC.ready&&S.legacy_imported")
+    pg.goto(site); pg.wait_for_function("SYNC.ready&&S.legacy_imported")
     synced(pg)
     assert sum(chi.ledger(code).values()) == 10
     assert len(chi.get(f"redemptions?student_code=eq.{code}&select=id")) == 1
@@ -258,10 +265,10 @@ def test_legacy_import_no_double_stars(page, site, chi):
 
 
 def test_gift_add_redeem_teacher_gives(page, site, chi):
-    code, tok = chi.new_student()
+    code, pw = chi.new_student()
     chi.rpc("anh_adjust_stars", p_code=code, p_delta=10, p_reason="sao test")
     pg = page()
-    open_link(pg, site, tok); onboard(pg)
+    login(pg, site, code, pw); onboard(pg)
     pg.click(".starbox button:has-text('Đổi quà')")
     pg.click("text=+ Thêm quà mới")
     pg.fill("#gl1", "https://shopee.vn/Gau-bong-Kuromi-i.1.2"); pg.fill("#gl3", "85000")
@@ -285,12 +292,46 @@ def test_gift_add_redeem_teacher_gives(page, site, chi):
     assert "Cần có mạng để đổi quà. Bài làm của em vẫn được lưu." in msgs
 
 
-def test_no_token_shows_banner_and_picker(page, site):
+def test_login_required_and_errors(page, site, chi):
+    code, pw = chi.new_student()
     pg = page()
-    pg.goto(site)
-    assert pg.locator("text=Em mở bằng link chị gửi để bài được lưu cho chị xem nhé.").count() == 1
-    assert pg.locator("#cd option").count() == 6
-    assert pg.locator("button:has-text('Chị xem')").count() == 0
+    pg.goto(site + "?t=abc")  # link cũ: không còn tác dụng
+    assert "t=" not in pg.url
+    assert pg.locator("#lc").count() == 1 and pg.locator("#cd").count() == 0
+    assert pg.evaluate("S") is None
+    pg.fill("#lc", code); pg.fill("#lp", "sai-mat-khau"); pg.click("#lbtn")
+    pg.wait_for_selector("text=Sai mã hoặc mật khẩu. Em kiểm tra lại, hoặc nhắn chị.")
+    login(pg, site, code, pw, goto=False)
+    assert pg.evaluate("S.code") == code
+
+
+def test_session_remembered_and_logout(page, site, chi):
+    code, pw = chi.new_student()
+    pg = page()
+    login(pg, site, code, pw); onboard(pg)
+    pg.goto(site)  # mở lại: không phải đăng nhập
+    pg.wait_for_function("SYNC.ready")
+    assert pg.evaluate("S.code") == code
+    pg.click("button:has-text('Đăng xuất')")
+    pg.wait_for_selector("#lc")
+    assert pg.evaluate("localStorage.getItem('anh6_session')") is None
+
+
+def test_short_code_login(page, site):
+    pg = page()
+    login(pg, site, "99", "hs-a6-99")  # em test A6-99 (seed local): gõ "99" là đủ
+    assert pg.evaluate("S.code") == "A6-99"
+
+
+def test_expired_access_token_refreshes(page, site, chi):
+    code, pw = chi.new_student()
+    pg = page()
+    login(pg, site, code, pw); onboard(pg)
+    pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('anh6_session'));s.expires_at=1;s.access_token='hong';localStorage.setItem('anh6_session',JSON.stringify(s));})()")
+    pg.click("button:has-text('Bắt đầu')")
+    it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
+    synced(pg)
+    assert len(chi.answers(code)) == 1
 
 
 def test_student_bundle_has_no_private_data():

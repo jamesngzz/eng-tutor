@@ -1,20 +1,43 @@
 
 /* ============ ĐỒNG BỘ P0.5 (mới) ============
-   Mở bằng link ?t=<token>: bài làm lưu lên server (Supabase), mọi hành động thành sự kiện (PLAN mục 5).
-   Không có link: chạy như bản cũ trên máy riêng (không gửi gì).
+   Em đăng nhập bằng mã + mật khẩu (Supabase Auth, chị chốt 07/12): bài làm lưu lên server, mọi hành động thành sự kiện (PLAN mục 5).
+   Chưa đăng nhập: chỉ hiện màn đăng nhập.
    Code học (engine, màn hình) giữ nguyên; file này chỉ "móc" vào các hàm có sẵn. */
 const SYNC={on:false,token:null,code:null,sid:null,q:[],busy:false,timer:null,backoff:0,saveTimer:null,srv:null,blocked:false,screen:null,lastPred:undefined,prev:{},evEmitted:null};
-const QKEY="anh6_q",TOKKEY="anh6_token",SRVKEY="anh6_srv",METAKEY="anh6_meta";
+const QKEY="anh6_q",AUTHKEY="anh6_session",SRVKEY="anh6_srv",METAKEY="anh6_meta",EMAIL_DOMAIN="@anh6.example.com";
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);}
 
-/* ---- gọi RPC ---- */
-async function rpc(fn,args,opt){
+/* ---- đăng nhập (Supabase Auth, gọi thẳng REST, không cần thư viện) ---- */
+function codeFromInput(v){v=String(v||"").trim().toUpperCase().replace(/\s+/g,"");if(/^\d{1,2}$/.test(v))return"A6-"+v.padStart(2,"0");const m=v.match(/^A6-?(\d{1,2})$/);if(m)return"A6-"+m[1].padStart(2,"0");return v;}
+async function authCall(grant,body){
  let r;
- try{r=await fetch(CONFIG.supabase_url+"/rest/v1/rpc/"+fn,{method:"POST",keepalive:!!(opt&&opt.keepalive),
-   headers:{"apikey":CONFIG.supabase_anon_key,"Content-Type":"application/json"},body:JSON.stringify(args)});}
+ try{r=await fetch(CONFIG.supabase_url+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{"apikey":CONFIG.supabase_anon_key,"Content-Type":"application/json"},body:JSON.stringify(body)});}
  catch(e){throw{code:"offline"};}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw{code:r.status===429?"too_many":r.status>=500?"http_"+r.status:"bad_login",http:r.status};
+ const ses={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
+ lsSet(AUTHKEY,ses);return ses;
+}
+let refreshing=null;
+async function jwt(force){
+ const ses=lsGet(AUTHKEY,null);
+ if(!ses||!ses.refresh_token)throw{code:"not_logged_in",http:401};
+ if(!force&&ses.expires_at-60>Date.now()/1000)return ses.access_token;
+ if(!refreshing)refreshing=authCall("refresh_token",{refresh_token:ses.refresh_token}).finally(()=>{refreshing=null;});
+ try{return(await refreshing).access_token;}
+ catch(e){if(e.code==="offline"||(e.http&&e.http>=500))throw{code:"offline"};lsSet(AUTHKEY,null);throw{code:"not_logged_in",http:401};}
+}
+/* ---- gọi RPC ---- */
+async function rpc(fn,args,opt,retried){
+ const keep=!!(opt&&opt.keepalive);
+ const tok=keep?(lsGet(AUTHKEY,{})||{}).access_token:await jwt();
+ let r;
+ try{r=await fetch(CONFIG.supabase_url+"/rest/v1/rpc/"+fn,{method:"POST",keepalive:keep,
+   headers:{"apikey":CONFIG.supabase_anon_key,"Authorization":"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(args)});}
+ catch(e){throw{code:"offline"};}
+ if(r.status===401&&!retried&&!keep){await jwt(true);return rpc(fn,args,opt,true);}   // phiên hết hạn: gia hạn rồi gọi lại
  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null;}catch(e){}
  if(!r.ok)throw{code:(j&&j.message)||("http_"+r.status),http:r.status};
  return j;
@@ -30,7 +53,8 @@ const ERR_VI={
  bad_url:"Link cần bắt đầu bằng https://",
  bad_price:"Em điền giá món quà nhé (chỉ ghi số, ví dụ 85000).",
  rate_limited:"Em bấm nhanh quá. Em đợi một phút rồi bấm lại nhé.",
- invalid_token:"Link của em không còn dùng được. Em nhắn chị gửi lại link mới nhé."
+ not_logged_in:"Em cần đăng nhập lại. Em tải lại trang rồi đăng nhập bằng mã và mật khẩu chị đưa nhé.",
+ not_student:"Tài khoản này chưa được gắn với em nào. Em nhắn chị nhé."
 };
 function errVI(e){const c=e&&e.code||"";return ERR_VI[c]||("Máy chủ báo lỗi ("+c+"). Em chụp màn hình gửi chị nhé.");}
 
@@ -56,13 +80,13 @@ async function flush(){
   }
   for(const c of SYNC.q.filter(x=>x.type==="claim")){
    try{const r=await rpc("anh_claim_stars",{p_token:SYNC.token,p_kind:c.kind,p_reason_key:c.key,p_evidence_cid:c.ev});srvStars(r,c);}
-   catch(e){if(e.code==="offline"||e.code==="rate_limited"||!e.http||e.http>=500||e.code==="invalid_token")throw e;
+   catch(e){if(e.code==="offline"||e.code==="rate_limited"||!e.http||e.http>=500||e.code==="not_logged_in"||e.code==="not_student")throw e;
     emit("error",{msg:"claim "+c.key+": "+e.code,screen:SYNC.screen});}   // luật từ chối: bỏ, không kẹt hàng chờ
    SYNC.q=SYNC.q.filter(x=>x!==c);qSave();
   }
   SYNC.backoff=0;
  }catch(e){
-  if(e.code==="invalid_token"){SYNC.blocked=true;toast(ERR_VI.invalid_token,6000);}
+  if(e.code==="not_logged_in"||e.code==="not_student"){SYNC.blocked=true;toast(ERR_VI[e.code],6000);}
   else{SYNC.backoff=Math.min(60000,Math.max(2000,SYNC.backoff*2));SYNC.busy=false;indicator();schedule(SYNC.backoff);return;}
  }
  SYNC.busy=false;indicator();
@@ -81,14 +105,14 @@ async function saveState(keep){
  if(!SYNC.on||!S||SYNC.blocked)return;
  clearTimeout(SYNC.saveTimer);
  try{const u=await rpc("anh_save_state",{p_token:SYNC.token,p_state:S},{keepalive:!!keep});lsSet(METAKEY,{code:SYNC.code,dirty:false,server_upd:u});indicator();}
- catch(e){if(e.code==="invalid_token")SYNC.blocked=true;else SYNC.saveTimer=setTimeout(saveState,30000);}
+ catch(e){if(e.code==="not_logged_in"||e.code==="not_student")SYNC.blocked=true;else SYNC.saveTimer=setTimeout(saveState,30000);}
 }
 function indicator(){
  if(!SYNC.on)return;let d=document.getElementById("syncdot");
  if(!d){d=document.createElement("div");d.id="syncdot";d.setAttribute("aria-live","polite");
   d.style.cssText="position:fixed;right:8px;bottom:8px;z-index:50;font-size:12px;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid #ddd;color:#555;pointer-events:none";document.body.appendChild(d);}
  const n=SYNC.q.length;
- d.textContent=SYNC.blocked?"Link hết hạn":n?(navigator.onLine===false||SYNC.backoff?"Đang chờ mạng ("+n+")":"Đang lưu…"):"Đã lưu";
+ d.textContent=SYNC.blocked?"Cần đăng nhập lại":n?(navigator.onLine===false||SYNC.backoff?"Đang chờ mạng ("+n+")":"Đang lưu…"):"Đã lưu";
 }
 
 /* ---- đo thời gian làm thật: trừ lúc ẩn tab và các khoảng không thao tác quá 60 giây (PLAN 5.3) ---- */
@@ -119,8 +143,8 @@ hook("render",function(o,a){
  const r=o.apply(this,a);
  // Trang chị chỉ vào bằng URL chi.html: bản cho em không có nút "Chị xem" (chị dặn 07/12)
  document.querySelectorAll('#app [onclick="teacher()"]').forEach(b=>b.remove());
- document.querySelectorAll('a[target=_blank]').forEach(x=>x.rel="noopener noreferrer"); // link có token: không lộ qua Referer
- if(SYNC.on)document.querySelectorAll('#app button').forEach(b=>{if(/localStorage\.removeItem\(KEY\)/.test(b.getAttribute("onclick")||""))b.remove();}); // "Đổi mã em": mã theo link
+ document.querySelectorAll('a[target=_blank]').forEach(x=>x.rel="noopener noreferrer"); // không lộ địa chỉ trang qua Referer
+ if(SYNC.on)document.querySelectorAll('#app button').forEach(b=>{if(/localStorage\.removeItem\(KEY\)/.test(b.getAttribute("onclick")||"")){b.textContent="Đăng xuất";b.setAttribute("onclick","logout()");}}); // "Đổi mã em" → đăng xuất (mã theo tài khoản)
  return r;
 });
 ["home","giftsPage","notesPage","wordsPage","starsHistory","examMenu","results","kdResult"].forEach(n=>hook(n,function(o,a){
@@ -176,11 +200,6 @@ hook("showSolution",function(o,a){if(PR&&PR.it)emit("solution_view",{id:PR.it.id
 hook("theory",function(o,a){emit("theory_open",{kp:a[0]});return o.apply(this,a);});
 hook("giftDetail",function(o,a){emit("gift_view",{gift_id:a[0]});const r=o.apply(this,a);document.querySelectorAll('a[target=_blank]').forEach(x=>x.rel="noopener noreferrer");return r;});
 hook("exportData",function(o,a){emit("export_zalo",{});return o.apply(this,a);});
-hook("pickCode",function(o,a){
- const r=o.apply(this,a);
- if(!SYNC.on){const b=document.createElement("div");b.className="fb hint";b.textContent="Em mở bằng link chị gửi để bài được lưu cho chị xem nhé.";const app=$("#app");app.insertBefore(b,app.firstChild);}
- return r;
-});
 
 window.addEventListener("error",e=>{emit("error",{msg:String(e.message||e.error||"").slice(0,500),stack:String(e.error&&e.error.stack||"").slice(0,2000),screen:SYNC.screen});});
 window.addEventListener("unhandledrejection",e=>{const x=e.reason||{};emit("error",{msg:String(x.message||x.code||x).slice(0,500),stack:String(x.stack||"").slice(0,2000),screen:SYNC.screen});});
@@ -260,16 +279,40 @@ function applySrv(){
 }
 async function refreshSrv(){SYNC.srv=await rpc("anh_boot",{p_token:SYNC.token});lsSet(SRVKEY,SYNC.srv);applySrv();try{_save0();}catch(e){}}
 function bootMsg(h){render(`<h1>Ôn thi HK1 · Tiếng Anh 6</h1><div class="card">${h}</div>`);}
+function loginScreen(msg){
+ render(`<h1>Ôn thi HK1 · Tiếng Anh 6</h1>
+ <div class="card"><b>Đăng nhập</b><div class="mut">Mã và mật khẩu chị đã gửi riêng cho em qua Zalo.</div>
+ <label class="small" for="lc">Mã của em</label><input type="text" id="lc" placeholder="Ví dụ: 01" autocomplete="username" autocapitalize="off" spellcheck="false">
+ <label class="small" for="lp">Mật khẩu</label><input type="password" id="lp" autocomplete="current-password">
+ <div id="lerr">${msg?`<div class="fb hint">${esc(msg)}</div>`:""}</div>
+ <button class="pri big" style="margin-top:12px" id="lbtn" onclick="doLogin()">Vào học</button></div>`);
+ $("#lp").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doLogin();}};
+}
+async function doLogin(){
+ const code=codeFromInput($("#lc").value),pw=$("#lp").value||"";
+ const say=m=>{$("#lerr").innerHTML=`<div class="fb hint">${esc(m)}</div>`;};
+ if(!code||!pw)return say("Em điền đủ mã và mật khẩu nhé.");
+ $("#lbtn").disabled=true;
+ try{await authCall("password",{email:code.toLowerCase()+EMAIL_DOMAIN,password:pw});}
+ catch(e){$("#lbtn").disabled=false;
+  return say(e.code==="bad_login"?"Sai mã hoặc mật khẩu. Em kiểm tra lại, hoặc nhắn chị.":e.code==="too_many"?"Em thử nhiều lần quá. Em đợi vài phút rồi thử lại nhé.":"Chưa kết nối được. Em kiểm tra mạng (wifi hoặc 4G) rồi bấm Vào học lại.");}
+ anh6Start();
+}
+function logout(){
+ if(SYNC.q.length&&!confirm("Còn "+SYNC.q.length+" mục chưa gửi lên cho chị. Đăng xuất bây giờ thì các mục này mất. Vẫn đăng xuất?"))return;
+ if(!SYNC.q.length&&!confirm("Đăng xuất khỏi máy này?"))return;
+ [AUTHKEY,SRVKEY,METAKEY,QKEY,KEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
+ location.reload();
+}
 async function anh6Start(){
- const u=new URL(location.href),t=u.searchParams.get("t");
- if(t){lsSet(TOKKEY,t);u.searchParams.delete("t");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash);}
- SYNC.token=t||lsGet(TOKKEY,null);
- if(!SYNC.token)return home();                // không có link: như bản cũ
+ const u=new URL(location.href);
+ if(u.searchParams.has("t")){u.searchParams.delete("t");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash);} // link cũ: bỏ
+ if(!lsGet(AUTHKEY,null))return loginScreen();
  SYNC.on=true;SYNC.sid=uuid();SYNC.q=lsGet(QKEY,[]);
  let boot=null,srvState=null;
  try{boot=await rpc("anh_boot",{p_token:SYNC.token});srvState=await rpc("anh_load_state",{p_token:SYNC.token});}
  catch(e){
-  if(e.code==="invalid_token"){SYNC.on=false;return bootMsg(`<b>Link này không còn dùng được.</b><div class="mut">Em nhắn chị gửi lại link mới nhé.</div>`);}
+  if(e.code==="not_logged_in"||e.code==="not_student"){SYNC.on=false;lsSet(AUTHKEY,null);return loginScreen(ERR_VI[e.code]);}
   const cached=lsGet(SRVKEY,null);
   if(!cached||!S||S.code!==cached.code)return bootMsg(`<b>Chưa kết nối được máy chủ.</b><div class="mut">Em kiểm tra mạng (wifi hoặc 4G) rồi bấm Thử lại.</div><button class="pri big" style="margin-top:10px" onclick="location.reload()">Thử lại</button>`);
   SYNC.srv=cached;SYNC.code=cached.code;  // mất mạng: làm tiếp trên máy, có mạng thì tự gửi
@@ -278,7 +321,7 @@ async function anh6Start(){
   indicator();SYNC.ready=true;return home();
  }
  SYNC.srv=boot;SYNC.code=boot.code;lsSet(SRVKEY,boot);
- const meta=lsGet(METAKEY,{}),local=S;
+ const meta=lsGet(METAKEY,{}),local=load()||S; // đọc lại: em có thể vừa đăng nhập sau khi trang đã tải
  let note=null;
  if(local&&local.code===boot.code&&!local.online_since&&!local.legacy_imported&&(local.attempts||[]).length){
   // máy này có bài làm từ bản cũ (file HTML) → hỏi rồi chuyển lên

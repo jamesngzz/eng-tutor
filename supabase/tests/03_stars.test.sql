@@ -3,8 +3,9 @@ begin;
 select plan(20);
 
 -- A6-01 bắt đầu 51 sao (seed)
-set local role anon;
-select anh_log_events('tok-a6-01', $$[
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000601","role":"authenticated"}', true);
+select anh_log_events(null, $$[
  {"cid":"e-mas","t":1765100000000,"k":"kp_mastered","key":"mas:SVA","kp":"SVA","kp_name":"Chia động từ"},
  {"cid":"e-diag","t":1765100000000,"k":"diag_finish","key":"diag"},
  {"cid":"e-clc","t":1765100000000,"k":"clc_finish","key":"clc"},
@@ -14,20 +15,22 @@ select anh_log_events('tok-a6-01', $$[
  {"cid":"e-open","t":1765100000000,"k":"open","key":"mas:DO"}
 ]$$);
 
-select throws_ok($$select anh_claim_stars('tok-a6-01','kp_mastered','mas:DO','khong-co')$$, 'P0001', 'no_evidence', 'thiếu bằng chứng → từ chối');
-select throws_ok($$select anh_claim_stars('tok-a6-01','kp_mastered','mas:DO','e-open')$$, 'P0001', 'no_evidence', 'event sai kind không tính là bằng chứng');
-select throws_ok($$select anh_claim_stars('tok-a6-01','kp_mastered','mas:DO','e-mas')$$, 'P0001', 'no_evidence', 'bằng chứng của mục khác không dùng được');
-select throws_ok($$select anh_claim_stars('tok-a6-02','kp_mastered','mas:SVA','e-mas')$$, 'P0001', 'no_evidence', 'không dùng được bằng chứng của em khác');
-select throws_ok($$select anh_claim_stars('tok-a6-01','review','rev:SVA:2','e-rev-bad')$$, 'P0001', 'no_evidence', 'ôn lại sai (ok=false) không có sao');
-select throws_ok($$select anh_claim_stars('tok-a6-01','exam_set_bonus','set:1765100000000','e-set1')$$, 'P0001', 'bad_kind', 'không xin riêng sao thưởng');
-select throws_ok($$select anh_claim_stars('tok-a6-01','kp_mastered','start','e-mas')$$, 'P0001', 'bad_key', 'không mượn key của sao trên lớp');
-select throws_ok($$select anh_claim_stars('tok-a6-01','clc','clc','e-clc')$$, 'P0001', 'not_clc', 'em không phải CLC không nhận sao CLC');
+select throws_ok($$select anh_claim_stars(null,'kp_mastered','mas:DO','khong-co')$$, 'P0001', 'no_evidence', 'thiếu bằng chứng → từ chối');
+select throws_ok($$select anh_claim_stars(null,'kp_mastered','mas:DO','e-open')$$, 'P0001', 'no_evidence', 'event sai kind không tính là bằng chứng');
+select throws_ok($$select anh_claim_stars(null,'kp_mastered','mas:DO','e-mas')$$, 'P0001', 'no_evidence', 'bằng chứng của mục khác không dùng được');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000602","role":"authenticated"}', true);
+select throws_ok($$select anh_claim_stars(null,'kp_mastered','mas:SVA','e-mas')$$, 'P0001', 'no_evidence', 'không dùng được bằng chứng của em khác');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000601","role":"authenticated"}', true);
+select throws_ok($$select anh_claim_stars(null,'review','rev:SVA:2','e-rev-bad')$$, 'P0001', 'no_evidence', 'ôn lại sai (ok=false) không có sao');
+select throws_ok($$select anh_claim_stars(null,'exam_set_bonus','set:1765100000000','e-set1')$$, 'P0001', 'bad_kind', 'không xin riêng sao thưởng');
+select throws_ok($$select anh_claim_stars(null,'kp_mastered','start','e-mas')$$, 'P0001', 'bad_key', 'không mượn key của sao trên lớp');
+select throws_ok($$select anh_claim_stars(null,'clc','clc','e-clc')$$, 'P0001', 'not_clc', 'em không phải CLC không nhận sao CLC');
 
-select is((anh_claim_stars('tok-a6-01','kp_mastered','mas:SVA','e-mas')->>'delta')::int, 2, 'thạo mục: +2 theo luật');
-select is((anh_claim_stars('tok-a6-01','kp_mastered','mas:SVA','e-mas')->>'duplicate')::boolean, true, 'trùng reason_key → trả bản cũ');
-select is((anh_claim_stars('tok-a6-01','exam_set','set:1765100000000','e-set1')->>'delta')::int, 3, 'bộ 8/10 đúng ngay: 2 + 1 thưởng');
-select is((anh_claim_stars('tok-a6-01','exam_set','set:1765100000001','e-set2')->>'delta')::int, 2, 'bộ 7/10: 2');
-select is((anh_claim_stars('tok-a6-01','diag','diag','e-diag')->>'balance')::int, 51 + 2 + 3 + 2 + 5, 'dò xong +5; số dư đúng');
+select is((anh_claim_stars(null,'kp_mastered','mas:SVA','e-mas')->>'delta')::int, 2, 'thạo mục: +2 theo luật');
+select is((anh_claim_stars(null,'kp_mastered','mas:SVA','e-mas')->>'duplicate')::boolean, true, 'trùng reason_key → trả bản cũ');
+select is((anh_claim_stars(null,'exam_set','set:1765100000000','e-set1')->>'delta')::int, 3, 'bộ 8/10 đúng ngay: 2 + 1 thưởng');
+select is((anh_claim_stars(null,'exam_set','set:1765100000001','e-set2')->>'delta')::int, 2, 'bộ 7/10: 2');
+select is((anh_claim_stars(null,'diag','diag','e-diag')->>'balance')::int, 51 + 2 + 3 + 2 + 5, 'dò xong +5; số dư đúng');
 reset role;
 
 -- trần 20 sao/ngày theo giờ VN: dùng hàm lõi với giờ giả

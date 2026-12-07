@@ -55,6 +55,18 @@ on conflict do nothing;
 insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
 select gen_random_uuid(), id, id::text, jsonb_build_object('sub', id::text, 'email', email), 'email', now(), now()
 from auth.users where email = 'chi@test.local' on conflict do nothing;""")
+# tài khoản Auth của các em (local): uuid cố định để pgTAP giả lập em đăng nhập; mật khẩu 'hs-<mã thường>'
+for i, c in enumerate(CODES + ["A6-99"]):
+    uid = "00000000-0000-4000-8000-%012d" % (601 + i if c != "A6-99" else 699)
+    em = c.lower() + "@anh6.example.com"
+    local.append(f"""insert into auth.users(instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', '{uid}', 'authenticated', 'authenticated', '{em}',
+  crypt('hs-{c.lower()}', gen_salt('bf')), now(), '{{"provider":"email","providers":["email"]}}', '{{}}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities(id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+values (gen_random_uuid(), '{uid}', '{uid}', jsonb_build_object('sub', '{uid}', 'email', '{em}'), 'email', now(), now()) on conflict do nothing;
+update students set user_id = '{uid}' where code = '{c}';""")
 (ROOT / "supabase" / "seed.local.sql").write_text("\n".join(local) + "\n", encoding="utf-8")
 
 prod = [head, "-- Chạy MỘT lần trên project thật, SAU migration. Sửa chỗ đánh dấu SỬA trước khi chạy.",
