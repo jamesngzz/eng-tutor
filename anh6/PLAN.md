@@ -538,3 +538,5 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - Chữ giao diện giữ nguyên, kể cả toast đổi quà "Nhớ bấm Gửi kết quả cho chị." (giờ đã tự gửi — **hỏi chị** có bỏ câu này không). Chữ mới chỉ ở: băng nhắc khi không có link, chỉ báo góc "Đã lưu / Đang chờ mạng (n)", lời báo lỗi mạng/server (ERR_VI), hộp hỏi chuyển bài cũ.
 - Link quà khi có link phải là https (server từ chối http); câu báo dùng lại chữ cũ "Link cần bắt đầu bằng https://".
 - Nợ (P1): `plan9_click`, `nudge_*`, `pause/resume` chưa phát (nút inline trong HTML cũ, không móc được mà không sửa chữ/code); `vis` + `view` thay tạm. "Lịch sử sao" hiện `+-4` với dòng chị trừ sao (template cũ in `+${n}`). `exportData` vẫn ở chỗ cũ (PLAN muốn chuyển xuống cuối — giữ để không đổi giao diện).
+
+**07/12 — đổi chữ (chị duyệt):** màn giới thiệu "lớp chị Nam" → "lớp chị Trúc". Mọi thay đổi chữ so với legacy ghi trong `APPROVED_TEXT` của build.py; build.py kiểm bản ghép cơ học = legacy + đúng các thay đổi đó.

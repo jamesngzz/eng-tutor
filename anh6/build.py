@@ -22,6 +22,11 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
 LEGACY = ROOT / "legacy" / "anh6-on-hk1.html"
 PLACEHOLDER = "/*@@SCRIPTS@@*/\n"
+# Thay đổi chữ trên giao diện ĐÃ ĐƯỢC CHỊ DUYỆT so với legacy (cũ, mới, ai duyệt/khi nào).
+# Bản ghép cơ học phải bằng legacy sau khi áp đúng các thay đổi này — ngoài ra không khác một byte nào.
+APPROVED_TEXT = [
+    ("môn Tiếng Anh của lớp chị Nam.</h1>", "môn Tiếng Anh của lớp chị Trúc.</h1>", "chị Nam 07/12: giáo viên là chị Trúc"),
+]
 
 LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rules.js", "private_stars.js",
              "rules2.js", "gifts_legacy.js", "app.js", "teacher_legacy.js", "boot_legacy.js"]
@@ -77,8 +82,13 @@ def main():
     out_legacy.parent.mkdir(parents=True, exist_ok=True)
     lg = bundle(read("shell.html"), LEGACY_JS)
     out_legacy.write_text(lg, encoding="utf-8")
-    if lg != LEGACY.read_text(encoding="utf-8"):
-        sys.exit("build/legacy.html KHÁC bản legacy: tách nguồn đã làm đổi code")
+    ref = LEGACY.read_text(encoding="utf-8")
+    for old, new, _ in APPROVED_TEXT:
+        if ref.count(old) != 1:
+            sys.exit(f"APPROVED_TEXT: không thấy đúng 1 chỗ '{old}' trong legacy")
+        ref = ref.replace(old, new)
+    if lg != ref:
+        sys.exit("build/legacy.html KHÁC bản legacy (ngoài các thay đổi chữ đã duyệt): tách nguồn đã làm đổi code")
 
     out = ROOT / ("web" if a.env == "prod" else "build/local")
     out.mkdir(parents=True, exist_ok=True)
@@ -94,7 +104,7 @@ def main():
                                       .replace("/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js")
                                                + read("content2.js") + read("engine.js")),
                                       encoding="utf-8")
-    print(f"legacy.html giống từng byte bản gốc · {out.relative_to(ROOT)}/index.html "
+    print(f"legacy.html = bản gốc + {len(APPROVED_TEXT)} thay đổi chữ đã duyệt · {out.relative_to(ROOT)}/index.html "
           f"{len(html.encode('utf-8'))} bytes · cv={content_version()} · env={a.env}")
 
 
