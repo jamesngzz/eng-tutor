@@ -1,0 +1,509 @@
+# Web ôn HK1 Tiếng Anh 6 → P0.5 production: kế hoạch kỹ thuật cho Claude Code
+
+Bản 2 · 07/12/2026 · Người đọc: Claude Code (làm), chị Nam (duyệt)
+Quyết định gốc: D-019 (P0.5 Toán), D-020 (sao, quà), D-021 (dùng chung database, chị đã đồng ý), D-022 (P1 sau thi).
+Hạn: **thứ Năm 10/12/2026, 22:00** (T-024).
+
+---
+
+## 0. Tóm tắt
+
+**Vị trí trong lộ trình:**
+- **Trước thi HK1:** cả Toán và Anh chạy bản **P0.5**: web tĩnh trên Vercel + Supabase, học sinh gọi RPC có kiểm tra mã.
+- **Sau thi:** cả hai chuyển sang **P1** theo D-022 (`p1-technical-plan.md`): Next.js, máy chủ chấm lại, monorepo.
+
+Tài liệu này chỉ làm P0.5 cho Anh. Không viết lại kiến trúc bây giờ, vì tách lại kiến trúc trước thi rồi sau thi port lần nữa là làm hai lần.
+
+**Đầu vào:** `legacy/anh6-on-hk1.html`, 1 file 176 KB, chạy tốt. Gồm:
+- 38 mục kiến thức (33 thường + 5 CLC);
+- 265 câu dò và 174 câu dạng đề (tổng 439 câu), 5 bài đọc;
+- engine chấm, giao diện, gamification, "Chị xem".
+
+Dữ liệu hiện chỉ nằm trong localStorage máy em.
+
+**Đầu ra:**
+1. **Database:** dùng **chính schema v2 của web Toán** (`students`, `events`, `snapshots`, `teachers`, 3 hàm `log_events` / `save_state` / `load_state`).
+   - 4 em Anh là 4 dòng `students` với `class = 'anh6-hk1'`.
+   - Chỉ thêm 4 bảng cho phần Toán chưa có: `star_ledger`, `gifts`, `redemptions`, `student_priors`.
+2. **Backend:** Postgres functions (RPC, security definer, kiểm tra token). Khoá anon không chạm được bảng nào. Không có server riêng.
+3. **Frontend:** vẫn là một trang tĩnh. Nguồn tách thành vài file trong `src/` rồi gộp bằng `build.py`, giống cách web Toán đang làm. Thêm:
+   - module đồng bộ;
+   - đưa phần "Chị xem" ra trang riêng `chi.html`, đăng nhập Supabase Auth (cùng tài khoản với `chi.html` của Toán);
+   - rút ghi chú về từng em khỏi file gửi cho em.
+4. **Log mọi hành động** theo danh mục sự kiện (mục 5), chống trùng bằng `cid`, có hàng chờ khi mất mạng.
+5. **Sao và đổi quà do database quyết định**, client chỉ "xin".
+6. **Kiểm thử:**
+   - golden test chứng minh engine chấm không đổi;
+   - pgTAP cho mọi hàm;
+   - e2e Playwright trên Supabase local;
+   - CI;
+   - backup hằng đêm.
+
+**Nguyên tắc số 1: không đổi hành vi học.** Engine chấm, luật dò (D-014), nội dung câu, luật sao (D-020), chữ trên giao diện giữ nguyên.
+
+---
+
+## 1. Các điểm chốt
+
+| Câu hỏi | Chốt | Vì sao |
+| --- | --- | --- |
+| Hai môn có cần hai bộ bảng riêng không? | **Không.** Dùng chung bảng của Toán; mỗi em Anh là một dòng `students` (`class='anh6-hk1'`). `events` và `snapshots` vốn đã tách theo mã em, nên dữ liệu hai môn tự tách. Chỉ thêm bảng cho thứ Toán chưa có | Một chỗ đăng nhập, một chỗ xem; thêm môn không phải tạo bảng; P1 nhập lại một nguồn duy nhất |
+| Sao và quà có đi qua `events` / `snapshots` như gợi ý của chat Toán không? | **Không**, dùng bảng riêng `star_ledger`, `gifts`, `redemptions` | Nếu để trong snapshot, client tự quyết số sao. Đổi quà cần trạng thái do chị duyệt và khoá chống vượt số dư. P1 cũng dùng ledger (`spin_ledger`), nên khái niệm khớp |
+| Em vào bằng gì? | **Link riêng `?t=<token>`**, như Toán. Bộ chọn mã 01–04 chỉ còn ở chế độ không có link (máy riêng, như bản cũ). Mất link thì chị tạo lại link trên `chi.html` | Chỉ gõ "03" mà vào được database thì em 01 làm bài và tiêu sao của em 03. PIN để P1 (D-022 mục 12.5) |
+| "Chị xem" | Ra `chi.html` riêng, cần đăng nhập. `PAPER` (ghi chú bài giấy) và `STUDENTS` (nghi vấn) chuyển vào database; `load` trả về cho mỗi em chỉ phần của em đó | Hiện file gửi cho em nào cũng chứa ghi chú về cả 4 em |
+| Có viết lại bằng Vite / Next.js không? | **Không ở P0.5.** Next.js là việc của P1 (D-022) | Tránh refactor hai lần và tránh làm hỏng phần chấm 2 tuần trước thi |
+
+---
+
+## 2. Kiến trúc P0.5
+
+```
+Em (điện thoại/laptop)                         Chị (laptop)
+ https://<anh6>.vercel.app/?t=TOKEN             https://<anh6>.vercel.app/chi.html
+   │ index.html (1 file, gộp từ src/)              │ Supabase Auth (email của chị)
+   ▼ POST /rest/v1/rpc/<fn>  (anon key + token)   ▼ JWT → RLS select + RPC giáo viên
+ ┌───────────────── Supabase (project của web Toán, dùng chung) ──────────────────┐
+ │ Bảng v2 của Toán: teachers · students · events · snapshots                      │
+ │ Thêm (Anh, P0.5): star_ledger · gifts · redemptions · student_priors ·          │
+ │                   reward_rules · app_settings                                   │
+ │ RPC v2 của Toán (giữ nguyên): log_events · save_state · load_state ·            │
+ │                   is_teacher · create_student                                   │
+ │ RPC thêm (anon, token): anh_boot · anh_claim_stars · anh_add_gift ·             │
+ │                   anh_delete_gift · anh_request_redeem · anh_cancel_redeem      │
+ │ RPC thêm (giáo viên): anh_adjust_stars · anh_decide_redemption · anh_upsert_gift│
+ │                   anh_set_flags · anh_set_priors                                │
+ │ View thêm: v_anh_answers · v_anh_kp_status · v_anh_star_balance                 │
+ └─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Hai web:** Toán và Anh là hai project Vercel riêng, dùng chung một Supabase.
+- **Múi giờ:** mọi luật theo ngày tính theo `Asia/Ho_Chi_Minh`.
+- **Không cần Render hay Railway.** Claude API (D-016) để Edge Function ở P1.
+
+---
+
+## 3. Repo
+
+```
+lop-chi-nam/                      # repo GitHub private CHUNG (đã thống nhất với chat Toán; P1 thêm apps/web vào đây)
+  CLAUDE.md  DEPLOY.md
+  anh6/PLAN.md                    # file này
+  # Phần Anh P0.5 nằm trong anh6/; supabase/ ở gốc repo, dùng chung
+  anh6/legacy/
+    anh6-on-hk1.html              # bản gốc, KHÔNG sửa; dùng sinh golden
+    tests/t2.py t3.py t4.py       # Playwright cũ: luồng dò, CLC, gamification
+  anh6/src/                       # cắt từ legacy theo khối, giữ nguyên code
+    shell.html                    # <head>, CSS, khung
+    content.js                    # PARTS, SKILLS, PASSAGES, GLOSS, ITEMS, KPS, câu dò…
+    engine.js                     # norm, stripCtx, grade, classify, needSecond, predict, plan9…
+    app.js                        # màn hình học sinh (onboarding, home, dò, luyện, quà, sổ…)
+    sync.js                       # MỚI: token, anh_boot, hàng chờ, log_events, save_state
+    rewards.js                    # MỚI: thay ledger/giveStars/redeem/saveGift bằng RPC
+    chi.js                        # MỚI: trang chị (từ teacher(), tCopyAll… của legacy)
+  anh6/build.py                   # gộp src → web/index.html và web/chi.html, chèn CONFIG
+  anh6/web/                       # thư mục Vercel deploy (sinh ra)
+    index.html  chi.html  vercel.json
+  supabase/
+    migrations/
+      000_toan_v2.sql             # chép nguyên schema.sql v2 của Toán (chỉ dùng cho local/test)
+      100_anh6_rewards.sql
+      110_anh6_rpc.sql
+      120_anh6_views.sql
+    seed.local.sql                # local: teacher test, 4 em giả + A6-99
+    seed.prod.sql.example         # chị chạy 1 lần trên project thật
+    tests/*.test.sql              # pgTAP
+  anh6/tests/
+    golden/make_golden.py golden.json test_golden.py
+    e2e/*.py                      # Playwright Python (nối tiếp t2/t3/t4)
+  .github/workflows/ci.yml backup.yml
+```
+
+---
+
+## 4. Database
+
+### 4.1. Việc bắt buộc trước khi viết migration
+1. Lấy **`toan7-web.zip` bản 2** (gửi lúc 22:00 ngày 07/12) từ chị. Đọc `supabase/schema.sql`, `web/chi.html`, `src/sync.js`, `DEPLOY.md`.
+2. Theo `p1-technical-plan.md` mục 1.3, schema v2 có:
+   - `students(code, token, class, active)`;
+   - `events(student_code, cid, sid, ts, kind, payload)`;
+   - `snapshots`, `teachers`;
+   - hàm `log_events`, `save_state`, `load_state`, `is_teacher`, `create_student`;
+   - view `v_answers`, `v_activity`.
+
+   **Đối chiếu với file thật.** Chỗ nào khác thì theo file thật và ghi vào `PLAN.md` mục "Ghi chú triển khai".
+3. **Chỉ thêm, không sửa** bảng hay hàm của Toán:
+   - Migration Anh không `alter` hay `drop` gì của Toán.
+   - Nếu buộc phải sửa (ví dụ `token` lưu dạng thô mà mình muốn băm): **không sửa ở P0.5**, ghi lại cho P1.
+   - pgTAP phải có test hồi quy cho 3 hàm của Toán.
+4. **Project Supabase thật:**
+   - Nếu chị đã chạy schema v2 (T-016): chỉ chạy migration `1xx`.
+   - Nếu chưa: chạy `000` (chính là schema v2 của Toán) rồi `1xx`. Báo chat Toán là project đã có.
+
+### 4.2. Bảng thêm (tham chiếu `students.code`, vì schema v2 dùng `code` làm khoá)
+
+```sql
+create table app_settings (app text, key text, value jsonb, primary key (app, key));
+-- 'anh6-hk1': daily_cap=20, star_vnd=4000, set_n=10, own_gift_limit=20, gift_hosts=[...]
+
+create table reward_rules (
+  app text, kind text, amount int not null, daily_capped boolean not null,
+  evidence_kind text,                 -- loại event bắt buộc đã có trong events
+  primary key (app, kind)
+);
+-- 'anh6-hk1' theo D-020:
+-- diag 5 (không trần, cần diag_finish) · clc 5 (không trần, cần clc_finish)
+-- kp_mastered 2 (trần, cần kp_mastered) · exam_set 2 (trần, cần set_finish)
+-- exam_set_bonus 1 (trần, cần set_finish có first_pct >= 0.8) · review 1 (trần, cần review_done ok)
+
+create table star_ledger (             -- Toán dùng lại cho lượt quay với app='toan7-hk1' (D-022)
+  id uuid primary key default gen_random_uuid(),
+  student_code text not null references students(code),
+  app text not null,                  -- 'anh6-hk1' | 'toan7-hk1'
+  delta int not null, requested int,
+  kind text not null,                 -- 'class_start' | 'class_adjust' | kind trong reward_rules | 'legacy'
+  reason text not null,               -- chữ hiện trong "Lịch sử sao"
+  reason_key text not null,           -- 'diag' 'clc' 'kp:SVA' 'set:<cid>' 'review:SVA:2' 'adj:<uuid>' 'start'
+  created_by text not null check (created_by in ('student','teacher','system')),
+  created_at timestamptz not null default now(),
+  unique (student_code, app, reason_key)
+);
+
+create table gifts (
+  id uuid primary key default gen_random_uuid(),
+  app text not null,                  -- 'anh6-hk1'
+  owner_code text references students(code),   -- null = quà của chị
+  name text not null check (char_length(name) <= 80),
+  url text, emoji text, price_vnd int, stars int not null check (stars > 0),
+  url_ok boolean not null default true,
+  active boolean not null default true, sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table redemptions (
+  id uuid primary key default gen_random_uuid(),
+  student_code text not null references students(code),
+  app text not null,
+  gift_id uuid not null references gifts(id),
+  gift_snapshot jsonb not null,       -- tên, link, sao tại lúc xin
+  stars int not null,
+  status text not null default 'pending' check (status in ('pending','given','cancelled')),
+  requested_at timestamptz not null default now(),
+  decided_at timestamptz, note text
+);
+
+create table student_priors (           -- chỉ em đó (qua anh_boot) và chị đọc được
+  student_code text primary key references students(code),
+  suspect_kps text[] not null default '{}',    -- từ STUDENTS của legacy
+  paper jsonb not null default '[]'             -- các dòng PAPER của em này
+);
+```
+
+**Số dư sao** (theo từng `app`) = `sum(star_ledger.delta)` − `sum(redemptions.stars where status in ('pending','given'))`.
+
+Bảng `star_ledger`, `gifts`, `redemptions` đặt tên chung (không có tiền tố `anh_`) và có cột `app`, vì Toán dùng lại ở P1. Hàm thì có tiền tố `anh_`.
+
+**Sao trên lớp:**
+- Sao đầu kỳ ghi một lần: `kind='class_start'`, `reason_key='start'`. A6-01 51, A6-02 39, A6-03 24, A6-04 40.
+- Sau đó chị cộng/trừ bằng `anh_adjust_stars`, kèm lý do.
+
+> **Quy tắc vận hành mới (in lên `chi.html`):** quà em đổi trên web đã tự trừ sao. Chị chỉ bấm "Đã trao", **không** trừ thêm sao trên lớp. Nút "Cộng/trừ sao" chỉ dùng cho sao kiếm hoặc tiêu ngoài web.
+
+**Cờ CLC:**
+- Nếu `students` có cột jsonb dùng được thì lưu ở đó.
+- Nếu không, lưu `app_settings('anh6-hk1', 'clc_codes')` dạng mảng mã.
+- `anh_boot` trả `clc: true/false`. Link của em CLC vẫn có `&clc=1` như cũ.
+
+### 4.3. Quyền
+- **RLS:** bật cho mọi bảng mới; không có policy cho `anon`.
+- **Giáo viên:** `select` khi `is_teacher()` (dùng hàm của Toán).
+- **Hàm:** mọi hàm mới đều `security definer`, `set search_path = public, pg_temp`, `revoke execute … from public`, rồi `grant` đúng vai trò. Hàm giáo viên kiểm tra `is_teacher()` ở dòng đầu.
+- **View:** `with (security_invoker = true)`.
+- **Supabase Auth:** tắt đăng ký công khai, chỉ tài khoản email của chị.
+- **Khoá:** client chỉ có khoá anon/publishable; khoá service không nằm trong repo hay client.
+
+---
+
+## 5. Danh mục sự kiện
+
+### 5.1. Envelope
+Dùng đúng định dạng `log_events` của Toán bản 2: `cid` (uuid client sinh, chống trùng), `sid` (phiên), `ts`, `kind`, `payload`. Đối chiếu `src/sync.js` của Toán, chép cùng cách gom, gửi, `keepalive`.
+
+Mọi `payload` có thêm:
+- `app: 'anh6-hk1'`;
+- `v` (git sha lúc build);
+- `cv` (CONTENT_VERSION = hash của `content.js`).
+
+### 5.2. Các kind
+
+| kind | payload | Khi nào |
+| --- | --- | --- |
+| `open` / `close` / `vis` | ua, viewport, clc, where / reason / `s`, `away_ms` | mở, đóng, ẩn/hiện tab |
+| `onboarding_step`, `nick_set`, `where_set` | step / nick / where | |
+| `view` | screen (home, gifts, notes, words, history, menu, theory) | mỗi màn |
+| `diag_start` | order [kp] | bắt đầu Bước 1 |
+| **`answer`** | xem 5.3 | **mỗi lần nộp một câu**, mọi chế độ |
+| `diag_kp_result` | kp, status (VUNG/AU/CHUA/HONG), probes [{id, out}] | chốt kết luận một mục |
+| `diag_finish` | counts, active_ms | xong Bước 1 |
+| `clc_unlock` / `clc_start` / `clc_finish` | source / — / counts | |
+| `kp_mastered` | kp | đúng ngay 3 lần |
+| `review_scheduled` / `review_done` | kp, stage, due / kp, stage, ok | |
+| `flag` | kp, id, reason | |
+| `set_start` / `set_finish` | set_cid, skill, n / set_cid, done, first, first_pct | bộ dạng đề |
+| `theory_open`, `solution_view` | kp hoặc skill / id | |
+| `word_lookup` | passage, word, gloss | "Em không biết nghĩa 1 từ" |
+| `note_saved` | kp hoặc skill, example | Sổ kiến thức |
+| `predict` | score, parts, plan9 | khi điểm dự đoán đổi |
+| `plan9_click`, `nudge_shown`, `nudge_action` | action / kind, context / kind, choice | |
+| `pause`, `resume` | context | "Tạm nghỉ" |
+| `gift_view` | gift_id | |
+| `export_zalo` | — | nút dự phòng |
+| `legacy_import` | attempts, stars | chuyển dữ liệu bản cũ |
+| `error` | msg, stack (≤ 2 KB), screen | `window.onerror` / `unhandledrejection` |
+
+Việc thêm quà, đổi quà và nhận sao nằm ở bảng riêng, do RPC ghi. Client vẫn log `gift_view` / `view` để biết em xem gì.
+
+### 5.3. `answer`
+```json
+{ "mode": "diag|kp|exam|review", "id": "<item id>", "kp": "SVA", "skill": "G_PS", "set_cid": null,
+  "q": "<đề như em thấy>", "key": "<đáp án chuẩn>",
+  "resps": ["he go", "he goes"], "out": "R|G|F|W|U",
+  "first": false, "correct": true, "cause": "Quên -s/-es (he/she/it)", "typo": false, "unsure": false,
+  "hints": 1, "sol": false, "self": "K|B|A|D|null",
+  "active_ms": 18400, "wall_ms": 25100, "tabs": 1, "where": "nha" }
+```
+- Tên trường bám theo `S.attempts` của legacy, để `v_anh_answers` và `chi.html` dùng lại logic cũ.
+- **Sửa lỗi đo thời gian:** legacy tính `ms = now() - t0`, gồm cả lúc ẩn tab. Bản mới đo `active_ms`, trừ thời gian tab ẩn và các khoảng không thao tác quá 60 giây; vẫn giữ `wall_ms`. Điểm số và luật dò không dùng thời gian, nên không ảnh hưởng golden.
+
+### 5.4. View
+- `v_anh_answers`: mỗi dòng một câu, đọc từ `events` với `kind='answer'` của các em `class='anh6-hk1'`.
+- `v_anh_kp_status`: kết luận mới nhất mỗi em × mục, kèm thạo hay chưa.
+- `v_anh_star_balance`: số dư, sao đang giữ cho yêu cầu đổi, sao luyện tập kiếm hôm nay.
+- Dùng lại `v_activity` của Toán (lọc theo `class`).
+
+---
+
+## 6. RPC
+
+### 6.1. Kiểm tra token
+- Viết **cùng cách** hàm của Toán đang kiểm tra (tìm `students` theo token, `active = true`, đúng `class = 'anh6-hk1'` với hàm `anh_*`).
+- Sai thì trả lỗi `invalid_token`, không nói lý do.
+- Ghi `log_events`, `save_state`, `load_state`: **dùng thẳng hàm của Toán**.
+
+### 6.2. Học sinh (`anon`)
+
+| Hàm | Làm gì |
+| --- | --- |
+| `anh_boot(p_token)` | Trả `{ code, clc, priors (của em này), stars {balance, held, today_practice, recent[30]}, gifts (của chị + của em), redemptions, settings, server_time }`. State thì client gọi `load_state` của Toán |
+| `anh_claim_stars(p_token, p_kind, p_reason_key, p_evidence_cid)` | Lấy `amount` từ `reward_rules`: **client không gửi số sao**. Nếu luật có `evidence_kind`: bắt buộc tồn tại event `p_evidence_cid` của em này, đúng kind (và khớp kp/set/first_pct nếu cần). Trần ngày theo giờ VN chỉ tính các kind `daily_capped`. `insert … on conflict (student_code, app, reason_key) do nothing`; trùng thì trả bản ghi cũ. Trả `{delta, requested, balance}` |
+| `anh_add_gift(p_token, p_name, p_url, p_price_vnd)` | `stars = ceil(price / star_vnd)`. URL phải là `https`; `url_ok` = host thuộc `gift_hosts` (shopee.vn, s.shopee.vn, shp.ee, tiktok.com, vt.tiktok.com, lazada.vn). Tối đa 20 quà riêng |
+| `anh_delete_gift(p_token, p_gift_id)` | Chỉ quà của em, không có yêu cầu `pending` |
+| `anh_request_redeem(p_token, p_gift_id)` | Quà phải là của chị hoặc của em. Khoá `select … from students where code = … for update`, kiểm tra số dư ≥ sao, ghi `gift_snapshot` |
+| `anh_cancel_redeem(p_token, p_id)` | Chỉ khi `pending` |
+
+### 6.3. Giáo viên (`authenticated` + `is_teacher()`)
+- `anh_adjust_stars(code, delta, reason)`: ghi `class_adjust`, `reason_key = 'adj:' || gen_random_uuid()`.
+- `anh_decide_redemption(id, status, note)`: `given` hoặc `cancelled`.
+- `anh_upsert_gift(...)` / ẩn quà: quà của chị.
+- `anh_set_flags(code, clc boolean)`.
+- `anh_set_priors(code, suspect_kps, paper)`: seed từ `STUDENTS` và `PAPER`.
+- **Tạo em, tạo lại link:** dùng `create_student` và cách tạo link của Toán, không viết hàm mới.
+
+### 6.4. Giới hạn
+`log_events` theo giới hạn của Toán. Hàm `anh_*`: tối đa 30 lần mỗi phút mỗi em; đếm bằng một bảng nhỏ `rate_buckets`, hoặc bỏ qua nếu Toán đã có cơ chế chung.
+
+---
+
+## 7. Frontend
+
+### 7.1. Tách nguồn (cơ học)
+1. Cắt `legacy/anh6-on-hk1.html` thành `src/*` theo khối (mục 3). **Không đổi tên hàm, không dọn code, không đổi chữ.**
+2. `build.py` gộp lại thành `web/index.html`.
+
+   **Kiểm tra số 1:** chưa thêm gì mà bản gộp chạy `legacy/tests/t2.py`, `t3.py`, `t4.py` xanh, và golden khớp.
+
+### 7.2. Sửa trong `app.js` / `rewards.js`
+- **Bỏ khỏi bundle học sinh:** `teacher()`, `tCopyAll`, `tLoad`, `tDel`, `wipeAll`, `PAPER`, `STUDENTS`, `STARS_START`. `GIFTS` chỉ còn trong `seed.prod.sql`.
+- **Sao:**
+  - `ledger()` → số dư từ `anh_boot` / `anh_claim_stars`, cộng các claim đang chờ mạng (hiện "đang chờ").
+  - `giveStars(n, why, key)` → `anh_claim_stars(kind, key, evidence_cid)`, đưa vào hàng chờ (idempotent theo `key`). `reason_key` dùng **đúng key cũ** để dữ liệu bản cũ không cộng trùng.
+- **Quà:** `redeem`, `cancelRedeem`, `saveGift`, `delGift`, `allGifts` → RPC; **cần mạng**. Mất mạng thì hiện: "Cần có mạng để đổi quà. Bài làm của em vẫn được lưu."
+- **Bộ chọn mã 01–04:** chỉ hiện khi không có token. Có thêm băng nhắc "Em mở bằng link chị gửi để bài được lưu cho chị xem nhé."
+- **`exportData()` (gửi Zalo):** giữ làm dự phòng, chuyển vào cuối trang.
+- **Điểm phát sự kiện:** gọi `emit(kind, payload)` tại đúng chỗ legacy đang thay đổi trạng thái: `kdRecord`, `record`, `kdFinish`, `clcStart`, `startSet`, `finishSet`, `lookWord`, `saveNote`, `onboarding`, `selfCode`, `showSolution`, `theory`, nudges.
+
+### 7.3. `sync.js`
+- **Vào bằng link:**
+  1. Lấy `t` từ URL, lưu `localStorage['anh6_token']`.
+  2. `history.replaceState` xoá token khỏi thanh địa chỉ. Link Zalo vẫn dùng lại được.
+- **Mở web:**
+  1. Gọi `anh_boot` và `load_state`.
+  2. Server có state: dùng state server.
+  3. Server chưa có state, nhưng máy còn `anh6hk1_v2` cùng `code`: hỏi em "Chị thấy bài em đã làm trên máy này. Đưa lên để không mất nhé?" rồi chạy chuyển dữ liệu (mục 8).
+- **Mỗi thao tác:**
+  1. Cập nhật `S`, lưu local ngay.
+  2. Đưa sự kiện vào hàng chờ `anh6_q`.
+  3. Gửi theo cùng nhịp như Toán bản 2 (2 giây sau thao tác, định kỳ 15 giây, `keepalive` khi `pagehide`).
+  4. Thất bại thì lùi tối đa 60 giây.
+- **`save_state`:** debounce 15 giây. Nếu hàm của Toán có cơ chế rev hoặc thời gian thì dùng theo. Nếu không: khi `load_state` thấy snapshot server mới hơn bản đang mở (so `updated_at`), báo "Em vừa làm trên máy khác, chị đã tải bài mới nhất". Sự kiện không bao giờ mất, vì nằm ở `events`.
+- **Chỉ báo nhỏ ở góc:** "Đã lưu" / "Đang chờ mạng (n)". Không dùng hộp thoại.
+
+### 7.4. `chi.html`
+- **Đăng nhập** bằng Supabase Auth, cùng tài khoản với `chi.html` của Toán. Có link qua lại hai trang.
+- **Lớp:** ma trận mục × em, port từ `teacher()` (● cho mục có nghi vấn, nhãn CLC). Bấm ô thì xem các câu dò và câu trả lời.
+- **Từng em:** câu sai kèm nguyên nhân, từ đã tra, Sổ kiến thức, các bộ đề, điểm dự đoán (tính bằng chính `engine.js`), lần cuối gửi dữ liệu.
+- **Sao & quà:**
+  - Bảng số dư; "Cộng/trừ sao" (bắt buộc ghi lý do).
+  - Yêu cầu đổi: Đã trao / Huỷ.
+  - Quà của chị: thêm, sửa, ẩn.
+  - Quà em tự thêm: link, giá, cờ host lạ, kèm nhắc "đối chiếu giá trước khi trao".
+- **Link:** tạo em, tạo lại link (theo cách của Toán), copy link, tự thêm `&clc=1` cho em CLC.
+- **Xuất:**
+  - **"Copy dữ liệu gộp cho Claude"**: cùng định dạng `tCopyAll()` của legacy (`app: "anh6-hk1-class"`, `paper_07_12`, `kps`, `students[]` …), dựng từ `snapshots` + `events` + bảng sao. Skill `grammar-diagnostic-review` và task T-006 đang dựa vào định dạng này.
+  - CSV câu trả lời.
+- **Nhập dữ liệu cũ:** dán JSON Zalo của một em (mục 8).
+- **Đầu trang:** em nào quá 2 ngày không gửi dữ liệu, hoặc có event `error` trong 24 giờ, thì tô đỏ.
+
+### 7.5. `vercel.json`
+- `Referrer-Policy: no-referrer`. **Bắt buộc**, vì link có token và em bấm link Shopee từ trang quà. Mọi link ngoài thêm `rel="noopener noreferrer"`.
+- CSP:
+  - `default-src 'self'`;
+  - `connect-src https://<project>.supabase.co`;
+  - Google Fonts cho Be Vietnam Pro;
+  - `frame-ancestors 'none'`;
+  - nếu còn handler inline thì cho `'unsafe-inline'`, ghi nợ cho P1.
+- `X-Content-Type-Options: nosniff`; `X-Robots-Tag: noindex`; HTML `Cache-Control: no-cache`.
+
+---
+
+## 8. Chuyển dữ liệu bản cũ
+
+Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được mất dữ liệu đó, và không được cộng sao trùng.
+
+- **Tự động trên máy em:** đọc `anh6hk1_v2` (cùng `code`) rồi làm lần lượt:
+  1. `save_state(S)`.
+  2. **Sự kiện:**
+     - mỗi `attempts[]` → event `answer`, `payload.legacy = true`, `ts` = `ts` cũ, `cid` = uuid v5 từ `(code, id, ts)` để chạy lại không trùng;
+     - `kd.res` → `diag_kp_result`;
+     - `words` → `word_lookup`;
+     - `notes` → `note_saved`;
+     - mốc làm xong → `diag_finish` / `clc_finish`.
+  3. **Sao:**
+     - mỗi `starLog` có `key` → `anh_claim_stars` với đúng `key` cũ;
+     - mốc diag/CLC → `reason_key` `diag` / `clc`;
+     - mục nào luật đòi bằng chứng thì dùng event vừa sinh ở bước 2.
+  4. **Quà:** `myGifts` → `anh_add_gift`; `redeem` chưa huỷ → `anh_request_redeem`.
+  5. Ghi cờ `legacy_imported` vào state và log `legacy_import`.
+- **Chị nhập tay:** trên `chi.html`, dán JSON Zalo → chạy cùng logic ở client của chị, gọi RPC giáo viên (cần thêm `anh_import_legacy(code, json)` security definer nếu không mượn được token của em).
+- **Fixture test:** state sinh ra từ `t2.py` / `t4.py`.
+
+---
+
+## 9. Kiểm thử (điều kiện để coi là xong)
+
+1. **Golden:** `tests/golden/make_golden.py` mở `legacy/anh6-on-hk1.html` bằng Playwright, dump ra `golden.json`:
+   - với **mọi** item: `grade(it, đáp án chuẩn)` và `grade(it, mỗi mẫu sai)`;
+   - `norm` trên bộ chuỗi mẫu (viết tắt có và không có dấu nháy, hoa thường, khoảng trắng);
+   - `classify` / `needSecond` cho mọi tổ hợp R/G/F/W/U × câu bấm nút / câu tự viết;
+   - `predict` / `plan9` / `ledger` cho khoảng 10 state mẫu.
+
+   `test_golden.py` chạy cùng đầu vào trên `web/index.html` sau khi build, kết quả **phải giống hệt**. Bộ golden này cũng là đầu vào parity cho P1.
+2. **pgTAP** (`supabase test db`):
+   - anon không select/insert được bảng nào;
+   - token sai hoặc em `active = false` → `invalid_token`; token của em Toán không gọi được hàm `anh_*`;
+   - `anh_claim_stars`:
+     - thiếu bằng chứng → từ chối;
+     - trùng `reason_key` → không cộng thêm;
+     - client không chọn được số sao;
+     - trần 20 sao/ngày đúng giờ VN (thử lúc 23:59 và 00:01);
+     - diag/CLC không bị trần;
+   - `anh_request_redeem`: không vượt số dư, kể cả hai yêu cầu song song; huỷ thì trả sao;
+   - `anh_add_gift`: 85.000đ → 22 sao; URL `http://` bị từ chối; host lạ → `url_ok = false`;
+   - **hồi quy Toán:** `log_events` (chống trùng `cid`), `save_state`, `load_state` chạy y như trước.
+3. **e2e Playwright** (Supabase local + `web/`), nối tiếp `t2` / `t3` / `t4`:
+   - link → giới thiệu → dò 33 mục với hồ sơ vững / ẩu / hổng → kết luận đúng;
+   - CLC; mở CLC sau;
+   - luyện chỗ hổng đến thạo → +2;
+   - bộ đề 10 câu → +2 / +3;
+   - tra từ, Sổ kiến thức;
+   - thêm quà → xin đổi → chị trao trên `chi.html` → số dư đúng;
+   - **mất mạng** (chặn route Supabase) → làm 10 câu → có mạng lại → đủ 10 event `answer`, không trùng;
+   - **2 máy** cùng một em → không mất event;
+   - nhập dữ liệu cũ → sao không cộng trùng;
+   - bundle `index.html` **không chứa** chuỗi từ `PAPER` hay `STARS_START`;
+   - không có lỗi console.
+4. **CI** (`ci.yml`): build → golden → `supabase start` → pgTAP → e2e. Fail là chặn merge.
+
+---
+
+## 10. Triển khai và vận hành
+
+### 10.1. Chị làm (khoảng 30 phút; Claude Code viết `DEPLOY.md` từng bước, kèm ảnh chụp chỗ cần bấm)
+1. **Supabase:** dùng project của web Toán (T-016). Đưa cho Claude Code **một trong hai**:
+   - (a) access token + project ref, để Claude Code chạy `supabase link` và `supabase db push`;
+   - (b) không đưa gì: Claude Code xuất một file `anh6-migration.sql`, chị dán vào SQL Editor.
+2. Chạy `seed.prod.sql`:
+   - lớp `anh6-hk1`;
+   - 4 em A6-01 … A6-04 (qua `create_student`);
+   - 2 em CLC;
+   - sao đầu kỳ;
+   - 7 món quà;
+   - priors;
+   - em test A6-99.
+3. **GitHub:** repo chung `lop-chi-nam`. **Vercel:** project mới cho Anh, import repo, thư mục gốc `anh6/web/`, điền URL và khoá anon (hoặc `build.py` chèn sẵn).
+4. **Kiểm tra:** đăng nhập `chi.html` → lấy link A6-99 → mở trên điện thoại → làm 3 câu → thấy trong `v_anh_answers` → xin đổi một món → bấm "Đã trao" → số dư đúng.
+5. **Gửi link** 4 em qua Zalo, dặn mở trên đúng máy đã làm bản cũ để bài tự chuyển lên.
+
+### 10.2. Vận hành
+- **Backup:** `backup.yml` chạy 02:00 giờ VN mỗi đêm, `pg_dump` bằng secret `SUPABASE_DB_URL`, lưu artifact 30 ngày. Gói Free có thể tạm dừng project khi lâu không dùng và không có backup tải về (Claude Code kiểm tra lại chính sách hiện tại); job này vừa backup, vừa giữ project hoạt động. P1 chuyển sang gói Pro theo D-022.
+- **Lộ link:** tạo lại link trên `chi.html`.
+- **Dữ liệu thử:** chỉ làm bằng A6-99. Mọi view Anh lọc bỏ A6-99.
+- **Dữ liệu trẻ em:** chỉ mã và tên gọi em tự đặt; seed không chứa tên thật. Nên báo phụ huynh một câu là web lưu bài làm để chị theo dõi.
+
+---
+
+## 11. Mốc và định nghĩa xong
+
+| Mốc | Hạn | Xong khi |
+| --- | --- | --- |
+| M0: chị chuẩn bị | T3 08/12, 12:00 | Đã đưa `toan7-web.zip` bản 2; chọn cách (a) hoặc (b) ở 10.1; có repo GitHub và Vercel |
+| M1: tách nguồn + golden | T3 08/12, 18:00 | `build.py` ra `index.html` chạy `t2` / `t3` / `t4` xanh; golden khớp 100% |
+| M2: database | T3 08/12, 23:00 | Migration `1xx` + pgTAP xanh trên local, gồm hồi quy 3 hàm của Toán |
+| M3: đồng bộ + sao/quà server | T4 09/12, 23:00 | e2e mất mạng, 2 máy, nhập dữ liệu cũ, đổi quà xanh |
+| M4: `chi.html` + deploy | T5 10/12, 22:00 | Chạy trên Vercel + Supabase thật; chị làm bước 10.1.4 thành công; 4 link sẵn sàng |
+
+**Checklist (tất cả phải đúng):**
+- [ ] Không sửa bảng hay hàm nào của Toán; hồi quy Toán xanh.
+- [ ] Mọi bảng mới bật RLS; anon chỉ thực thi được hàm ở 6.2 và 3 hàm của Toán.
+- [ ] Không có tên thật, khoá service hay ghi chú về em khác trong bundle học sinh.
+- [ ] Golden khớp 100%; chữ trên giao diện giữ nguyên, vẫn xưng "chị".
+- [ ] Mọi hành động ở 5.2 sinh đúng event; `v_anh_answers` đọc được ngay.
+- [ ] Mất mạng không mất dữ liệu; gửi lại không trùng.
+- [ ] Không cộng được sao bằng cách sửa client.
+- [ ] "Copy dữ liệu gộp cho Claude" ra JSON cùng định dạng bản cũ.
+- [ ] Backup chạy được ít nhất một lần; `DEPLOY.md` có cách khôi phục.
+- [ ] Đã thử trên điện thoại Android thật (Chrome) và laptop.
+
+## 12. Ngoài phạm vi (đừng làm) và cầu nối sang P1
+- **Không làm:**
+  - Next.js / React, máy chủ chấm lại, monorepo (P1, D-022);
+  - đổi nội dung câu, luật dò, luật sao, giao diện;
+  - PIN dự phòng (P1);
+  - Edge Function gọi Claude API (D-016);
+  - thông báo, bảng xếp hạng.
+- **P1 sẽ dùng lại từ bản này:**
+  - danh mục sự kiện mục 5 (nên giữ tên `kind` ổn định);
+  - `star_ledger` (cùng mô hình `reason_key` idempotent với `spin_ledger`);
+  - `gifts` / `redemptions`;
+  - bộ golden làm parity;
+  - script chuyển dữ liệu P0.5 → P1 của D-022 mục 8 cần thêm phần Anh.
+
+## Ghi chú triển khai
+(Claude Code ghi thêm vào đây khi làm: chỗ schema thật khác plan, nợ kỹ thuật, quyết định nhỏ.)
+
+**M1 (07/12):**
+- Tách `legacy` theo **khối dòng liền nhau**, không đổi thứ tự (các `const` cấp cao phụ thuộc thứ tự khai báo): `content.js` = dòng 155–788 (nội dung + `BYID`), `engine.js` = 789–1020 (tiện ích, `norm`/`grade`/`classify`/`needSecond`, chọn câu), `app.js` = 1021–1511 (gamification, `predict`/`plan9`, màn hình, phần chị, `home()`). `predict`/`plan9`/`ledger` tạm nằm trong `app.js` vì nằm giữa khối gamification; chuyển sang `engine.js`/`rewards.js` ở M3 khi `chi.js` cần dùng lại.
+- `build.py --check-legacy`: bản gộp ở M1 giống **từng byte** file gốc.
+- Golden (`tests/golden/probe.js`): 439 câu × (đáp án chuẩn + 10 biến thể gõ, mẫu sai + biến thể, mọi lựa chọn, A–D cho câu tìm lỗi, xếp theo thứ tự tile/đảo ngược, null) = 8.387 phép `grade`; `answerText`; 37 chuỗi `norm`; `stripCtx` cho mọi đáp án câu dò tự viết; `classify` trên 110 tổ hợp × (KP bấm nút, KP tự viết, null) và cho từng KP; `needSecond` mọi KP × R/G/F/W/U × typo; `predict`/`plan9`/`ledger` trên 12 state mẫu sinh bằng seed cố định. Chạy với giờ `Asia/Ho_Chi_Minh`.
+- `legacy/tests/t2|t3|t4.py` không sửa; `tests/legacy_runner.py` chạy chúng trên file bất kỳ (thay URL, đường dẫn ảnh `/home/claude/...` của máy cũ, cố định `random` và `Math.random`). `test_legacy_flows.py` so kết quả in ra giữa legacy và build (che số epoch ms).
+- Repo: chưa có `toan7-web.zip` bản 2 và `p1-technical-plan.md` trên máy → M2 (migration) chờ hai file này.

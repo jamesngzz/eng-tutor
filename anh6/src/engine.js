@@ -1,0 +1,232 @@
+/* ============ Tiện ích ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ul=s=>esc(s).replace(/\[(.+?)\]/g,"<u>$1</u>");
+const now=()=>Date.now();
+const DAY=86400000;
+function rng(seed){let x=0;for(const ch of String(seed))x=(x*31+ch.charCodeAt(0))>>>0;x=x||1;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};}
+function shuffle(a,r){a=a.slice();r=r||Math.random;for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function norm(s){
+ s=String(s).toLowerCase().replace(/[’‘`´]/g,"'").trim();
+ s=s.replace(/\b(do|does|did|is|are|was|were|has|have|must|should|could|would)nt\b/g,"$1n't").replace(/\bwont\b/g,"won't").replace(/\bcant\b/g,"can't").replace(/\bim\b/g,"i'm");
+ s=s.replace(/\bwon't\b/g,"will not").replace(/\bcan't\b/g,"cannot").replace(/\bshan't\b/g,"shall not");
+ s=s.replace(/n't\b/g," not");
+ s=s.replace(/'m\b/g," am").replace(/'re\b/g," are").replace(/'ll\b/g," will").replace(/'ve\b/g," have").replace(/'d\b/g," would");
+ s=s.replace(/\b(it|he|she|there|that|what|where|who|here)'s\b/g,"$1 is");
+ s=s.replace(/'s (\w+ing)\b/g," is $1");
+ s=s.replace(/\bcan not\b/g,"cannot");
+ s=s.replace(/[.,!?;:"()–—\-→…]/g," ").replace(/\s+/g," ").trim();
+ return s;
+}
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 9;const d=[];for(let i=0;i<=m;i++){d[i]=[i];}for(let j=0;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+/* Bỏ phần em chép lại từ câu (ví dụ gõ "bigger than" hay "it will rain") */
+function stripCtx(q,r){
+ if(q.indexOf("____")<0)return r;
+ const parts=q.split("____");const b=parts[0].replace(/^.*?:\s/,""),a=parts[1].replace(/\(.*?\)/g,"");
+ const bw=norm(b).split(" ").filter(Boolean),aw=norm(a).split(" ").filter(Boolean);
+ let w=r.split(" ");
+ for(let k=Math.min(3,aw.length);k>=1;k--){if(w.length>k&&w.slice(-k).join(" ")===aw.slice(0,k).join(" ")){w=w.slice(0,-k);break;}}
+ for(let k=Math.min(3,bw.length);k>=1;k--){if(w.length>k&&w.slice(0,k).join(" ")===bw.slice(-k).join(" ")){w=w.slice(k);break;}}
+ return w.join(" ");
+}
+function grade(it,resp){
+ if(resp==null)return{ok:false};
+ if(it.t==="mcq"||it.t==="err")return{ok:resp===it.ans};
+ if(it.t==="ord"){const ok=it.ans.some(a=>norm(a)===norm(resp));return{ok,cause:ok?null:(it.kind==="kp"&&KPS[it.s].dc)||null};}
+ // txt
+ let r=norm(resp);
+ if(it.pre&&r.indexOf(norm(it.pre))!==0)r=norm(it.pre+" "+resp);
+ if(it.kind==="kp")r=stripCtx(it.q,r);
+ const A=it.ans.map(norm);
+ if(A.includes(r))return{ok:true};
+ let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
+ let typo=false;
+ if(!cause&&it.kind==="kp"&&A.some(a=>a.length>=4&&lev(a,r)===1)){typo=true;cause="Nghi gõ nhầm (lệch 1 chữ cái)";}
+ return{ok:false,cause,typo};
+}
+const isCorrect=(it,resp)=>grade(it,resp).ok;
+function answerText(it){
+ if(it.t==="mcq")return it.ans.replace(/\[|\]/g,"");
+ if(it.t==="err"){const m=it.sent.match(new RegExp("\\{"+it.ans+"\\|(.+?)\\}"));return it.ans+" ("+(m?m[1]:"")+") → sửa: "+it.fix;}
+ if(it.t==="txt")return it.ans[0];
+ if(it.t==="ord")return it.ans[0].replace(" ?","?")+(it.ans[0].endsWith("?")?"":".");
+}
+
+/* ============ Lưu trữ ============ */
+const KEY="anh6hk1_v2";
+if(/[?&]reset=1/.test(location.search)){try{["anh6hk1_v1","anh6hk1_v2","anh6hk1_teacher","anh6hk1_teacher_v2","anh6_clc"].forEach(k=>localStorage.removeItem(k));}catch(e){}}
+let S=load();
+const CLC_URL=/[?&]clc=1/.test(location.search);
+try{if(CLC_URL)localStorage.setItem("anh6_clc","1");}catch(e){}
+function clcFlag(){try{return CLC_URL||localStorage.getItem("anh6_clc")==="1";}catch(e){return CLC_URL;}}
+if(S&&clcFlag()&&!S.clc){S.clc=true;try{localStorage.setItem("anh6hk1_v2",JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function fresh(code){return{app:"anh6-hk1",v:2,clc:clcFlag(),code,created:now(),where:"nha",attempts:[],kd:null,mastery:{},flags:[],cool:{}}}
+
+/* ============ BƯỚC 1 · Dò kiến thức ============
+   Mỗi mục tối đa 2 câu (A10.8). Câu sai → "Em xem lại" (không cho đáp án) → tự sửa được = dấu hiệu ẩu.
+   Kết quả từng câu: R đúng ngay · G đúng nhưng em đánh dấu chưa chắc · F sai rồi tự sửa được · W sai, không tự sửa được */
+const STATUS={VUNG:{t:"Vững",c:"s-ok"},AU:{t:"Biết, nhưng ẩu",c:"s-self"},CHUA:{t:"Cần chị/AI đọc thêm",c:"s-mas"},HONG:{t:"Hổng",c:"s-tea"}};
+/* Nguyên tắc (founder 07/12):
+   - Câu tự viết đúng ngay 1 lần là đủ → Vững, sang mục khác (không hỏi lặp).
+   - Chỉ hỏi lại khi nghi ẩu: sai rồi tự sửa được, gõ lệch 1 chữ, hoặc em đánh dấu "chưa chắc".
+   - Sai, được bảo xem lại mà không tự sửa, và lỗi khớp một nguyên nhân kiến thức → Hổng ngay.
+   - Sai mà không khớp nguyên nhân nào → "Cần đọc lại" (chị hoặc AI đọc), không đoán.
+   - Câu bấm nút (phát âm) có thể đoán trúng → cần 2 câu. */
+function isBtnKP(kp){return ITEMS.some(i=>i.s===kp&&i.kind==="kp"&&i.t==="mcq");}
+function outOf(p,btn){if(p.out==="W"&&p.typo)return"F";if(p.out==="W"&&!btn&&!p.cause)return"U";return p.out;}
+function classify(pr,kp){
+ const btn=kp&&isBtnKP(kp);
+ const o=pr.map(p=>outOf(p,btn));
+ if(btn){if(o.length<2)return"CHUA";const s=o[0]+o[1];if(s==="RR")return"VUNG";if(s==="WW")return"HONG";return"CHUA";}
+ const a=o[0],b=o[1];
+ if(o.length===1)return a==="R"?"VUNG":a==="W"?"HONG":a==="F"?"AU":"CHUA";
+ if(b==="R")return a==="G"?"VUNG":"AU";
+ if(b==="F")return"AU";
+ if(b==="W")return"HONG";
+ return"CHUA";
+}
+function needSecond(o,kp){
+ if(isBtnKP(kp))return true;
+ return o.out==="F"||o.out==="G"||(o.out==="W"&&!!o.typo);
+}
+function whyText(pr){
+ const m={R:"đúng ngay",G:"đúng nhưng chưa chắc",F:"sai, tự sửa được",W:"sai, không tự sửa được"};
+ return pr.map((p,i)=>`Câu ${i+1}: ${m[p.out]}${p.typo?" (nghi gõ nhầm)":""}${p.out==="W"&&!p.cause&&!p.typo&&BYID[p.id]&&BYID[p.id].t!=="mcq"?" (lỗi lạ, cần đọc)":""}`).join(" · ");
+}
+function kdStart(){
+ const r=rng(S.code+"kd");
+ const order=shuffle(KP_ORDER,r).concat(S.clc?shuffle(KP_CLC,r):[]);
+ S.kd={queue:order.slice(),pos:0,res:{},used:{},cur:null,done:false,started:now()};
+ save();
+}
+function kdPickProbe(kp){
+ const used=S.kd.used[kp]||[];
+ const pool=ITEMS.filter(i=>i.s===kp&&!used.includes(i.id));
+ const r=rng(S.code+kp+used.length);
+ return shuffle(pool,r)[0];
+}
+function kdTotalEstimate(){const L=activeKPs();return L.length+L.filter(isBtnKP).length;}
+let kdStage=1,kdFirst=null;
+function showKD(){
+ const d=S.kd;
+ if(d.pos>=d.queue.length){return kdFinish();}
+ const kp=d.queue[d.pos];
+ let it=d.cur?BYID[d.cur]:null;
+ if(!it||it.s!==kp){it=kdPickProbe(kp);d.cur=it.id;save();}
+ kdStage=1;kdFirst=null;curOpts=prepOpts(it);
+ cur={id:it.id,t0:now(),tabs:0};
+ const done=d.pos,total=Math.max(d.queue.length,kdTotalEstimate());
+ render(`<div class="top"><b>Bước 1 · Dò kiến thức</b><span class="mut">${done+1}/${total}</span></div>
+ <div class="bar"><i style="width:${Math.round(100*done/total)}%"></i></div>
+ <div class="card">${itemHTML(it,curOpts,true)}
+ <div id="fb"></div>
+ <label class="small" id="gsw" style="display:block;margin-top:10px"><input type="checkbox" id="gs"> Em chưa chắc câu này</label>
+ <div id="act"><button class="pri big" id="chk" onclick="kdSubmit()">Nộp</button></div></div>
+ <div class="mut small">Gõ đúng phần còn thiếu. Viết tắt (don't, isn't) hay viết đầy đủ đều được.</div>
+ <button class="link" onclick="home()">Tạm dừng, làm tiếp sau</button>`);
+ bindItem(it);
+}
+function kdSubmit(){
+ if(!respOK())return;
+ const d=S.kd,it=BYID[d.cur],g=grade(it,sel);
+ if(kdStage===1){
+  const guess=$("#gs")&&$("#gs").checked;
+  if(g.ok)return kdRecord(it,{out:guess?"G":"R",resp:String(sel),guess});
+  if(it.t==="mcq")return kdRecord(it,{out:"W",resp:String(sel),guess,cause:null}); // nút chọn: không cho chọn lại (tránh đoán)
+  kdFirst={resp:String(sel),cause:g.cause,typo:g.typo,guess,ms1:now()-cur.t0};
+  kdStage=2;
+  $("#fb").innerHTML=`<div class="fb hint"><b>Câu này chưa đúng.</b> Em đọc lại thật chậm cả câu. Thấy chỗ sai thì sửa, rồi bấm "Nộp lại". Không thấy thì bấm "Em giữ nguyên".</div>`;
+  if($("#gsw"))$("#gsw").style.display="none";
+  if(it.t==="ord")ordReset();
+  $("#act").innerHTML=`<div class="row"><button class="pri big" id="chk" onclick="kdSubmit()">Nộp lại</button><button class="big" onclick="kdKeep()">Em giữ nguyên</button></div>`;
+  return;
+ }
+ kdRecord(it,{out:g.ok?"F":"W",resp:kdFirst.resp,resp2:String(sel),cause:kdFirst.cause,cause2:g.ok?null:g.cause,typo:kdFirst.typo,guess:kdFirst.guess});
+}
+function kdKeep(){const it=BYID[S.kd.cur];kdRecord(it,{out:"W",resp:kdFirst.resp,resp2:null,cause:kdFirst.cause,typo:kdFirst.typo,guess:kdFirst.guess});}
+function kdRecord(it,o){
+ const d=S.kd,kp=it.s;
+ o.id=it.id;o.ms=now()-cur.t0;o.tabs=cur.tabs;
+ (d.res[kp]=d.res[kp]||{probes:[]}).probes.push(o);
+ (d.used[kp]=d.used[kp]||[]).push(it.id);
+ if(!d.mainAt&&KP_ORDER.every(k=>d.res[k]))d.mainAt=now();
+ if(S.clc&&!d.clcAt&&KP_CLC.every(k=>d.res[k]))d.clcAt=now();
+ S.attempts.push({id:it.id,s:kp,mode:"diag",ts:now(),first:o.out==="R"||o.out==="G",correct:o.out!=="W",resp:o.resp+(o.resp2!=null&&o.resp2!==undefined?" → "+o.resp2:""),fixed:o.out==="F",cause:o.cause||null,typo:!!o.typo,guess:!!o.guess,hints:0,sol:false,self:null,ms:o.ms,tabs:o.tabs,where:S.where,sup:S.where==="lop"});
+ // chỉ hỏi câu thứ 2 khi nghi ẩu / chưa chắc (câu bấm nút luôn cần 2 câu)
+ if(d.res[kp].probes.length===1&&needSecond(o,kp)){
+  const gap=3+Math.floor(Math.random()*3);
+  const at=Math.min(d.queue.length,d.pos+1+gap);
+  d.queue.splice(at,0,kp);
+ }
+ d.pos++;d.cur=null;save();showKD();
+}
+function clcStart(){const d=S.kd;const r=rng(S.code+"clc");const add=shuffle(KP_CLC.filter(kp=>!d.res[kp]),r);d.queue=d.queue.slice(0,d.pos).concat(add);d.done=false;save();showKD();}
+function kdFinish(){
+ const d=S.kd;
+ Object.keys(KPS).forEach(kp=>{if(d.res[kp])d.res[kp].status=classify(d.res[kp].probes,kp);});
+ d.done=true;d.ended=d.ended||now();
+ ensure();activeKPs().forEach(kp=>{const r=d.res[kp];if(r&&r.status&&r.status!=="VUNG"&&!S.notes[kp]){const p=r.probes.find(x=>x.out!=="R")||r.probes[0];const it=BYID[p.id];S.notes[kp]={count:1,first:now(),last:now(),ex:{q:it?(it.sent||it.q):"",resp:p.resp2||p.resp,ans:it?answerText(it):""}};}});
+ save();
+ kdResult();
+}
+function kpStatus(kp){return S&&S.kd&&S.kd.res[kp]&&S.kd.res[kp].status||null;}
+function chip(st){return st?`<span class="chipS ${STATUS[st].c}">${STATUS[st].t}</span>`:'<span class="chipS s-na">Chưa có dữ liệu</span>';}
+function kdResult(){
+ ensure();if(mainDone()&&!S.kd.t10){S.kd.t10=true;save();setTimeout(()=>starToast(STAR_RULES.diag,"Làm xong bài dò kiến thức"),300);}
+ if(S.clc&&clcDone()&&!S.kd.t5){S.kd.t5=true;save();setTimeout(()=>starToast(STAR_RULES.clc,"Làm xong bộ nâng cao"),1200);}
+ const rows=activeKPs().filter(kp=>S.kd.res[kp]).map(kp=>({kp,st:kpStatus(kp)}));
+ const rank={HONG:0,CHUA:1,AU:2,VUNG:3};rows.sort((a,b)=>(rank[a.st]??4)-(rank[b.st]??4));
+ const n=k=>rows.filter(r=>r.st===k).length;
+ const wrong=[];activeKPs().forEach(kp=>{const r=S.kd.res[kp];if(r)r.probes.forEach(p=>{if(p.out!=="R")wrong.push(p);});});
+ render(`<h1>Xong Bước 1! 🎉</h1>
+ <div class="card">Em <b>vững ${n("VUNG")}/${rows.length}</b> mục kiến thức. ${n("HONG")?`<b>${n("HONG")} mục cần học lại</b>, `:""}${n("AU")?`${n("AU")} mục em biết nhưng hay ẩu, `:""}${n("CHUA")?`${n("CHUA")} mục chị sẽ hỏi thêm trên lớp.`:""}
+ <div class="mut small" style="margin-top:6px">Nhớ bấm "Gửi kết quả cho chị" nhé.</div></div>
+ <div class="card"><b>Bản đồ kiến thức của em</b><table>${rows.map(r=>`<tr><td>${esc(KPS[r.kp].n)}</td><td>${chip(r.st)}</td></tr>`).join("")}</table></div>
+ ${wrong.length?`<div class="card"><b>Xem lại các câu em chưa đúng</b><table>${wrong.map(p=>{const it=BYID[p.id];return`<tr><td class="small">${esc(it.q)}<br>Em viết: <b>${esc(p.resp)}</b>${p.resp2?` → <b>${esc(p.resp2)}</b>`:""}<br>Đúng: <b>${esc(answerText(it))}</b> · ${esc(it.ex)}</td></tr>`}).join("")}</table></div>`:""}
+ <div class="mut small">Các mục chưa vững đã được lưu vào "Kiến thức em hay sai" ở trang chủ.</div>
+ <button class="pri big" onclick="exportData()">Gửi kết quả cho chị</button>
+ <button class="big" onclick="home()">Về trang chủ xem điểm dự đoán</button>`);
+}
+
+/* ============ Mô hình em (luyện tập) ============ */
+function skillStats(sk){
+ const at=S.attempts.filter(a=>a.s===sk);
+ const n=at.length,c=at.filter(a=>a.first).length;
+ return{n,c,acc:(c+1)/(n+2)};
+}
+function mas(sk){return S.mastery[sk]||(S.mastery[sk]={streak:0,mastered:null,stage:0,due:0});}
+function needTeacher(sk){return S.flags.some(f=>f.s===sk&&!f.res);}
+let force=null,sessionCount=0,lastSkill=null,pracScope="kp";
+function kpGaps(){return activeKPs().filter(kp=>{const st=kpStatus(kp);return st&&st!=="VUNG"&&!mas(kp).mastered;});}
+function pickSkill(scope){
+ const t=now();
+ if(force){const f=force;force=null;return{sk:f,mode:"prac"};}
+ const list=scope==="kp"?activeKPs():EXAM_SK;
+ for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG"))return{sk,mode:"review"};}
+ let best=null,bp=-1;
+ for(const sk of list){
+  const m=mas(sk);if(m.mastered)continue;
+  if(S.cool[sk]&&S.cool[sk]>sessionCount)continue;
+  let p;
+  if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
+  else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
+  p+=Math.random()*0.02;
+  if(p>bp){bp=p;best=sk;}
+ }
+ if(!best&&scope==="kp"){const g=kpGaps();if(g.length)best=g[0];}
+ return best?{sk:best,mode:"prac"}:null;
+}
+function pickItem(sk){
+ const pool=ITEMS.filter(i=>i.s===sk);
+ const seen={};S.attempts.forEach(a=>{if(a.s===sk){seen[a.id]=seen[a.id]||{n:0,ok:true,last:0};seen[a.id].n++;seen[a.id].last=a.ts;if(!a.first)seen[a.id].ok=false;}});
+ const recent=S.attempts.slice(-6).map(a=>a.id);
+ const unseen=pool.filter(i=>!seen[i.id]&&!recent.includes(i.id));
+ if(unseen.length)return shuffle(unseen)[0];
+ const wrong=pool.filter(i=>seen[i.id]&&!seen[i.id].ok&&!recent.includes(i.id));
+ if(wrong.length)return shuffle(wrong)[0];
+ const rest=pool.filter(i=>!recent.includes(i.id)).sort((a,b)=>(seen[a.id]?seen[a.id].last:0)-(seen[b.id]?seen[b.id].last:0));
+ return rest[0]||pool[0];
+}
+
