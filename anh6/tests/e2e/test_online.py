@@ -1,0 +1,303 @@
+"""e2e chế độ mở bằng link (PLAN 9.3), chạy trên Supabase local + build/local/index.html.
+Cần `supabase start` và seed.local.sql (chị test chi@test.local). Bỏ qua nếu Supabase local không chạy."""
+import functools, http.server, json, random, string, subprocess, sys, threading, time, urllib.error, urllib.request
+import pytest
+from playwright.sync_api import sync_playwright
+
+from legacy_runner import ANH6
+
+API = "http://127.0.0.1:54321"
+KEY = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+
+
+# ---------- REST (vai chị) ----------
+def rest(method, path, body=None, jwt=None):
+    h = {"apikey": KEY, "Content-Type": "application/json"}
+    if jwt:
+        h["Authorization"] = "Bearer " + jwt
+    req = urllib.request.Request(API + path, json.dumps(body).encode() if body is not None else None, h, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            t = r.read()
+            return json.loads(t) if t else None
+    except urllib.error.HTTPError as e:
+        raise AssertionError(f"{path}: {e.code} {e.read()[:300]}")
+
+
+@pytest.fixture(scope="session")
+def chi():
+    try:
+        jwt = rest("POST", "/auth/v1/token?grant_type=password", {"email": "chi@test.local", "password": "matkhau-test"})["access_token"]
+    except Exception:
+        pytest.skip("Supabase local chưa chạy")
+
+    class Chi:
+        def rpc(self, fn, **kw):
+            return rest("POST", "/rest/v1/rpc/" + fn, kw, jwt)
+
+        def get(self, q):
+            return rest("GET", "/rest/v1/" + q, None, jwt)
+
+        def new_student(self, clc=False):
+            code = "E2E-" + "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            return code, self.rpc("anh_create_student", p_code=code, p_clc=clc)
+
+        def answers(self, code):
+            return self.get(f"events?student_code=eq.{code}&kind=eq.answer&select=cid,payload")
+
+        def ledger(self, code):
+            return {r["reason_key"]: r["delta"] for r in self.get(f"star_ledger?student_code=eq.{code}&select=reason_key,delta")}
+    return Chi()
+
+
+@pytest.fixture(scope="module")
+def site():
+    subprocess.run([sys.executable, str(ANH6 / "build.py"), "--env", "local"], check=True, capture_output=True)
+    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ANH6 / "build" / "local"))
+    h.log_message = lambda *a: None
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_port}/index.html"
+    srv.shutdown()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page(browser):
+    ctxs, errs = [], []
+
+    def make():
+        c = browser.new_context(viewport={"width": 390, "height": 844}, timezone_id="Asia/Ho_Chi_Minh")
+        pg = c.new_page()
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("console", lambda m: m.type == "error" and "favicon" not in m.text and "Failed to load resource" not in m.text and errs.append(m.text))
+        pg.on("dialog", lambda d: d.accept())
+        ctxs.append(c)
+        return pg
+    yield make
+    for c in ctxs:
+        c.close()
+    assert errs == [], errs
+
+
+# ---------- thao tác như em ----------
+def answer(pg, it, correct=True):
+    if it["t"] in ("mcq", "err"):
+        if correct:
+            pg.locator(f'.opt[data-v="{it["ans"]}"]').first.click()
+        else:
+            en = pg.locator(".opt:not([disabled])")
+            for j in range(en.count()):
+                if en.nth(j).get_attribute("data-v") != it["ans"]:
+                    en.nth(j).click()
+                    break
+    elif it["t"] == "txt":
+        pg.fill("#ti", it["ans"][0] if correct else (it["pats"][0][0] if it.get("pats") else "zzz"))
+    else:
+        if pg.locator("#slot .tile").count():
+            pg.click("text=Xếp lại")
+        tl = pg.evaluate("curOpts.order")
+        s, used = it["ans"][0], set()
+        if correct:
+            while s:
+                for k, w in enumerate(tl):
+                    if k not in used and (s.startswith(w + " ") or s == w):
+                        pg.locator(f'.tile[data-k="{k}"]').click(); used.add(k); s = s[len(w):].lstrip(); break
+                else:
+                    break
+        else:
+            for k in reversed(range(len(tl))):
+                pg.locator(f'.tile[data-k="{k}"]').click()
+            if pg.evaluate("isCorrect(BYID[S.kd?S.kd.cur:PR.it.id],sel)"):
+                pg.click("text=Xếp lại")
+                for k in range(len(tl)):
+                    pg.locator(f'.tile[data-k="{k}"]').click()
+
+
+def open_link(pg, site, token):
+    pg.goto(f"{site}?t={token}")
+    pg.wait_for_function("typeof SYNC!=='undefined'&&SYNC.ready")
+
+
+def onboard(pg):
+    pg.click("button:has-text('Tiếp')"); pg.click("button:has-text('Tiếp')"); pg.click("text=Em hiểu rồi")
+
+
+def diag(pg, wrong=(), limit=200):
+    """Làm bài dò; mục trong `wrong` trả lời sai và giữ nguyên. Trả số câu đã nộp."""
+    pg.click("button:has-text('Bắt đầu')")
+    n = 0
+    while pg.locator("#chk").count() and n < limit:
+        it = pg.evaluate("BYID[S.kd.cur]")
+        answer(pg, it, it["s"] not in wrong)
+        pg.click("#chk")
+        if pg.evaluate("kdStage") == 2:
+            pg.click("text=Em giữ nguyên")
+        n += 1
+    return n
+
+
+def synced(pg, timeout=20000):
+    pg.evaluate("SYNC.backoff=0;flush()")
+    pg.wait_for_function("SYNC.q.length===0&&!SYNC.busy", timeout=timeout)
+
+
+# ---------- tests ----------
+def test_link_diag_mastery_set_stars(page, site, chi):
+    code, tok = chi.new_student()
+    pg = page()
+    open_link(pg, site, tok)
+    assert "t=" not in pg.url, "token phải được xoá khỏi thanh địa chỉ"
+    assert pg.evaluate("localStorage.getItem('anh6_token')") == json.dumps(tok)
+    assert pg.locator("button:has-text('Chị xem')").count() == 0, "không có nút vào trang chị"
+    onboard(pg)
+    n = diag(pg, wrong={"SVA"})
+    assert pg.evaluate("S.kd.res.SVA.status") == "HONG"
+    synced(pg)
+    assert len(chi.answers(code)) == pg.evaluate("S.attempts.length") > 0
+    st = {r["payload"]["kp"]: r["payload"]["status"] for r in chi.get(f"events?student_code=eq.{code}&kind=eq.diag_kp_result&select=payload")}
+    assert st["SVA"] == "HONG" and len(st) == 33
+    assert chi.ledger(code) == {"diag": 5}
+
+    # luyện chỗ hổng đến thạo → +2
+    for _ in range(8):
+        if pg.evaluate("!!(S.mastery.SVA&&S.mastery.SVA.mastered)"):
+            break
+        pg.evaluate("practiceSkill('SVA')")
+        answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
+    synced(pg)
+    assert chi.ledger(code).get("mas:SVA") == 2
+
+    # bộ đề 10 câu đúng hết → +3
+    pg.evaluate("startSet('VOC')")
+    while pg.evaluate("!!SETST"):
+        answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
+        if pg.evaluate("!!SETST"):
+            pg.evaluate("nextPrac()")
+    synced(pg)
+    sets = [v for k, v in chi.ledger(code).items() if k.startswith("set:")]
+    assert sets == [3]
+    pg.reload(); pg.wait_for_function("SYNC.ready")
+    assert pg.evaluate("stars()") == 5 + 2 + 3
+    assert pg.locator(".starbox .num").first.inner_text() == "★ 10"
+
+
+def test_offline_10_answers_no_loss_no_dup(page, site, chi):
+    code, tok = chi.new_student()
+    pg = page()
+    open_link(pg, site, tok)
+    onboard(pg)
+    pg.click("button:has-text('Bắt đầu')")
+    synced(pg)
+    pg.route("**/rest/v1/**", lambda r: r.abort())
+    for _ in range(10):
+        it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
+    pg.wait_for_timeout(2500)
+    assert "Đang chờ mạng" in pg.locator("#syncdot").inner_text()
+    assert chi.answers(code) == []
+    pg.unroute("**/rest/v1/**")
+    synced(pg)
+    pg.evaluate("SYNC.q.push(...JSON.parse(localStorage.getItem('anh6_q')||'[]'))")  # gửi lại cả thứ đã gửi: không trùng
+    synced(pg)
+    a = chi.answers(code)
+    assert len(a) == 10 and len({x["cid"] for x in a}) == 10
+
+
+def test_two_devices_same_student(page, site, chi):
+    code, tok = chi.new_student()
+    a, b = page(), page()
+    for pg in (a, b):
+        open_link(pg, site, tok); onboard(pg); pg.click("button:has-text('Bắt đầu')")
+    for pg in (a, b):
+        for _ in range(3):
+            it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
+    for pg in (a, b):
+        synced(pg)
+    assert len(chi.answers(code)) == 6
+
+
+LEGACY_STATE = """(code)=>{const T=Date.now()-2*86400000;const res={};KP_ORDER.forEach((k,i)=>res[k]={probes:[{id:ITEMS.find(x=>x.s===k&&x.kind==='kp').id,out:'R'}],status:'VUNG'});
+ return {app:'anh6-hk1',v:2,clc:false,code,created:T,where:'nha',onboarded:true,nick:'Meo',
+  attempts:[{id:'SVA-01',s:'SVA',mode:'diag',ts:T+1,first:true,correct:true,resp:'goes',ms:5000,tabs:0,where:'nha'},
+            {id:'VOC-01',s:'VOC',mode:'prac',scope:'exam',ts:T+2,first:false,correct:true,resp:'a | b',hints:1,ms:9000,tabs:0,where:'nha'}],
+  kd:{queue:KP_ORDER.slice(),pos:KP_ORDER.length,res,used:{},done:true,mainAt:T+100,ended:T+100},
+  mastery:{SVA:{streak:3,mastered:T+200,stage:1,due:T+200+2*86400000}},flags:[],cool:{},
+  starLog:[{t:T+200,n:2,why:'Thạo mục SVA',key:'mas:SVA'},{t:T+300,n:3,why:'Xong bộ',key:'set:'+(T+300)}],
+  sets:[{sk:'VOC',n:10,first:8,ts:T+300}],
+  myGifts:[{id:'c'+(T+400),name:'Gấu',link:'https://shopee.vn/x',price:85000,stars:22,emoji:'🎁',custom:true,ts:T+400}],
+  redeem:[{gid:'sticker',name:'Sticker',stars:3,ts:T+500,status:'cho'},{gid:'truyen',name:'Truyện',stars:5,ts:T+600,status:'huy'}],
+  notes:{SVA:{count:1,first:T,last:T,ex:{q:'q',resp:'r',ans:'a'}}},words:[{w:'quiet',m:'yên tĩnh',pas:Object.keys(GLOSS)[0],ts:T}]};}"""
+
+
+def test_legacy_import_no_double_stars(page, site, chi):
+    code, tok = chi.new_student()
+    pg = page()
+    pg.goto(site)  # không link: như bản cũ
+    old = pg.evaluate(f"JSON.stringify(({LEGACY_STATE})({json.dumps(code)}))")  # cùng một bản dữ liệu cũ cho cả 2 lần
+    pg.evaluate("s=>localStorage.setItem('anh6hk1_v2',s)", old)
+    open_link(pg, site, tok)
+    synced(pg)
+    assert chi.ledger(code) == {"diag": 5, "mas:SVA": 2, pg.evaluate("'set:'+S.sets[0].ts"): 3}
+    assert pg.evaluate("stars()") == 5 + 2 + 3 - 3  # sticker đang chờ trao
+    assert pg.evaluate("S.myGifts.map(g=>[g.name,g.stars])") == [["Gấu", 22]]
+    assert len(chi.answers(code)) == 2
+    # chạy lại chuyển dữ liệu (máy còn bản cũ chưa đánh dấu) → không cộng trùng
+    pg.evaluate("s=>localStorage.setItem('anh6hk1_v2',s)", old)
+    pg.goto(f"{site}?t={tok}"); pg.wait_for_function("SYNC.ready&&S.legacy_imported")
+    synced(pg)
+    assert sum(chi.ledger(code).values()) == 10
+    assert len(chi.get(f"redemptions?student_code=eq.{code}&select=id")) == 1
+    assert len(chi.answers(code)) == 2
+
+
+def test_gift_add_redeem_teacher_gives(page, site, chi):
+    code, tok = chi.new_student()
+    chi.rpc("anh_adjust_stars", p_code=code, p_delta=10, p_reason="sao test")
+    pg = page()
+    open_link(pg, site, tok); onboard(pg)
+    pg.click(".starbox button:has-text('Đổi quà')")
+    pg.click("text=+ Thêm quà mới")
+    pg.fill("#gl1", "https://shopee.vn/Gau-bong-Kuromi-i.1.2"); pg.fill("#gl3", "85000")
+    pg.click("text=Lưu vào danh sách quà của em")
+    pg.wait_for_selector("button.gift:has-text('Gau bong Kuromi')")
+    g = chi.get(f"gifts?owner_code=eq.{code}&select=name,stars,url_ok")
+    assert g == [{"name": "Gau bong Kuromi", "stars": 22, "url_ok": True}]
+    pg.click("button.gift:has-text('Sticker')"); pg.click("text=Xin đổi quà")
+    pg.wait_for_selector("text=Đang chờ chị trao")
+    assert pg.evaluate("stars()") == 7
+    rid = chi.get(f"redemptions?student_code=eq.{code}&select=id")[0]["id"]
+    chi.rpc("anh_decide_redemption", p_id=rid, p_status="given")
+    pg.reload(); pg.wait_for_function("SYNC.ready")
+    assert pg.evaluate("stars()") == 7, "đã trao không trừ thêm"
+    pg.route("**/rest/v1/**", lambda r: r.abort())
+    pg.click(".starbox button:has-text('Đổi quà')")
+    msgs = []
+    pg.on("dialog", lambda d: msgs.append(d.message))
+    pg.click("button.gift:has-text('Sticker')"); pg.click("text=Xin đổi quà")
+    pg.wait_for_timeout(500)
+    assert "Cần có mạng để đổi quà. Bài làm của em vẫn được lưu." in msgs
+
+
+def test_no_token_shows_banner_and_picker(page, site):
+    pg = page()
+    pg.goto(site)
+    assert pg.locator("text=Em mở bằng link chị gửi để bài được lưu cho chị xem nhé.").count() == 1
+    assert pg.locator("#cd option").count() == 6
+    assert pg.locator("button:has-text('Chị xem')").count() == 0
+
+
+def test_student_bundle_has_no_private_data():
+    html = (ANH6 / "web" / "index.html").read_text(encoding="utf-8")
+    legacy = (ANH6 / "legacy" / "anh6-on-hk1.html").read_text(encoding="utf-8")
+    import re
+    paper = re.search(r"const PAPER=\{(.*?)\n\};", legacy, re.S).group(1)
+    for s in re.findall(r'note:"([^"]{20,})"', paper):
+        assert s not in html
+    assert "STARS_START={\"A6" not in html and '"A6-01":51' not in html

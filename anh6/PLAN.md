@@ -526,3 +526,15 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - Thêm hàm chị: `anh_set_start_stars`, `anh_hide_student_gift`, `anh_set_active`, `anh_teacher_{log_events,claim_stars,add_gift,request_redeem,save_state}` cho "Chị nhập tay" (mục 8).
 - Giới hạn gọi: 60 lần/phút/em (`app_settings.rate_per_min`), PLAN ghi 30; nâng lên để nhập dữ liệu cũ không bị chặn.
 - Seed sinh từ legacy bằng `anh6/tools/make_seed.py` → `seed.local.sql` (token cố định `tok-a6-0x`, chị test `chi@test.local`) và `seed.prod.sql` (chị sửa email + mã em CLC).
+
+**M3 (07/12):**
+- Cắt cơ học thêm: `private_notes.js` (PAPER+STUDENTS), `private_stars.js` (STARS_START), `gifts_legacy.js` (GIFTS), `teacher_legacy.js` (phần "Chị xem"), `boot_legacy.js` (`home();`). `build/legacy.html` ghép lại vẫn giống từng byte bản gốc (build.py tự kiểm mỗi lần).
+- Bản em `web/index.html` = cùng thứ tự, thay khối riêng tư bằng stub (`stub_notes.js` chỉ giữ 4 mã cho bộ chọn mã; `stub_stars.js` rỗng), thêm `sync.js`, `rewards.js`, `boot.js`. build.py chặn nếu bản em chứa chuỗi cấm (PAPER, STARS_START, tCopyAll, service key…). **GIFTS giữ trong bản em** (không riêng tư) để chế độ không link vẫn đổi quà như cũ; có link thì thay bằng quà từ server.
+- `sync.js`/`rewards.js` **không sửa code học**: "móc" (wrap) vào hàm có sẵn (`save`, `render`, `kdRecord`, `record`, `giveStars`, `ledger`, `redeem`…). Không có link → mọi hàm chạy y bản cũ (golden chạy trên cả 2 bundle; chỉ khác `ledger().start` vì bản em không có STARS_START).
+- **Chị dặn 07/12:** bản em không có nút "Chị xem" (gỡ sau mỗi `render`); trang chị chỉ vào bằng URL `chi.html`. Khi có link cũng gỡ nút "Đổi mã em" (mã theo link).
+- Sự kiện bằng chứng có `cid` cố định `ev:<reason_key>` → chuyển dữ liệu cũ và xin sao chạy lại không trùng. Sự kiện bản cũ: `lg:a:<id>:<ts>`, `lg:k:<kp>`, `lg:w:…`, `lg:n:<kp>`.
+- `active_ms`: cộng khoảng giữa các thao tác (pointerdown/keydown/input) khi tab hiện, bỏ khoảng > 60 giây; `wall_ms` = như legacy.
+- Migration `140`: `anh_save_state` trả `updated_at` (client so với `state_updated_at` của `anh_boot` để biết máy khác vừa lưu); số dư có `start`.
+- Chữ giao diện giữ nguyên, kể cả toast đổi quà "Nhớ bấm Gửi kết quả cho chị." (giờ đã tự gửi — **hỏi chị** có bỏ câu này không). Chữ mới chỉ ở: băng nhắc khi không có link, chỉ báo góc "Đã lưu / Đang chờ mạng (n)", lời báo lỗi mạng/server (ERR_VI), hộp hỏi chuyển bài cũ.
+- Link quà khi có link phải là https (server từ chối http); câu báo dùng lại chữ cũ "Link cần bắt đầu bằng https://".
+- Nợ (P1): `plan9_click`, `nudge_*`, `pause/resume` chưa phát (nút inline trong HTML cũ, không móc được mà không sửa chữ/code); `vis` + `view` thay tạm. "Lịch sử sao" hiện `+-4` với dòng chị trừ sao (template cũ in `+${n}`). `exportData` vẫn ở chỗ cũ (PLAN muốn chuyển xuống cuối — giữ để không đổi giao diện).

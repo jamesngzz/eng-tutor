@@ -26,21 +26,22 @@ def rpc(fn, **kw):
 
 
 def test_parallel_redeem_never_overspends():
-    st, boot = rpc("anh_boot", p_token="tok-a6-99")
-    assert st == 200, boot
+    import random, string
     _, auth = call("/auth/v1/token?grant_type=password", {"email": "chi@test.local", "password": "matkhau-test"})
     jwt = auth["access_token"]
-    st, b = call("/rest/v1/rpc/anh_adjust_stars", {"p_code": "A6-99", "p_delta": 10, "p_reason": "test song song"}, jwt)
+    code = "PAR-" + "".join(random.choices(string.ascii_uppercase, k=6))  # em mới mỗi lần: không vướng giới hạn 60 lần/phút
+    _, tok = call("/rest/v1/rpc/anh_create_student", {"p_code": code}, jwt)
+    st, boot = rpc("anh_boot", p_token=tok)
+    assert st == 200, boot
+    st, b = call("/rest/v1/rpc/anh_adjust_stars", {"p_code": code, "p_delta": 10, "p_reason": "test song song"}, jwt)
     assert st == 200, b
     bal = b["balance"]
     gift = next(g for g in boot["gifts"] if g["legacy_id"] == "sticker")  # 3 sao
     with ThreadPoolExecutor(12) as ex:
-        res = list(ex.map(lambda _: rpc("anh_request_redeem", p_token="tok-a6-99", p_gift_id=gift["id"]), range(12)))
+        res = list(ex.map(lambda _: rpc("anh_request_redeem", p_token=tok, p_gift_id=gift["id"]), range(12)))
     ok = [r for s, r in res if s == 200]
     bad = [r for s, r in res if s != 200]
     assert len(ok) == bal // 3
     assert all(r["message"] == "insufficient_stars" for r in bad)
-    _, after = rpc("anh_boot", p_token="tok-a6-99")
+    _, after = rpc("anh_boot", p_token=tok)
     assert after["stars"]["balance"] == bal - 3 * len(ok) >= 0
-    for r in ok:  # dọn: huỷ để chạy lại được
-        rpc("anh_cancel_redeem", p_token="tok-a6-99", p_id=r["id"])

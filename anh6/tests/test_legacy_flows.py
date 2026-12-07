@@ -4,7 +4,7 @@ import pytest
 from legacy_runner import ANH6, run
 
 LEGACY = ANH6 / "legacy" / "anh6-on-hk1.html"
-WEB = ANH6 / "web" / "index.html"
+WEB = ANH6 / "build" / "legacy.html"  # ghép cơ học từ src (bản em kiểm bằng e2e)
 
 
 @pytest.fixture(scope="module", autouse=True)
