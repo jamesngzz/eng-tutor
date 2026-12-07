@@ -4,8 +4,8 @@
 begin;
 -- SỬA: email chị dùng đăng nhập chi.html (tạo user này trong Authentication → Users trước)
 insert into teachers(email, name) values ('EMAIL_CUA_CHI@example.com', 'Chị') on conflict do nothing;
--- Em CLC: A6-02, A6-03
-insert into students(code, token, clc) values ('A6-01', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;
+-- Em CLC: A6-01, A6-02, A6-03
+insert into students(code, token, clc) values ('A6-01', replace(gen_random_uuid()::text, '-', ''), true) on conflict (code) do nothing;
 insert into students(code, token, clc) values ('A6-02', replace(gen_random_uuid()::text, '-', ''), true) on conflict (code) do nothing;
 insert into students(code, token, clc) values ('A6-03', replace(gen_random_uuid()::text, '-', ''), true) on conflict (code) do nothing;
 insert into students(code, token, clc) values ('A6-04', replace(gen_random_uuid()::text, '-', ''), false) on conflict (code) do nothing;

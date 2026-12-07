@@ -1,5 +1,5 @@
 """Engine chấm, luật dò, luật sao phải giống hệt golden.json (sinh từ legacy) trên:
-- build/legacy.html (ghép cơ học, giống từng byte bản gốc);
+- legacy/anh6-on-hk1.html (bản gốc, kiểm golden.json còn đúng);
 - web/index.html (bản cho em). Khác duy nhất đã duyệt: bản em không chứa STARS_START (sao trên lớp lấy từ server),
   nên ledger().start/total khi chạy không có link bỏ qua phần start."""
 import copy, json, subprocess, sys
@@ -12,7 +12,7 @@ GOLDEN = json.loads((HERE / "golden.json").read_text(encoding="utf-8"))
 @pytest.fixture(scope="module")
 def results():
     subprocess.run([sys.executable, str(ANH6 / "build.py")], check=True, capture_output=True)
-    return {"legacy": run_probe(ANH6 / "build" / "legacy.html"), "web": run_probe(ANH6 / "web" / "index.html")}
+    return {"legacy": run_probe(ANH6 / "legacy" / "anh6-on-hk1.html"), "web": run_probe(ANH6 / "web" / "index.html")}
 
 
 def strip_start(states):

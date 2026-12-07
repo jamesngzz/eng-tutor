@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gộp anh6/src/* thành các bundle.
 
-- build/legacy.html : ghép cơ học, PHẢI giống từng byte legacy/anh6-on-hk1.html (chứng minh tách không đổi gì).
+- Kiểm: content*.js + private_notes.js + engine.js là nguyên văn legacy (nội dung câu, engine chấm không đổi).
 - web/index.html    : bản cho em (P0.5): bỏ ghi chú về các em (PAPER/STUDENTS), STARS_START, GIFTS, phần "Chị xem";
                       thêm đồng bộ (sync.js) và sao/quà qua server (rewards.js). CONFIG theo --env.
 - web/chi.html      : trang chị (M4).
@@ -22,12 +22,9 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
 LEGACY = ROOT / "legacy" / "anh6-on-hk1.html"
 PLACEHOLDER = "/*@@SCRIPTS@@*/\n"
-# Thay đổi chữ trên giao diện ĐÃ ĐƯỢC CHỊ DUYỆT so với legacy (cũ, mới, ai duyệt/khi nào).
-# Bản ghép cơ học phải bằng legacy sau khi áp đúng các thay đổi này — ngoài ra không khác một byte nào.
-APPROVED_TEXT = [
-    ("môn Tiếng Anh của lớp chị Nam.</h1>", "môn Tiếng Anh của lớp chị Trúc.</h1>", "chị Nam 07/12: giáo viên là chị Trúc"),
-]
-
+# BẤT BIẾN (chị chốt 07/12 tối: giao diện, chữ, luật sao được đổi; nội dung câu + engine chấm thì KHÔNG):
+# 4 file dưới đây ghép lại phải là một đoạn nguyên văn của legacy/anh6-on-hk1.html.
+FROZEN = ["content.js", "private_notes.js", "content2.js", "engine.js"]
 LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rules.js", "private_stars.js",
              "rules2.js", "gifts_legacy.js", "app.js", "teacher_legacy.js", "boot_legacy.js"]
 # bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards, boot mới
@@ -78,17 +75,9 @@ def main():
     ap.add_argument("--env", choices=["prod", "local"], default="prod")
     a = ap.parse_args()
 
-    out_legacy = ROOT / "build" / "legacy.html"
-    out_legacy.parent.mkdir(parents=True, exist_ok=True)
-    lg = bundle(read("shell.html"), LEGACY_JS)
-    out_legacy.write_text(lg, encoding="utf-8")
-    ref = LEGACY.read_text(encoding="utf-8")
-    for old, new, _ in APPROVED_TEXT:
-        if ref.count(old) != 1:
-            sys.exit(f"APPROVED_TEXT: không thấy đúng 1 chỗ '{old}' trong legacy")
-        ref = ref.replace(old, new)
-    if lg != ref:
-        sys.exit("build/legacy.html KHÁC bản legacy (ngoài các thay đổi chữ đã duyệt): tách nguồn đã làm đổi code")
+    frozen = "".join(read(f) for f in FROZEN)
+    if frozen not in LEGACY.read_text(encoding="utf-8"):
+        sys.exit("NỘI DUNG CÂU / ENGINE CHẤM đã khác bản legacy (content*.js, private_notes.js, engine.js phải giữ nguyên văn)")
 
     out = ROOT / ("web" if a.env == "prod" else "build/local")
     out.mkdir(parents=True, exist_ok=True)
@@ -104,7 +93,7 @@ def main():
                                       .replace("/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js")
                                                + read("content2.js") + read("engine.js")),
                                       encoding="utf-8")
-    print(f"legacy.html = bản gốc + {len(APPROVED_TEXT)} thay đổi chữ đã duyệt · {out.relative_to(ROOT)}/index.html "
+    print(f"nội dung + engine = nguyên văn legacy · {out.relative_to(ROOT)}/index.html "
           f"{len(html.encode('utf-8'))} bytes · cv={content_version()} · env={a.env}")
 
 

@@ -548,3 +548,5 @@ Các em có thể làm trên file HTML từ tối 07/12 (T-018). Không được
 - Không có phiên → màn đăng nhập (bỏ bộ chọn mã, chị chốt). "Đổi mã em" → "Đăng xuất" (cùng chỗ; cảnh báo nếu còn mục chưa gửi).
 - `anh_create_student(code, clc, email)` gắn user có sẵn; bỏ `anh_rotate_token`. Tạo user trên project thật: `anh6/tools/create_student_users.py` (mật khẩu ngẫu nhiên → `passwords.local.txt`, không commit).
 - **Phát hiện:** tự chuyển bài từ file HTML cũ chỉ chạy khi cùng địa chỉ web (localStorage tách theo origin). Bài các em làm trên file HTML gửi qua Zalo nằm ở origin khác → không tự chuyển được; cần "Gửi kết quả cho chị" (JSON) + chị nhập tay (màn nhập trong chi.html, đang để sau).
+
+**07/12 tối — chị chốt (không cần duyệt từng thay đổi):** được đổi giao diện, chữ, luật sao/kinh tế thưởng; A6-01 thành em CLC. **Không đổi:** nội dung câu (`content*.js`), engine chấm/luật dò (`engine.js`) — build.py kiểm 4 file FROZEN là nguyên văn legacy; golden kiểm grade/norm/stripCtx/classify/needSecond/predict. Bỏ `test_legacy_flows.py` (t2/t3/t4 so bản ghép cơ học) vì giao diện đã được phép đổi; e2e thay thế.
