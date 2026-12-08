@@ -595,3 +595,5 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - "Cách kiếm sao nhanh nhất" (giftDetail): thêm "Ôn lại N mục đến hạn" lên đầu.
 - Chữ đổi trong `app.js` (đúng dòng): onboarding bước 2–3, lộ trình, earnWays, giftDetail (trần), examMenu, lịch sử sao hiện "−2" thay "+-2"; `record` cho sao thạo cả dạng đề. `STAR_RULES` mới trong `rules.js`; client tự lấy số từ `anh_boot().rules/settings`.
 - Golden: bản em bỏ so các trường sao (`ledger`, `plan9.acts[].stars`); predict, phần còn lại của plan9, grade/norm/stripCtx/classify/needSecond vẫn khớp 100%. Bản legacy vẫn so đủ.
+
+**08/12 — chị dặn:** bỏ nút "Gửi kết quả cho chị" (copy JSON gửi Zalo) ở trang chủ và màn kết quả dò (màn này trong engine.js khoá → gỡ bằng hook render); toast đổi quà bỏ "Nhớ bấm Gửi kết quả cho chị". Thẻ trang chủ còn lại chỉ hỏi "Em đang làm ở đâu?" (nhà/lớp). Hàm `exportData` vẫn còn trong code (không có nút gọi).

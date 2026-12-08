@@ -205,6 +205,10 @@ def test_link_diag_mastery_set_stars(page, site, chi):
     assert pg.locator("button:has-text('Chị xem')").count() == 0, "không có nút vào trang chị"
     onboard(pg)
     n = diag(pg, wrong={"SVA"})
+    # bài tự lưu lên server: không còn nút copy JSON "Gửi kết quả cho chị" (màn kết quả dò + trang chủ)
+    assert pg.locator('[onclick="exportData()"]').count() == 0 and pg.locator("text=Gửi kết quả cho chị").count() == 0
+    pg.evaluate("home()")
+    assert pg.locator('[onclick="exportData()"]').count() == 0 and pg.locator("text=Gửi kết quả cho chị").count() == 0
     assert pg.evaluate("S.kd.res.SVA.status") == "HONG"
     synced(pg)
     assert len(chi.answers(code)) == pg.evaluate("S.attempts.length") > 0

@@ -144,6 +144,9 @@ hook("render",function(o,a){
  const r=o.apply(this,a);
  // Trang chị chỉ vào bằng URL chi.html: bản cho em không có nút "Chị xem" (chị dặn 07/12)
  document.querySelectorAll('#app [onclick="teacher()"]').forEach(b=>b.remove());
+ // Bài đã tự lưu lên server: bỏ nút copy JSON gửi Zalo (chị dặn 08/12). Màn kết quả dò nằm trong engine.js (khoá) nên gỡ sau khi vẽ.
+ document.querySelectorAll('#app [onclick="exportData()"]').forEach(b=>b.remove());
+ document.querySelectorAll('#app .mut').forEach(d=>{if(d.textContent.trim()==='Nhớ bấm "Gửi kết quả cho chị" nhé.')d.textContent="Kết quả đã tự lưu cho chị Trúc xem.";});
  document.querySelectorAll('a[target=_blank]').forEach(x=>x.rel="noopener noreferrer"); // không lộ địa chỉ trang qua Referer
  if(SYNC.on)document.querySelectorAll('#app button').forEach(b=>{if(/localStorage\.removeItem\(KEY\)/.test(b.getAttribute("onclick")||"")){b.textContent="Đăng xuất";b.setAttribute("onclick","logout()");}}); // "Đổi mã em" → đăng xuất (mã theo tài khoản)
  return r;

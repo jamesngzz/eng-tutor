@@ -162,7 +162,7 @@ function home(){
   <button onclick="notesPage()"><b>📒 ${nNotes}</b>Kiến thức em hay sai</button>
   <button onclick="wordsPage()"><b>🔤 ${S.words.length}</b>Sổ từ mới</button>
  </div>
- <div class="card"><div class="card-h">📨 Gửi kết quả cho chị</div><div class="mut small">Bấm để copy, rồi dán vào Zalo gửi chị.</div><button class="big" onclick="exportData()">Gửi kết quả cho chị</button>
+ <div class="card"><div class="card-h">📍 Em đang làm ở đâu?</div><div class="mut small">Bài em làm tự lưu cho chị Trúc xem, em không cần gửi gì.</div>
  <div class="row small" style="margin-top:6px"><label><input type="radio" name="wh" value="nha" ${S.where==="nha"?"checked":""}> Em làm ở nhà</label><label><input type="radio" name="wh" value="lop" ${S.where==="lop"?"checked":""}> Đang ở lớp</label></div></div>
  <div class="links"><button class="link" onclick="starsHistory()">⭐ Lịch sử sao</button><button class="link" onclick="teacher()">Chị xem</button><button class="link" onclick="if(confirm('Đổi mã sẽ xoá dữ liệu trên máy này. Tiếp tục?')){localStorage.removeItem(KEY);S=null;home();}">Đổi mã em</button></div>
  </div>
@@ -201,7 +201,7 @@ function redeem(id){
  if(!confirm(`Đổi ★ ${g.stars} lấy "${g.name}"? Chị sẽ trao quà trên lớp.`))return;
  ensure();S.redeem.push({gid:g.id,name:g.name,stars:g.stars,ts:now(),status:"cho"});save();
  document.querySelectorAll(".sheet").forEach(x=>x.remove());
- toast(`🎁 Đã gửi yêu cầu đổi "${esc(g.name)}". Nhớ bấm Gửi kết quả cho chị.`,3800);giftsPage();
+ toast(`🎁 Đã gửi yêu cầu đổi "${esc(g.name)}". Chị Trúc sẽ trao quà trên lớp.`,3800);giftsPage();
 }
 
 function nameFromLink(u){try{const p=decodeURIComponent(new URL(u).pathname).split("/").filter(Boolean).pop()||"";const m=p.replace(/-i\.\d+\.\d+$/,"").replace(/[-_]+/g," ").trim();return m.length>3?m.slice(0,70):"";}catch(e){return"";}}

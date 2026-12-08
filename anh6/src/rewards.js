@@ -35,7 +35,7 @@ hook("redeem",async function(o,a){
  if(!confirm(`Đổi ★ ${g.stars} lấy "${g.name}"? Chị sẽ trao quà trên lớp.`))return;
  if(!await giftCall("anh_request_redeem",{p_gift_id:id}))return;
  document.querySelectorAll(".sheet").forEach(x=>x.remove());
- toast(`🎁 Đã gửi yêu cầu đổi "${esc(g.name)}". Nhớ bấm Gửi kết quả cho chị.`,3800);giftsPage();
+ toast(`🎁 Đã gửi yêu cầu đổi "${esc(g.name)}". Chị Trúc sẽ trao quà trên lớp.`,3800);giftsPage();
 });
 hook("cancelRedeem",async function(o,a){
  if(!SYNC.on)return o.apply(this,a);
