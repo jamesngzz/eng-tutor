@@ -23,7 +23,7 @@ function econCycle(sk){return 1+(S.attempts||[]).filter(a=>a.s===sk&&a.mode==="r
 function econKey(key){const p=key.split(":");if(p[0]!=="mas"&&p[0]!=="rev")return key;const c=econCycle(p[1]);return c>1?key+":"+c:key;}
 // đúng các mục mà pickSkill sẽ hỏi ôn: dạng đề (phạm vi exam) + mục kiến thức chưa "vững" (phạm vi kp)
 function reviewable(){return EXAM_SK.concat(activeKPs().filter(k=>kpStatus(k)!=="VUNG"&&!EXAM_SK.includes(k)));}
-function dueList(t){t=t||now();return reviewable().filter(k=>{const m=S.mastery&&S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=t;});}
+function dueList(t){t=t||now();return reviewable().filter(k=>{const m=S.mastery&&S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=t&&canPick(k,"review");});}
 function soonList(h){const t=now();return reviewable().filter(k=>{const m=S.mastery&&S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due>t&&m.due<=t+h;}).sort((a,b)=>S.mastery[a].due-S.mastery[b].due);}
 function skName(k){return SKILLS[k]?SKILLS[k].n:k;}
 function names(list,n){const x=list.slice(0,n).map(skName);return x.join(", ")+(list.length>n?` và ${list.length-n} mục khác`:"");}
@@ -134,7 +134,8 @@ hook("examMenu",function(o,a){
  if(SYNC.on&&S)document.querySelectorAll('#app button.sk').forEach(b=>{
   const m=(b.getAttribute("onclick")||"").match(/startSet\('([A-Z0-9_]+)'\)/);if(!m)return;
   const f=freshAvail(m[1]),d=document.createElement("div");d.className="econ-fresh";
-  d.textContent=f.n>=Math.min(SET_N,f.size)*.7?`Còn ${f.n} câu mới`:f.back?`Câu mới trở lại: ${dayLabel(f.back)}`:`Còn ${f.n} câu mới`;
+  const bk=f.n<NOREP.setMin?setBack(m[1]):null;   // dưới 5 câu mới thì bộ không mở (không lặp câu) → báo ngày có lại
+  d.textContent=f.n<NOREP.setMin?(bk?`Hết câu mới · có lại: ${dayLabel(bk)}`:"Hết câu mới"):f.n>=Math.min(SET_N,f.size)*.7?`Còn ${f.n} câu mới`:f.back?`Còn ${f.n} câu mới · thêm câu từ: ${dayLabel(f.back)}`:`Còn ${f.n} câu mới`;
   b.appendChild(d);});
  return r;
 });

@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "908fda6", "cv": "a8458e898fa3", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "33ecba8", "cv": "a8458e898fa3", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -2498,11 +2498,43 @@ function mas(sk){return S.mastery[sk]||(S.mastery[sk]={streak:0,mastered:null,st
 function needTeacher(sk){return S.flags.some(f=>f.s===sk&&!f.res);}
 let force=null,sessionCount=0,lastSkill=null,pracScope="kp";
 function kpGaps(){return activeKPs().filter(kp=>{const st=kpStatus(kp);return st&&st!=="VUNG"&&!mas(kp).mastered;});}
+/* ---- Chọn câu không lặp (09/12, chị: "rất không ok việc lặp câu") ----
+   Lịch sử = S.attempts (mọi chế độ, cả bài dò; đồng bộ qua save_state), nhận diện câu theo id.
+   Luyện (prac): 1) câu chưa làm bao giờ → 2) câu làm lần cuối đã ≥ 3 ngày (câu từng sai trước, rồi câu cũ nhất)
+     → 3) câu lần cuối làm sai, đã ≥ 1 ngày (ôn câu sai có khoảng cách). Câu làm trong 24 giờ qua: không bao giờ.
+   Bộ đề (set): chỉ 1) và 2) = đúng "câu mới" của luật sao (chưa làm trong set_fresh_days ngày).
+   Ôn nhớ lâu (review): 1) câu chưa làm → 2) câu không làm trong vòng luyện tới lúc thạo, không phải câu ôn trước, ≥ 2 ngày
+     → 3) câu làm lâu nhất (≥ 2 ngày), không trùng câu ôn trước. Không còn câu nào → trả null (không lặp). */
+const NOREP={wrongGap:DAY,reviewGap:2*DAY,setMin:5,note:null,dry:[]};
+function freshDaysN(){try{return typeof freshDays==="function"?freshDays():3;}catch(e){return 3;}}
+function itemHist(sk){
+ const h={};(S.attempts||[]).forEach(a=>{if(a.s!==sk)return;const x=h[a.id]||(h[a.id]={n:0,last:-Infinity,ok:true});x.n++;if(a.ts>=x.last){x.last=a.ts;x.ok=!!a.first;}});
+ return h;
+}
+function pickTiers(sk,mode,t){
+ t=t||now();const pool=ITEMS.filter(i=>i.s===sk),h=itemHist(sk),fd=freshDaysN()*DAY;
+ const age=i=>t-h[i.id].last,oldest=(a,b)=>h[a.id].last-h[b.id].last,wrongFirst=(a,b)=>(h[a.id].ok-h[b.id].ok)||oldest(a,b);
+ const fresh=shuffle(pool.filter(i=>!h[i.id]));
+ if(mode==="review"){
+  const m=S.mastery[sk]||{},mt=m.mastered||t;
+  const rev=(S.attempts||[]).filter(a=>a.s===sk&&a.mode==="review");
+  const lapse=rev.filter(a=>a.ts<=mt&&!a.first).reduce((x,a)=>Math.max(x,a.ts),-Infinity);
+  const masIds=new Set((S.attempts||[]).filter(a=>a.s===sk&&a.mode!=="review"&&a.mode!=="diag"&&a.ts<=mt&&a.ts>lapse).map(a=>a.id));
+  const prevRev=new Set(rev.filter(a=>a.ts>=mt).map(a=>a.id));
+  const ok=i=>h[i.id]&&!prevRev.has(i.id)&&age(i)>=NOREP.reviewGap;
+  return[fresh,pool.filter(i=>ok(i)&&!masIds.has(i.id)).sort(oldest),pool.filter(i=>ok(i)&&masIds.has(i.id)).sort(oldest)];
+ }
+ const old=pool.filter(i=>h[i.id]&&age(i)>=fd).sort(wrongFirst);
+ if(mode==="set")return[fresh,old];
+ return[fresh,old,pool.filter(i=>h[i.id]&&!h[i.id].ok&&age(i)>=NOREP.wrongGap&&age(i)<fd).sort(oldest)];
+}
+function pickCount(sk,mode){return pickTiers(sk,mode).reduce((n,x)=>n+x.length,0);}
+function canPick(sk,mode){return pickTiers(sk,mode).some(x=>x.length);}
 function pickSkill(scope){
- const t=now();
- if(force){const f=force;force=null;return{sk:f,mode:"prac"};}
+ const t=now();NOREP.note=null;NOREP.dry=[];
+ if(force){const f=force;force=null;if(canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
  const list=scope==="kp"?activeKPs():EXAM_SK;
- for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG"))return{sk,mode:"review"};}
+ for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG")&&canPick(sk,"review"))return{sk,mode:"review"};}
  let best=null,bp=-1;
  for(const sk of list){
   const m=mas(sk);if(m.mastered)continue;
@@ -2510,24 +2542,17 @@ function pickSkill(scope){
   let p;
   if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
   else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
+  if(!canPick(sk,"prac")){NOREP.dry.push(sk);continue;}
   p+=Math.random()*0.02;
   if(p>bp){bp=p;best=sk;}
  }
- if(!best&&scope==="kp"){const g=kpGaps();if(g.length)best=g[0];}
+ if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
-function pickItem(sk){
- const pool=ITEMS.filter(i=>i.s===sk);
- const seen={};S.attempts.forEach(a=>{if(a.s===sk){seen[a.id]=seen[a.id]||{n:0,ok:true,last:0};seen[a.id].n++;seen[a.id].last=a.ts;if(!a.first)seen[a.id].ok=false;}});
- const recent=S.attempts.slice(-6).map(a=>a.id);
- const unseen=pool.filter(i=>!seen[i.id]&&!recent.includes(i.id));
- if(unseen.length)return shuffle(unseen)[0];
- const wrong=pool.filter(i=>seen[i.id]&&!seen[i.id].ok&&!recent.includes(i.id));
- if(wrong.length)return shuffle(wrong)[0];
- const rest=pool.filter(i=>!recent.includes(i.id)).sort((a,b)=>(seen[a.id]?seen[a.id].last:0)-(seen[b.id]?seen[b.id].last:0));
- return rest[0]||pool[0];
+function pickItem(sk,mode){
+ for(const tier of pickTiers(sk,mode||"prac"))if(tier.length)return tier[0];
+ return null;
 }
-
 /* ============ GAMIFICATION: sao, quà, điểm dự đoán, sổ kiến thức, sổ từ ============
    Chị chỉnh các con số ở đây. Sao tính lại từ lịch sử bài làm, nên đổi luật thì sao tự tính lại. */
 const STAR_VND=4000;                       // 1 sao = 4.000đ
@@ -2679,7 +2704,7 @@ function home(){
  if(!S)return pickCode();
  ensure();if(!S.onboarded)return onboarding(0);
  const L=ledger(S),md=mainDone(),pr=md?predict(S):null,pl=plan9(),gaps=md?kpGaps():[];
- const due=[...activeKPs(),...EXAM_SK].filter(k=>{const m=S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=now();}).length;
+ const due=[...activeKPs(),...EXAM_SK].filter(k=>{const m=S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=now()&&canPick(k,"review");}).length;
  const nNotes=Object.keys(S.notes).length;
  const gl=allGifts().sort((a,b)=>(a.stars??999)-(b.stars??999));
  // quà gợi ý ở cột phụ: món đủ sao đắt nhất + vài món sắp đủ
@@ -2810,13 +2835,30 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const n=Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length);return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${n}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
  ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
-function startSet(sk){pracScope="exam";sessionCount=0;force=null;SETST={sk,n:Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length),done:0,first:0,t0:now()};nextPrac();}
+function startSet(sk){
+ pracScope="exam";sessionCount=0;force=null;
+ const fc=pickCount(sk,"set");
+ if(fc<NOREP.setMin){SETST=null;return setDry(sk);}
+ SETST={sk,n:Math.min(SET_N,fc),done:0,first:0,t0:now()};nextPrac();
+}
+/* Hết câu mới cho một dạng: không lặp câu cũ, báo em ngày có lại câu mới */
+function setBack(sk){
+ const fd=freshDaysN()*DAY,h=itemHist(sk),pool=ITEMS.filter(i=>i.s===sk),fc=pickCount(sk,"set");
+ const back=pool.filter(i=>h[i.id]&&now()-h[i.id].last<fd).map(i=>h[i.id].last+fd).sort((a,b)=>a-b);
+ return back[Math.max(0,NOREP.setMin-fc-1)]||null;
+}
+function setDry(sk){
+ const b=setBack(sk),d=b?new Date(b):null;
+ render(`<div class="onb"><div class="emo">🌱</div><h1>${esc(SKILLS[sk].n)}</h1><p>Dạng này em đã làm hết câu mới. Quay lại sau ${freshDaysN()} ngày hoặc chọn dạng khác nhé.</p>
+ <p class="mut small">Chị không cho làm lại câu em vừa làm: làm lại ngay thì em nhớ đáp án chứ không phải hiểu bài.${d?` Dạng này có lại câu mới từ ngày ${d.getDate()}/${d.getMonth()+1}.`:""}</p>
+ <button class="pri big" onclick="examMenu()">Chọn dạng khác</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
+}
 function finishSet(){
  const s=SETST;SETST=null;ensure();const ts=now();
  const bonus=s.first>=Math.ceil(.8*s.n)?STAR_RULES.examSetBonus:0;
@@ -2885,18 +2927,24 @@ function respOK(){if(sel==null||String(sel).trim()===""){alert("Em chọn hoặc
 
 /* ---- Luyện tập (vòng luyện tầng A), dùng cho Bước 2 (kiến thức) và Bước 3 (dạng đề) ---- */
 let PR=null;
+const NOREP_DRY="Mục này em đã làm hết câu mới hôm nay. Câu vừa sai sẽ quay lại sau ít nhất 1 ngày để em thử lại; câu tiếp chị chuyển sang mục khác.";
 function startPrac(scope){pracScope=scope;sessionCount=0;force=null;nextPrac();}
 function nextPrac(){
  if(SETST&&SETST.done>=SETST.n)return finishSet();
  const pk=SETST?{sk:SETST.sk,mode:"prac"}:pickSkill(pracScope);
+ if(!pk&&NOREP.dry.length){const kp=pracScope==="kp";render(`<div class="onb done"><div class="emo">🌙</div><h1>${kp?"Hôm nay em đã làm hết câu mới của các mục cần luyện":"Hết câu mới cần luyện hôm nay"}</h1><p>Chị không cho làm lại câu em vừa làm: làm lại ngay thì em nhớ đáp án chứ không phải nhớ cách làm.</p><p class="mut">Mai em quay lại nhé: câu em làm sai sẽ quay lại để em thử lần nữa.${kp?" Bây giờ em sang luyện dạng đề.":""}</p><button class="pri big" onclick="${kp?"examMenu()":"home()"}">${kp?"Sang luyện dạng đề":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  if(!pk){render(`<div class="onb done"><div class="emo">${pracScope==="kp"?"🎉":"🌙"}</div><h1>${pracScope==="kp"?"Xong phần luyện kiến thức!":"Hết câu cần luyện hôm nay"}</h1><p class="mut">${pracScope==="kp"?"Em đã luyện hết các mục kiến thức cần luyện. Sang Bước 3: luyện theo dạng đề thi.":"Em quay lại vào ngày mai để ôn lại nhé."}</p><button class="pri big" onclick="${pracScope==="kp"?"startPrac('exam')":"home()"}">${pracScope==="kp"?"Sang Bước 3":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  const {sk,mode}=pk;lastSkill=sk;
- const it=pickItem(sk);curOpts=prepOpts(it);
+ const it=pickItem(sk,SETST?"set":mode);
+ if(!it){if(SETST){SETST.n=SETST.done;return SETST.done?finishSet():setDry(sk);}force=null;return home();}  // không còn câu chưa lặp (máy khác vừa làm): không ra câu cũ
+ if(NOREP.note&&NOREP.note!==sk)toast(`Mục ${esc(SKILLS[NOREP.note].n)} em đã làm hết câu mới hôm nay. Chị chuyển sang mục khác.`,4000);
+ NOREP.note=null;curOpts=prepOpts(it);
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
  render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
+ ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
  <div class="card" id="ic">${itemHTML(it,curOpts,false)}
  <div id="fb"></div>
@@ -2931,7 +2979,7 @@ function pracCheck(){
   PR.finalOK=true;lockItem();if(it.t==="mcq"||it.t==="err")markOpts(it,sel);
   const first=PR.tries===0;record(first,false,null);
   if(!first)force=it.s;
-  $("#fb").innerHTML=`<div class="fb ok"><b>${first?"Đúng rồi!":"Đúng rồi, lần này em sửa được."}</b> ${esc(it.ex)}${PR.newMas?`<div style="margin-top:6px">⭐ Em đã <b>thạo ở nhà</b> mục này. Hai ngày nữa máy sẽ hỏi lại.</div>`:""}${!first?'<div class="small mut" style="margin-top:6px">Câu tiếp theo cùng mục để em chốt lại cách làm.</div>':""}</div>`;
+  $("#fb").innerHTML=`<div class="fb ok"><b>${first?"Đúng rồi!":"Đúng rồi, lần này em sửa được."}</b> ${esc(it.ex)}${PR.newMas?`<div style="margin-top:6px">⭐ Em đã <b>thạo ở nhà</b> mục này. Hai ngày nữa máy sẽ hỏi lại.</div>`:""}${!first?`<div class="small mut" style="margin-top:6px">${SETST||canPick(it.s,"prac")?"Câu tiếp theo cùng mục để em chốt lại cách làm.":NOREP_DRY}</div>`:""}</div>`;
   $("#act").innerHTML=`<button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
   return;
  }
@@ -2963,7 +3011,8 @@ function showSolution(){
 function selfCode(c){
  if(PR.done)return;PR.done=true;
  record(false,true,c);force=PR.it.s;
- $("#act").innerHTML=`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`;focusNext();
+ const same=SETST||canPick(PR.it.s,"prac");
+ $("#act").innerHTML=same?`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`:`<div class="mut small">${NOREP_DRY}</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
  document.querySelectorAll(".codes button").forEach(b=>b.disabled=true);
 }
 
@@ -3435,7 +3484,7 @@ function econCycle(sk){return 1+(S.attempts||[]).filter(a=>a.s===sk&&a.mode==="r
 function econKey(key){const p=key.split(":");if(p[0]!=="mas"&&p[0]!=="rev")return key;const c=econCycle(p[1]);return c>1?key+":"+c:key;}
 // đúng các mục mà pickSkill sẽ hỏi ôn: dạng đề (phạm vi exam) + mục kiến thức chưa "vững" (phạm vi kp)
 function reviewable(){return EXAM_SK.concat(activeKPs().filter(k=>kpStatus(k)!=="VUNG"&&!EXAM_SK.includes(k)));}
-function dueList(t){t=t||now();return reviewable().filter(k=>{const m=S.mastery&&S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=t;});}
+function dueList(t){t=t||now();return reviewable().filter(k=>{const m=S.mastery&&S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=t&&canPick(k,"review");});}
 function soonList(h){const t=now();return reviewable().filter(k=>{const m=S.mastery&&S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due>t&&m.due<=t+h;}).sort((a,b)=>S.mastery[a].due-S.mastery[b].due);}
 function skName(k){return SKILLS[k]?SKILLS[k].n:k;}
 function names(list,n){const x=list.slice(0,n).map(skName);return x.join(", ")+(list.length>n?` và ${list.length-n} mục khác`:"");}
@@ -3546,7 +3595,8 @@ hook("examMenu",function(o,a){
  if(SYNC.on&&S)document.querySelectorAll('#app button.sk').forEach(b=>{
   const m=(b.getAttribute("onclick")||"").match(/startSet\('([A-Z0-9_]+)'\)/);if(!m)return;
   const f=freshAvail(m[1]),d=document.createElement("div");d.className="econ-fresh";
-  d.textContent=f.n>=Math.min(SET_N,f.size)*.7?`Còn ${f.n} câu mới`:f.back?`Câu mới trở lại: ${dayLabel(f.back)}`:`Còn ${f.n} câu mới`;
+  const bk=f.n<NOREP.setMin?setBack(m[1]):null;   // dưới 5 câu mới thì bộ không mở (không lặp câu) → báo ngày có lại
+  d.textContent=f.n<NOREP.setMin?(bk?`Hết câu mới · có lại: ${dayLabel(bk)}`:"Hết câu mới"):f.n>=Math.min(SET_N,f.size)*.7?`Còn ${f.n} câu mới`:f.back?`Còn ${f.n} câu mới · thêm câu từ: ${dayLabel(f.back)}`:`Còn ${f.n} câu mới`;
   b.appendChild(d);});
  return r;
 });

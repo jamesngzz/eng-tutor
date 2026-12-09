@@ -107,7 +107,7 @@ details.test summary{cursor:pointer;font-weight:700;color:var(--mut);margin:24px
 <div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
 <div id="tip" role="tooltip"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "908fda6", "cv": "a8458e898fa3", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "33ecba8", "cv": "a8458e898fa3", "env": "prod"};
 
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
@@ -2204,11 +2204,43 @@ function mas(sk){return S.mastery[sk]||(S.mastery[sk]={streak:0,mastered:null,st
 function needTeacher(sk){return S.flags.some(f=>f.s===sk&&!f.res);}
 let force=null,sessionCount=0,lastSkill=null,pracScope="kp";
 function kpGaps(){return activeKPs().filter(kp=>{const st=kpStatus(kp);return st&&st!=="VUNG"&&!mas(kp).mastered;});}
+/* ---- Chọn câu không lặp (09/12, chị: "rất không ok việc lặp câu") ----
+   Lịch sử = S.attempts (mọi chế độ, cả bài dò; đồng bộ qua save_state), nhận diện câu theo id.
+   Luyện (prac): 1) câu chưa làm bao giờ → 2) câu làm lần cuối đã ≥ 3 ngày (câu từng sai trước, rồi câu cũ nhất)
+     → 3) câu lần cuối làm sai, đã ≥ 1 ngày (ôn câu sai có khoảng cách). Câu làm trong 24 giờ qua: không bao giờ.
+   Bộ đề (set): chỉ 1) và 2) = đúng "câu mới" của luật sao (chưa làm trong set_fresh_days ngày).
+   Ôn nhớ lâu (review): 1) câu chưa làm → 2) câu không làm trong vòng luyện tới lúc thạo, không phải câu ôn trước, ≥ 2 ngày
+     → 3) câu làm lâu nhất (≥ 2 ngày), không trùng câu ôn trước. Không còn câu nào → trả null (không lặp). */
+const NOREP={wrongGap:DAY,reviewGap:2*DAY,setMin:5,note:null,dry:[]};
+function freshDaysN(){try{return typeof freshDays==="function"?freshDays():3;}catch(e){return 3;}}
+function itemHist(sk){
+ const h={};(S.attempts||[]).forEach(a=>{if(a.s!==sk)return;const x=h[a.id]||(h[a.id]={n:0,last:-Infinity,ok:true});x.n++;if(a.ts>=x.last){x.last=a.ts;x.ok=!!a.first;}});
+ return h;
+}
+function pickTiers(sk,mode,t){
+ t=t||now();const pool=ITEMS.filter(i=>i.s===sk),h=itemHist(sk),fd=freshDaysN()*DAY;
+ const age=i=>t-h[i.id].last,oldest=(a,b)=>h[a.id].last-h[b.id].last,wrongFirst=(a,b)=>(h[a.id].ok-h[b.id].ok)||oldest(a,b);
+ const fresh=shuffle(pool.filter(i=>!h[i.id]));
+ if(mode==="review"){
+  const m=S.mastery[sk]||{},mt=m.mastered||t;
+  const rev=(S.attempts||[]).filter(a=>a.s===sk&&a.mode==="review");
+  const lapse=rev.filter(a=>a.ts<=mt&&!a.first).reduce((x,a)=>Math.max(x,a.ts),-Infinity);
+  const masIds=new Set((S.attempts||[]).filter(a=>a.s===sk&&a.mode!=="review"&&a.mode!=="diag"&&a.ts<=mt&&a.ts>lapse).map(a=>a.id));
+  const prevRev=new Set(rev.filter(a=>a.ts>=mt).map(a=>a.id));
+  const ok=i=>h[i.id]&&!prevRev.has(i.id)&&age(i)>=NOREP.reviewGap;
+  return[fresh,pool.filter(i=>ok(i)&&!masIds.has(i.id)).sort(oldest),pool.filter(i=>ok(i)&&masIds.has(i.id)).sort(oldest)];
+ }
+ const old=pool.filter(i=>h[i.id]&&age(i)>=fd).sort(wrongFirst);
+ if(mode==="set")return[fresh,old];
+ return[fresh,old,pool.filter(i=>h[i.id]&&!h[i.id].ok&&age(i)>=NOREP.wrongGap&&age(i)<fd).sort(oldest)];
+}
+function pickCount(sk,mode){return pickTiers(sk,mode).reduce((n,x)=>n+x.length,0);}
+function canPick(sk,mode){return pickTiers(sk,mode).some(x=>x.length);}
 function pickSkill(scope){
- const t=now();
- if(force){const f=force;force=null;return{sk:f,mode:"prac"};}
+ const t=now();NOREP.note=null;NOREP.dry=[];
+ if(force){const f=force;force=null;if(canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
  const list=scope==="kp"?activeKPs():EXAM_SK;
- for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG"))return{sk,mode:"review"};}
+ for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG")&&canPick(sk,"review"))return{sk,mode:"review"};}
  let best=null,bp=-1;
  for(const sk of list){
   const m=mas(sk);if(m.mastered)continue;
@@ -2216,24 +2248,17 @@ function pickSkill(scope){
   let p;
   if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
   else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
+  if(!canPick(sk,"prac")){NOREP.dry.push(sk);continue;}
   p+=Math.random()*0.02;
   if(p>bp){bp=p;best=sk;}
  }
- if(!best&&scope==="kp"){const g=kpGaps();if(g.length)best=g[0];}
+ if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
-function pickItem(sk){
- const pool=ITEMS.filter(i=>i.s===sk);
- const seen={};S.attempts.forEach(a=>{if(a.s===sk){seen[a.id]=seen[a.id]||{n:0,ok:true,last:0};seen[a.id].n++;seen[a.id].last=a.ts;if(!a.first)seen[a.id].ok=false;}});
- const recent=S.attempts.slice(-6).map(a=>a.id);
- const unseen=pool.filter(i=>!seen[i.id]&&!recent.includes(i.id));
- if(unseen.length)return shuffle(unseen)[0];
- const wrong=pool.filter(i=>seen[i.id]&&!seen[i.id].ok&&!recent.includes(i.id));
- if(wrong.length)return shuffle(wrong)[0];
- const rest=pool.filter(i=>!recent.includes(i.id)).sort((a,b)=>(seen[a.id]?seen[a.id].last:0)-(seen[b.id]?seen[b.id].last:0));
- return rest[0]||pool[0];
+function pickItem(sk,mode){
+ for(const tier of pickTiers(sk,mode||"prac"))if(tier.length)return tier[0];
+ return null;
 }
-
 
 </script>
 <script>
