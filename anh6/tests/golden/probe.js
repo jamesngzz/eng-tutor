@@ -8,7 +8,9 @@
   const variants = s => [s, s.toUpperCase(), "  " + s + "  ", s + ".", s.replace(/ /g, "  "),
     s.replace(/n't/g, "nt"), s.replace(/n't/g, " not"), s.replace(/'/g, "’"), s.slice(0, -1), s + "s", ""];
   out.grade = {};
-  for (const it of ITEMS) {
+  // duyệt BYID (mọi câu, cùng thứ tự ITEMS gốc) để câu cũ bị ẩn vì lặp (dedup.js) vẫn được kiểm chấm
+  const ALL = Object.values(BYID);
+  for (const it of ALL) {
     const r = {};
     const keys = it.t === "txt" || it.t === "ord" ? it.ans : [it.ans];
     keys.forEach(k => variants(String(k)).forEach(v => { r["k:" + v] = g(it, v); }));
@@ -31,7 +33,7 @@
     "hasnt", "havent", "wasnt", "werent", "didnt", "arent", "(he) goes; ok?", "\"quoted\"", ""];
   out.norm = NS.map(s => [s, norm(s)]);
   out.stripCtx = [];
-  for (const it of ITEMS) if (it.t === "txt" && it.kind === "kp")
+  for (const it of ALL) if (it.t === "txt" && it.kind === "kp")
     it.ans.forEach(a => out.stripCtx.push([it.id, a, stripCtx(it.q, norm(a))]));
 
   // ---- classify() / needSecond() / outOf() ----
@@ -92,6 +94,6 @@
     out.states.push({ i, predict: predict(d), ledger: L, plan9: p9 });
   }
   S = saved;
-  out.counts = { items: ITEMS.length, kps: kps.length, passages: Object.keys(PASSAGES).length };
+  out.counts = { items: ALL.length, kps: kps.length, passages: Object.keys(PASSAGES).length };
   return out;
 }

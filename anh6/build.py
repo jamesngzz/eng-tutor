@@ -27,8 +27,9 @@ PLACEHOLDER = "/*@@SCRIPTS@@*/\n"
 FROZEN = ["content.js", "private_notes.js", "content2.js", "engine.js"]
 LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rules.js", "private_stars.js",
              "rules2.js", "gifts_legacy.js", "app.js", "teacher_legacy.js", "boot_legacy.js"]
-# bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards/economy (luật sao 160), từ điển (dict + dictionary), boot mới
-STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "engine.js", "rules.js", "stub_stars.js",
+# bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards/economy (luật sao 160), từ điển (dict + dictionary), boot mới;
+# dedup.js (10/12): ẩn câu lặp khỏi ITEMS (BYID giữ nguyên) — chi.html cũng ghép để tính giống bản em
+STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "dedup.js", "engine.js", "rules.js", "stub_stars.js",
               "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "dict.js", "dictionary.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
@@ -44,7 +45,7 @@ def read(name):
 
 def content_version():
     h = hashlib.sha256()
-    for f in ("content.js", "content2.js"):
+    for f in ("content.js", "content2.js", "dedup.js"):  # dedup.js đổi tập câu em gặp
         h.update(read(f).encode("utf-8"))
     return h.hexdigest()[:12]
 
@@ -95,7 +96,7 @@ def main():
         if page.count("/*@@CONFIG@@*/") != 1 or page.count("/*@@ENGINE@@*/") != 1:
             sys.exit("chi.html phải có đúng một chỗ /*@@CONFIG@@*/ và một chỗ /*@@ENGINE@@*/")
         page = page.replace("/*@@CONFIG@@*/", config_js(a.env)).replace(
-            "/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js") + read("content2.js") + read("engine.js"))
+            "/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js") + read("content2.js") + read("dedup.js") + read("engine.js"))
         bad = [s for s in ("service_role", "sb_secret", "paper_07_12", "Ẩu có hệ thống") if s in page]
         if bad:
             sys.exit(f"chi.html chứa chuỗi cấm: {bad}")

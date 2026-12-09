@@ -407,7 +407,7 @@ def test_set_old_or_rushed_items_few_stars(page, site, chi):
     pg = page()
     login(pg, site, code, pw); onboard(pg); diag(pg)
     slow_clock(pg)
-    # dạng có ít câu (G_PREP 12 câu) để bộ thứ hai chỉ còn 2 câu mới; R_COMP từ 09/12 có >100 câu nên bộ 2 toàn câu mới
+    # dạng có ít câu (G_PREP 11 câu hiện sau dedup.js) để bộ thứ hai chỉ còn 1 câu mới; R_COMP từ 09/12 có >100 câu nên bộ 2 toàn câu mới
     do_set(pg, "G_PREP", skip_ms=12000)
     pg.wait_for_selector("text=Xong bộ")
     do_set(pg, "G_PREP", skip_ms=12000)     # làm lại ngay: phần lớn câu cũ

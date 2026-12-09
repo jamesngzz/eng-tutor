@@ -1,7 +1,8 @@
 """Câu nhập từ đề thi/handout (09/12, khối cuối content2.js; câu mới = mã không có trong golden.json, M/T có thêm `src`):
 - đáp án chính và mọi đáp án tương đương được grade() chấm đúng;
 - trắc nghiệm/tìm lỗi: đáp án nằm trong lựa chọn, ≤ 4 lựa chọn, không trùng nhau; câu đọc có đoạn văn;
-- không có hai câu cùng dạng trùng nội dung (câu mới với nhau và với câu cũ);
+- không có hai câu cùng dạng trùng nội dung (câu mới với nhau và với câu cũ) trong các câu còn hiện;
+- câu bị ẩn vì lặp (dedup.js) vẫn được kiểm như mọi câu (duyệt BYID);
 - mã câu cũ (golden.json mục grade) vẫn tồn tại và trỏ đúng câu cũ: answerText khớp golden, đề q khớp bản gốc legacy."""
 import json, pathlib, subprocess, sys
 import pytest
@@ -14,11 +15,13 @@ PROBE = r"""(oldIds) => {
   const OLD = new Set(oldIds);
   const nq = s => norm(String(s).replace(/\[|\]/g, ""));
   const out = {items: {}, newIds: [], errors: [], counts: {}};
-  ITEMS.forEach(it => {
+  // mọi câu (kể cả câu bị ẩn vì lặp trong dedup.js: vẫn nằm trong BYID, cùng thứ tự ITEMS gốc)
+  const ALL = Object.values(BYID);
+  ALL.forEach(it => {
     out.items[it.id] = {q: it.q, answerText: answerText(it), src: it.src || null, s: it.s, kind: it.kind || null, isNew: !OLD.has(it.id)};
     out.counts[it.s] = (out.counts[it.s] || 0) + 1;
   });
-  const fresh = ITEMS.filter(it => !OLD.has(it.id));
+  const fresh = ALL.filter(it => !OLD.has(it.id));
   fresh.forEach(it => {
     out.newIds.push(it.id);
     const bad = m => out.errors.push(it.id + ": " + m);
@@ -52,7 +55,7 @@ PROBE = r"""(oldIds) => {
       });
     } else bad("dạng lạ " + it.t);
   });
-  // trùng nội dung cùng dạng (ít nhất một bên là câu mới)
+  // trùng nội dung cùng dạng (ít nhất một bên là câu mới) — trên các câu em còn gặp (ITEMS sau dedup.js)
   const key = it => it.t === "mcq" ? nq(it.q) + " # " + it.opts.map(nq).sort().join("|") + " # " + (it.pas ? PASSAGES[it.pas].slice(0, 60) : "") + (it.sign || "")
     : it.t === "err" ? nq(it.sent.replace(/\{[A-D]\|/g, "").replace(/\}/g, ""))
     : it.t === "ord" ? norm(it.tiles.join(" ")).split(" ").sort().join(" ")
