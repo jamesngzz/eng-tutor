@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "d5b474d", "cv": "aa700451e48a", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "f1b2c84", "cv": "aa700451e48a", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -1862,7 +1862,7 @@ hook("save",function(o,a){
 });
 hook("render",function(o,a){
  const r=o.apply(this,a);
- // Trang chị chỉ vào bằng URL chi.html: bản cho em không có nút "Chị xem" (chị dặn 07/12)
+ // Trang chị chỉ vào bằng URL riêng (không có lối vào từ đây): bản cho em không có nút "Chị xem" (chị dặn 07/12)
  document.querySelectorAll('#app [onclick="teacher()"]').forEach(b=>b.remove());
  // Bài đã tự lưu lên server: bỏ nút copy JSON gửi Zalo (chị dặn 08/12). Màn kết quả dò nằm trong engine.js (khoá) nên gỡ sau khi vẽ.
  document.querySelectorAll('#app [onclick="exportData()"]').forEach(b=>b.remove());

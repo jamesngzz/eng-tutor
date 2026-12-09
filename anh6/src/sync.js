@@ -142,7 +142,7 @@ hook("save",function(o,a){
 });
 hook("render",function(o,a){
  const r=o.apply(this,a);
- // Trang chị chỉ vào bằng URL chi.html: bản cho em không có nút "Chị xem" (chị dặn 07/12)
+ // Trang chị chỉ vào bằng URL riêng (không có lối vào từ đây): bản cho em không có nút "Chị xem" (chị dặn 07/12)
  document.querySelectorAll('#app [onclick="teacher()"]').forEach(b=>b.remove());
  // Bài đã tự lưu lên server: bỏ nút copy JSON gửi Zalo (chị dặn 08/12). Màn kết quả dò nằm trong engine.js (khoá) nên gỡ sau khi vẽ.
  document.querySelectorAll('#app [onclick="exportData()"]').forEach(b=>b.remove());

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2E2A8F">
+<title>Theo dõi lớp · Tiếng Anh 6</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+/* Trang chị (chỉ đọc). Cùng bảng màu/kiểu chữ với web của em (shell.html), bố cục cho laptop. */
+:root{
+ --sky:#2E2A8F;--sky2:#5B3FD6;--star:#FFC21A;--star-d:#E09B00;--star-soft:#FFF5D4;--star-ink:#7A4D00;
+ --mist:#F3F5FF;--paper:#FFFFFF;--ink:#1B2147;--mut:#5D6690;--line:#E1E6F7;--line2:#CDD5EE;
+ --leaf:#13A06A;--leaf-d:#0C7A50;--leaf-soft:#E2F8EE;--coral:#EB5444;--coral-d:#C23A2C;--coral-soft:#FFECE9;
+ --amber:#A86400;--amber-soft:#FFF2DA;--blue-soft:#E8EBFF;
+ --acc:#4F52EC;--acc-d:#3436B8;--acc-soft:#EEF0FF;
+ --r:18px;--sh:0 1px 2px #1B21470A,0 6px 20px #1B214712;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:20px 28px 80px}
+h1{font-size:24px;margin:0;font-weight:800;letter-spacing:-.015em}
+h2{font-size:19px;margin:28px 0 10px;font-weight:800}
+h3{font-size:15px;margin:0 0 6px;font-weight:800;color:var(--ink)}
+.mut{color:var(--mut)}.small{font-size:13.5px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin:14px 0;box-shadow:var(--sh)}
+button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--line);background:#fff;padding:8px 14px;color:var(--ink);font-weight:600;box-shadow:0 2px 0 var(--line)}
+button:hover:not(:disabled){border-color:var(--line2)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800;box-shadow:0 3px 0 var(--acc-d)}
+button.link{border:none;background:none;box-shadow:none;color:var(--acc);padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9AA6FF;outline-offset:2px}
+input:not([type=checkbox]),select{font:inherit;font-size:16px;padding:9px 12px;border:2px solid var(--line2);border-radius:12px;background:#fff;color:var(--ink)}
+input[type=checkbox]{accent-color:var(--acc);width:17px;height:17px;vertical-align:-3px}
+label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+/* thanh trên */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.top .sp{flex:1}
+.top .logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--sky),var(--sky2))}
+#upd{font-size:13.5px}
+.banner{border-radius:14px;padding:12px 16px;margin:10px 0;font-weight:600}
+.banner.err{background:var(--coral-soft);border:2px solid #F6B9B0;color:var(--coral-d)}
+/* chip trạng thái */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.s-ok{background:var(--leaf-soft);color:var(--leaf-d)}.s-self{background:var(--amber-soft);color:var(--amber)}.s-tea{background:var(--coral-soft);color:var(--coral-d)}.s-mas{background:var(--blue-soft);color:var(--acc-d)}.s-na{background:#EEF0F5;color:#5F6884}
+.red{background:var(--coral-soft);color:var(--coral-d)}.yel{background:var(--amber-soft);color:var(--amber)}.grn{background:var(--leaf-soft);color:var(--leaf-d)}
+.tred{color:var(--coral-d);font-weight:800}
+/* mục tiêu lẩu */
+.goal{background:linear-gradient(135deg,#FFF3D1 0%,#FFE2C4 100%);border:1.5px solid #F6C77A}
+.goal .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.bar{height:14px;background:#FFFFFFAA;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#FFB020,#F2702E);border-radius:99px;min-width:6px}
+.goal .mut{color:#7A5A2A}
+/* cảnh báo */
+.alerts{display:flex;flex-direction:column;gap:6px}
+.alert{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:12px;font-size:15px}
+.alert b{min-width:60px}
+/* thẻ em */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.stu{cursor:pointer;margin:0;transition:border-color .15s,box-shadow .15s;position:relative}
+.stu:hover{border-color:#A9B0FF;box-shadow:0 8px 28px #4F52EC22}
+.stu.hasred{border-left:6px solid var(--coral)}
+.stu.hasyel{border-left:6px solid var(--star-d)}
+.stu-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.stu-h .code{font-size:22px;font-weight:800}
+.stu-h .sp{flex:1}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px}
+.sec{border-top:1px solid var(--line);padding-top:10px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;padding:2px 0}
+.kv span:first-child{color:var(--mut)}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.big{font-size:28px;font-weight:800;line-height:1.1}
+.tt{width:100%;font-size:14px;border-collapse:collapse}
+.tt th,.tt td{padding:3px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tt th:first-child,.tt td:first-child{text-align:left;color:var(--mut);font-weight:500}
+.tt th{font-weight:700;color:var(--mut);font-size:13px}
+.tt tr:last-child td{border-bottom:0}
+.open{position:absolute;right:18px;bottom:14px;font-size:13.5px;color:var(--acc);font-weight:700}
+/* bảng chi tiết */
+table.dt{border-collapse:collapse;width:100%;font-size:14px}
+table.dt th,table.dt td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.dt th{position:sticky;top:0;background:#F7F8FE;font-size:13px;color:var(--mut);font-weight:700;z-index:1}
+table.dt td.n,table.dt th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.dt tr:hover td{background:#FAFBFF}
+.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.qcell{max-width:340px}
+.filters{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.filters label{display:flex;flex-direction:column;font-size:13.5px;font-weight:700;gap:4px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.charts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.chart h3{font-size:14px}
+.chart svg{display:block;width:100%;height:150px;overflow:visible}
+.chart .tot{font-size:13px;color:var(--mut)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.45;z-index:50;display:none;max-width:280px;box-shadow:0 8px 24px #1B214740}
+.legend{font-size:13.5px;color:var(--mut);line-height:1.6}
+.legend b{color:var(--ink)}
+.login{min-height:80vh;display:flex;align-items:center;justify-content:center}
+.login .card{width:420px;padding:26px}
+.login input{width:100%}
+details.test summary{cursor:pointer;font-weight:700;color:var(--mut);margin:24px 0 8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;margin:1px 2px 1px 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
+<div id="tip" role="tooltip"></div>
+<script>
+/*@@CONFIG@@*/
+/*@@ENGINE@@*/
+</script>
+<script>
+/* ============ Trang chị: theo dõi lớp (chỉ đọc) ============
+   Dữ liệu qua view v_anh_chi_* (migration 170) + bảng gốc; RLS chỉ cho chị (email trong teachers) đọc.
+   Dùng lại từ engine: SKILLS/KPS (tên mục), STATUS (nhãn kết quả dò), EXAM_SK, KP_ORDER, KP_CLC, BYID, esc. */
+(function(){
+"use strict";
+const SES_KEY="anh6_chi_session",TZ="Asia/Ho_Chi_Minh",REFRESH_MS=60000,PAGE=100;
+const MODE={diag:"Dò kiến thức",kp:"Luyện kiến thức",exam:"Bộ đề",review:"Ôn lại"};
+const OUT={R:"Đúng ngay",G:"Đúng (em chưa chắc)",F:"Sai → tự sửa đúng",W:"Sai",U:"Sai (chưa rõ lỗi)"};
+// ngưỡng cảnh báo (chỉnh ở đây)
+const AL={awayDays:2,tabsDiagRed:5,tabsDiagYel:2,rushRedPct:.3,rushRedN:10,rushYelPct:.15,rushYelN:5};
+const st={ses:null,ov:null,goal:null,err:null,updated:null,route:{},det:null,timer:null,busy:false,showTest:false};
+const app=document.getElementById("app");
+const h=s=>esc(s==null?"":s);
+
+/* ---------- đăng nhập (REST Auth, không thư viện) ---------- */
+function sesGet(){try{return JSON.parse(localStorage.getItem(SES_KEY))||null;}catch(e){return null;}}
+function sesSet(v){try{v?localStorage.setItem(SES_KEY,JSON.stringify(v)):localStorage.removeItem(SES_KEY);}catch(e){}}
+async function authCall(grant,body){
+ let r;try{r=await fetch(CONFIG.supabase_url+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:CONFIG.supabase_anon_key,"Content-Type":"application/json"},body:JSON.stringify(body)});}
+ catch(e){throw{code:"offline"};}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw{code:r.status===429?"too_many":r.status>=500?"http_"+r.status:"bad_login",http:r.status};
+ const s={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:(j.user&&j.user.email)||body.email||(sesGet()||{}).email};
+ sesSet(s);return s;
+}
+let refreshing=null;
+async function jwt(force){
+ const s=sesGet();if(!s||!s.refresh_token)throw{code:"not_logged_in",http:401};
+ if(!force&&s.expires_at-60>Date.now()/1000)return s.access_token;
+ if(!refreshing)refreshing=authCall("refresh_token",{refresh_token:s.refresh_token}).finally(()=>{refreshing=null;});
+ try{return(await refreshing).access_token;}
+ catch(e){if(e.code==="offline"||(e.http&&e.http>=500))throw{code:"offline"};sesSet(null);throw{code:"not_logged_in",http:401};}
+}
+async function call(method,path,body,retried){
+ const tok=await jwt();let r;
+ try{r=await fetch(CONFIG.supabase_url+path,{method,headers:{apikey:CONFIG.supabase_anon_key,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});}
+ catch(e){throw{code:"offline"};}
+ if(r.status===401&&!retried){await jwt(true);return call(method,path,body,true);}
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch(e){}
+ if(!r.ok)throw{code:(j&&(j.message||j.code))||("http_"+r.status),http:r.status};
+ return j;
+}
+const get=q=>call("GET","/rest/v1/"+q);
+const rpc=(fn,a)=>call("POST","/rest/v1/rpc/"+fn,a||{});
+async function getAll(q){ // PostgREST trả tối đa 1000 dòng mỗi lần: lấy theo trang
+ const out=[];for(let off=0;;off+=1000){const p=await get(q+(q.includes("?")?"&":"?")+"limit=1000&offset="+off);out.push(...p);if(p.length<1000)return out;}
+}
+function errText(e){
+ const c=e&&e.code||"";
+ if(c==="offline")return"Chưa kết nối được máy chủ. Chị kiểm tra mạng rồi bấm Làm mới.";
+ if(c==="not_logged_in")return"Phiên đăng nhập đã hết. Chị đăng nhập lại nhé.";
+ return"Máy chủ báo lỗi ("+c+"). Chị bấm Làm mới; nếu vẫn lỗi thì chụp màn hình gửi người làm web.";
+}
+
+/* ---------- định dạng ---------- */
+const fmtDay=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+const fmtDT=new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+const fmtT=new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+const dayVN=d=>fmtDay.format(d instanceof Date?d:new Date(d));
+const todayVN=()=>dayVN(new Date());
+const addDays=(ymd,n)=>{const d=new Date(ymd+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const dm=ymd=>ymd?ymd.slice(8,10)+"/"+ymd.slice(5,7):"";
+const dt=s=>{if(!s)return"—";const p={};fmtDT.formatToParts(new Date(s)).forEach(x=>p[x.type]=x.value);return`${p.day}/${p.month} ${p.hour}:${p.minute}`;};
+function dur(ms){ms=+ms||0;if(ms<60000)return ms?Math.round(ms/1000)+" giây":"0";const m=Math.round(ms/60000);return m<60?m+" phút":Math.floor(m/60)+" giờ "+(m%60?m%60+" phút":"");}
+function ago(s){if(!s)return"chưa vào lần nào";const d=(Date.now()-new Date(s))/1000;if(d<90)return"vừa xong";if(d<3600)return Math.round(d/60)+" phút trước";if(d<86400)return Math.round(d/3600)+" giờ trước";return Math.floor(d/86400)+" ngày trước";}
+const pct=(a,b)=>b?Math.round(100*a/b)+"%":"—";
+const num=v=>(+v||0).toLocaleString("vi-VN");
+const signed=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+const skName=k=>SKILLS[k]?SKILLS[k].n:(k||"—");
+const score=v=>v==null?"—":(+v).toLocaleString("vi-VN",{minimumFractionDigits:1,maximumFractionDigits:1});
+const away=r=>!r.last_seen||Date.now()-new Date(r.last_seen)>AL.awayDays*86400000;
+
+/* ---------- cảnh báo ---------- */
+function alerts(r){
+ const a=[],add=(lv,t)=>a.push({lv,t});
+ if(away(r))add("red",r.last_seen?`Không vào ${Math.floor((Date.now()-new Date(r.last_seen))/86400000)} ngày (lần cuối ${dt(r.last_seen)})`:"Chưa vào web lần nào");
+ if(r.tabs_diag>=AL.tabsDiagRed)add("red",`Rời tab ${r.tabs_diag} lần khi làm bài dò`);
+ else if(r.tabs_diag>=AL.tabsDiagYel)add("yel",`Rời tab ${r.tabs_diag} lần khi làm bài dò`);
+ const rp=r.n_7d?r.n_rushed_7d/r.n_7d:0;
+ if(r.n_rushed_7d>=AL.rushRedN&&rp>=AL.rushRedPct)add("red",`Làm vội ${r.n_rushed_7d}/${r.n_7d} câu trong 7 ngày (${pct(r.n_rushed_7d,r.n_7d)})`);
+ else if(r.n_rushed_7d>=AL.rushYelN&&rp>=AL.rushYelPct)add("yel",`Làm vội ${r.n_rushed_7d}/${r.n_7d} câu trong 7 ngày (${pct(r.n_rushed_7d,r.n_7d)})`);
+ if(r.n_overdue>0)add("red",`${r.n_overdue} mục quá hạn ôn hơn 2 ngày`);
+ else if(r.n_due>0)add("yel",`${r.n_due} mục đến hạn ôn lại`);
+ if(r.n_error_24h>0)add("red",`Web báo lỗi ${r.n_error_24h} lần trong 24 giờ`);
+ if(r.pending_count>0)add("yel",`${r.pending_count} yêu cầu đổi quà đang chờ chị`);
+ return a;
+}
+
+/* ---------- tải dữ liệu ---------- */
+async function loadOverview(){
+ const [ov,set]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap)")]);
+ st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.team_goal||null;
+}
+function members(){
+ const g=st.goal;const all=(st.ov||[]).filter(r=>!r.test&&r.active);
+ if(g&&Array.isArray(g.members))return all.filter(r=>g.members.includes(r.student_code));
+ return all;
+}
+async function loadDetail(){
+ const r=st.route,c=encodeURIComponent(r.em),f=detFilter("ngay");
+ const mode=r.mode?"&mode=eq."+encodeURIComponent(r.mode):"";
+ const lim=(st.det&&st.det.code===r.em&&st.det.limit)||PAGE;
+ const [daily,ans,kp,mas,led,red,items]=await Promise.all([
+  get(`v_anh_chi_daily?student_code=eq.${c}${f}&order=ngay`),
+  get(`v_anh_chi_answers?student_code=eq.${c}${f}${mode}&order=ts.desc&limit=${lim+1}`),
+  get(`v_anh_chi_kp?student_code=eq.${c}`),
+  get(`v_anh_chi_mastery?student_code=eq.${c}`),
+  get(`star_ledger?student_code=eq.${c}&app=eq.anh6-hk1&order=created_at.desc&limit=300&select=created_at,delta,requested,kind,reason,reason_key,created_by`),
+  get(`redemptions?student_code=eq.${c}&app=eq.anh6-hk1&order=requested_at.desc&select=requested_at,decided_at,stars,status,gift_snapshot`),
+  get(`v_anh_chi_items?student_code=eq.${c}&sai=gt.0&order=sai.desc,luot.desc&limit=15`)]);
+ st.det={code:r.em,daily,ans:ans.slice(0,lim),more:ans.length>lim,limit:lim,kp,mas,led,red,items};
+}
+function detFilter(col){const r=st.route;let s="";if(r.from)s+=`&${col}=gte.${r.from}`;if(r.to)s+=`&${col}=lte.${r.to}`;return s;}
+
+async function refresh(manual){
+ if(st.busy)return;st.busy=true;const b=document.getElementById("btnRef");if(b)b.disabled=true;
+ try{await loadOverview();if(st.route.em)await loadDetail();st.err=null;st.updated=new Date();}
+ catch(e){if(e.code==="not_logged_in"){st.busy=false;return loginScreen(errText(e));}st.err=errText(e);}
+ st.busy=false;draw();
+}
+
+/* ---------- định tuyến (#em=A6-01&from=…&to=…&mode=…) ---------- */
+function parseRoute(){const p=new URLSearchParams(location.hash.slice(1));const r={};["em","from","to","mode"].forEach(k=>{if(p.get(k))r[k]=p.get(k);});
+ if(r.em&&!r.from&&!r.to){r.from=addDays(todayVN(),-13);r.to=todayVN();}return r;}
+function go(r){const p=new URLSearchParams();Object.keys(r).forEach(k=>{if(r[k])p.set(k,r[k]);});location.hash=p.toString();}
+window.addEventListener("hashchange",()=>{const old=st.route.em;st.route=parseRoute();if(st.route.em!==old)st.det=null;if(st.ses){draw();refresh();}});
+
+/* ---------- vẽ ---------- */
+function topBar(){
+ return`<div class="top"><div class="logo" aria-hidden="true">📊</div><div><h1>Theo dõi lớp · Tiếng Anh 6</h1><div class="mut small">Chỉ xem, không sửa dữ liệu · ${h((sesGet()||{}).email||"")}</div></div><div class="sp"></div>
+ <span id="upd" class="mut">${st.updated?"Cập nhật lúc "+fmtT.format(st.updated)+" · tự làm mới mỗi 60 giây":"Đang tải…"}</span>
+ <button id="btnRef" data-act="refresh">↻ Làm mới</button><button data-act="csvClass">⬇ CSV cả lớp</button><button data-act="logout">Đăng xuất</button></div>
+ ${st.err?`<div class="banner err">${h(st.err)}</div>`:""}`;
+}
+function draw(){
+ if(!st.ov){app.innerHTML=topBar()+`<div class="mut" style="padding:30px 0">Đang tải dữ liệu…</div>`;return;}
+ const open=new Set([...app.querySelectorAll("details[id]")].filter(x=>x.open).map(x=>x.id)),sc={};
+ app.querySelectorAll(".scroll[id]").forEach(x=>sc[x.id]=x.scrollTop);
+ app.innerHTML=topBar()+(st.route.em?detailHTML():overviewHTML());
+ open.forEach(id=>{const x=document.getElementById(id);if(x)x.open=true;});
+ Object.keys(sc).forEach(id=>{const x=document.getElementById(id);if(x)x.scrollTop=sc[id];});
+ if(st.route.em)bindDetail();
+}
+function goalHTML(){
+ const g=st.goal;if(!g)return"";
+ const mem=members(),tot=mem.reduce((s,r)=>s+(+r.earned_month||0),0),tgt=+g.stars_target||300,smin=+g.score_min||8;
+ const reach=mem.filter(r=>r.score!=null&&+r.score>=smin).length,need=Math.min(mem.length,+g.score_need||mem.length);
+ const dl=g.deadline||"",left=dl?Math.max(0,Math.round((new Date(dl+"T12:00:00Z")-new Date(todayVN()+"T12:00:00Z"))/86400000)+1):null;
+ const per=tot>=tgt||!left?0:Math.ceil((tgt-tot)/left);
+ const thisMonth=todayVN().slice(0,7)===g.month;
+ return`<div class="card goal"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${h(g.emoji||"🎯")} ${h(g.title||"Mục tiêu chung cả lớp")}</h2>
+ <span class="mut">Hạn ${h(dm(dl))}${left!=null?` · còn ${left} ngày`:""}${!thisMonth?" · <b>(số sao dưới đây là tháng này, mục tiêu là tháng "+h(g.month)+")</b>":""}</span></div>
+ <div class="grid" style="margin-top:10px">
+ <div><b>Sao cả lớp kiếm trong tháng: ${num(tot)} / ${num(tgt)} ★</b>${tot>=tgt?' <span class="chip grn">Đạt</span>':""}<div class="bar"><i style="width:${Math.min(100,100*tot/tgt)}%"></i></div>
+  <div class="mut small">${tot>=tgt?"Đã đủ sao.":`Mỗi ngày cả lớp cần thêm khoảng ${per} ★.`} Từng em: ${mem.map(r=>`${h(r.student_code)} ${signed(+r.earned_month||0)}`).join(" · ")}</div></div>
+ <div><b>Số bạn có điểm dự đoán ≥ ${score(smin)}: ${reach} / cần ${need}</b>${reach>=need?' <span class="chip grn">Đạt</span>':""}<div class="bar"><i style="width:${need?Math.min(100,100*reach/need):0}%"></i></div>
+  <div class="mut small">${mem.map(r=>`${h(r.student_code)} ${r.score==null?"chưa có":score(r.score)}`).join(" · ")}</div></div></div>
+ <div class="mut small" style="margin-top:8px">Sao tháng = sao kiếm trên web (gồm cả bị trừ vì quên), không tính sao trên lớp, sao chị chỉnh tay, không trừ khi đổi quà. Điểm = điểm dự đoán mới nhất của em.</div></div>`;
+}
+function overviewHTML(){
+ const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
+ const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
+ return goalHTML()+
+ `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
+ <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
+ <div class="grid2">${mem.map(cardHTML).join("")}</div>
+ ${legendHTML()}
+ ${others.length?`<details class="test" ${st.showTest?"open":""}><summary>Tài khoản thử, không tính vào số liệu lớp (${others.length}): ${others.slice(0,6).map(r=>h(r.student_code)).join(", ")}${others.length>6?", …":""}</summary><div class="grid2">${others.map(cardHTML).join("")}</div></details>`:""}`;
+}
+function cardHTML(r){
+ const al=alerts(r),red=al.some(a=>a.lv==="red"),yel=!red&&al.length;
+ const kpc=[["VUNG",r.kp_vung],["AU",r.kp_au],["HONG",r.kp_hong],["CHUA",r.kp_chua]];
+ return`<div class="card stu ${red?"hasred":yel?"hasyel":""}" data-em="${h(r.student_code)}" tabindex="0" role="button" aria-label="Xem chi tiết ${h(r.student_code)}">
+ <div class="stu-h"><span class="code">${h(r.student_code)}</span>${r.clc?'<span class="chip s-mas">CLC</span>':""}${r.test?'<span class="chip s-na">Em test</span>':""}${!r.active?'<span class="chip s-na">Đã khoá</span>':""}<span class="sp"></span>
+  <span class="${away(r)?"tred":"mut"}">Lần vào cuối: ${h(ago(r.last_seen))}</span></div>
+ ${al.length?`<div class="flags">${al.map(a=>`<span class="chip ${a.lv}">${h(a.t)}</span>`).join("")}</div>`:""}
+ <div class="secs">
+  <div class="sec"><h3>⭐ Sao</h3><div class="big">${num(r.balance)} ★</div><div class="mut small" style="margin-bottom:4px">số dư hiện có</div>
+   <div class="kv"><span>Kiếm tháng này</span><b>${signed(+r.earned_month)}</b></div>
+   <div class="kv"><span>Bị trừ vì quên</span><b>${r.lapse_all?signed(+r.lapse_all)+" ("+r.n_lapse+" lần)":"0"}</b></div>
+   <div class="kv"><span>Hôm nay (tính trần)</span><b>${r.today_capped} / ${r.daily_cap}</b></div>
+   <div class="kv"><span>Số ngày chạm trần</span><b>${r.cap_days}</b></div>
+   <div class="kv"><span>Đang giữ chờ đổi quà</span><b>${r.held}${r.pending_count?" ("+r.pending_count+" yêu cầu)":""}</b></div></div>
+  <div class="sec"><h3>⏱ Thời gian</h3><table class="tt"><tr><th></th><th>Làm thật</th><th>Mở bài</th><th>Câu</th></tr>
+   <tr><td>Hôm nay</td><td>${dur(r.active_today)}</td><td>${dur(r.wall_today)}</td><td>${r.n_today}</td></tr>
+   <tr><td>7 ngày</td><td>${dur(r.active_7d)}</td><td>${dur(r.wall_7d)}</td><td>${r.n_7d}</td></tr>
+   <tr><td>Tổng</td><td>${dur(r.active_all)}</td><td>${dur(r.wall_all)}</td><td>${r.n}</td></tr></table>
+   <div class="kv" style="margin-top:4px"><span>Số ngày có học</span><b>${r.days_active}</b></div>
+   <div class="kv"><span>Số lần mở web</span><b>${r.n_open}</b></div></div>
+  <div class="sec"><h3>✍️ Câu đã làm</h3>
+   <div class="kv"><span>Dò kiến thức</span><b>${r.n_diag}</b></div><div class="kv"><span>Luyện kiến thức</span><b>${r.n_kp}</b></div>
+   <div class="kv"><span>Bộ đề</span><b>${r.n_exam}</b></div><div class="kv"><span>Ôn lại</span><b>${r.n_review}</b></div>
+   <div class="kv"><span>Đúng ngay</span><b>${pct(r.n_first,r.n)}</b></div><div class="kv"><span>Sai rồi tự sửa đúng</span><b>${pct(r.n_fixed,r.n)}</b></div>
+   <div class="kv"><span>Câu khác nhau / lượt</span><b>${r.n_items} / ${r.n}${r.n_items?" (≈"+(r.n/r.n_items).toFixed(1).replace(".",",")+" lần/câu)":""}</b></div></div>
+  <div class="sec"><h3>👀 Hành vi</h3>
+   <div class="kv"><span>Rời tab khi đang làm câu</span><b>${r.tabs} lần${r.n_tab_answers?" ("+r.n_tab_answers+" câu)":""}</b></div>
+   <div class="kv"><span>…trong bài dò</span><b class="${r.tabs_diag>=AL.tabsDiagRed?"tred":""}">${r.tabs_diag}</b></div>
+   <div class="kv"><span>Ẩn trang (mọi lúc)</span><b>${r.n_hidden}</b></div>
+   <div class="kv"><span>Làm vội</span><b>${r.n_rushed} câu${r.n_rushed_7d?" (7 ngày: "+r.n_rushed_7d+")":""}</b></div>
+   <div class="kv"><span>Đánh dấu "chưa chắc"</span><b>${r.n_unsure}</b></div>
+   <div class="kv"><span>Xem lời giải</span><b>${r.n_sol}</b></div>
+   <div class="kv"><span>Bấm "Em không hiểu"</span><b>${r.n_flag}</b></div></div>
+  <div class="sec"><h3>🧠 Kiến thức</h3>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${kpc.map(([k,v])=>`<span class="chip ${STATUS[k].c}">${h(STATUS[k].t)}: ${v}</span>`).join("")}</div>
+   <div class="kv"><span>Đã thạo (mục + dạng đề)</span><b>${r.n_mastered}${r.n_long?" · nhớ lâu xong "+r.n_long:""}</b></div>
+   <div class="kv"><span>Đến hạn ôn / quá hạn &gt; 2 ngày</span><b class="${r.n_overdue?"tred":""}">${r.n_due} / ${r.n_overdue}</b></div>
+   <div class="kv"><span>Lần ôn tới</span><b>${r.next_due&&new Date(r.next_due)>Date.now()?dt(r.next_due):r.n_due?"đang đến hạn":"—"}</b></div></div>
+  <div class="sec"><h3>🎯 Điểm dự đoán</h3><div class="big">${score(r.score)}</div><div class="mut small">${r.score_at?"tính lúc "+dt(r.score_at):"em chưa làm xong bài dò"}</div></div>
+ </div><span class="open">Xem chi tiết →</span></div>`;
+}
+function legendHTML(){
+ const rm=st.settings&&st.settings.rush_ms||{};
+ return`<div class="card legend"><b>Cách đọc số liệu</b><br>
+ <b>Làm thật</b>: thời gian em có thao tác (bấm, gõ) khi đang mở trang; bỏ lúc em chuyển tab và các khoảng ngồi im quá 60 giây. <b>Mở bài</b>: cộng thời gian từ lúc hiện câu đến lúc em nộp (gồm cả lúc đọc, lúc ngồi im).<br>
+ <b>Rời tab</b>: số lần em chuyển sang tab/ứng dụng khác trong lúc đang làm một câu. <b>Ẩn trang</b>: mọi lần trang bị ẩn, kể cả lúc không làm câu.<br>
+ <b>Làm vội</b>: nộp nhanh hơn ${Math.round((rm.default||3000)/1000)} giây (Đọc hiểu ${Math.round((rm.R_COMP||8000)/1000)} giây, Đọc điền từ ${Math.round((rm.R_CLOZE||6000)/1000)}, viết câu ${Math.round((rm.W_CUE||5000)/1000)}, sắp xếp ${Math.round((rm.W_ORDER||4000)/1000)}) — cùng ngưỡng với luật sao bộ đề.<br>
+ <b>Đúng ngay</b>: đúng ở lần trả lời đầu. <b>Sai rồi tự sửa đúng</b>: lần đầu sai, sau đó em tự sửa được. <b>Chưa chắc</b>: em tự đánh dấu khi làm bài dò.<br>
+ <b>Kết quả dò</b>: Vững · Biết nhưng ẩu · Hổng · Cần chị/AI đọc thêm (mỗi mục một kết quả, lấy lần dò mới nhất). <b>Thạo</b>: 3 câu đúng liền; sau đó em phải ôn lại sau 2 ngày và 5 ngày (lấy từ bài lưu gần nhất của em).<br>
+ <b>Cảnh báo đỏ</b>: không vào quá ${AL.awayDays} ngày · rời tab ≥ ${AL.tabsDiagRed} lần trong bài dò · làm vội ≥ ${Math.round(AL.rushRedPct*100)}% số câu 7 ngày (≥ ${AL.rushRedN} câu) · có mục quá hạn ôn &gt; 2 ngày · web báo lỗi trong 24 giờ.
+ <b>Vàng</b>: rời tab ${AL.tabsDiagYel}–${AL.tabsDiagRed-1} lần trong bài dò · làm vội ≥ ${Math.round(AL.rushYelPct*100)}% (≥ ${AL.rushYelN} câu) · có mục đến hạn ôn · có yêu cầu đổi quà chờ chị.<br>
+ Em test A6-99 và tài khoản thử không tính vào số liệu lớp.</div>`;
+}
+
+/* ---------- chi tiết một em ---------- */
+function detailHTML(){
+ const r=st.route,row=(st.ov||[]).find(x=>x.student_code===r.em);
+ if(!row)return`<button data-act="back">← Cả lớp</button><div class="card">Không thấy em ${h(r.em)}.</div>`;
+ const d=st.det;
+ const head=`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px"><button data-act="back">← Cả lớp</button><h1>${h(r.em)}</h1>${row.clc?'<span class="chip s-mas">CLC</span>':""}${row.test?'<span class="chip s-na">Em test</span>':""}
+  <span class="${away(row)?"tred":"mut"}">Lần vào cuối: ${h(ago(row.last_seen))}</span><span class="mut">· Số dư ${num(row.balance)} ★ · Điểm dự đoán ${score(row.score)}</span></div>
+  ${alerts(row).length?`<div class="flags" style="margin-top:10px">${alerts(row).map(a=>`<span class="chip ${a.lv}">${h(a.t)}</span>`).join("")}</div>`:""}
+  <div class="card filters"><label>Từ ngày<input type="date" id="fFrom" value="${h(r.from||"")}"></label><label>Đến ngày<input type="date" id="fTo" value="${h(r.to||"")}"></label>
+  <label>Chế độ<select id="fMode"><option value="">Tất cả</option>${Object.keys(MODE).map(k=>`<option value="${k}" ${r.mode===k?"selected":""}>${MODE[k]}</option>`).join("")}</select></label>
+  <button data-act="range" data-d="7">7 ngày</button><button data-act="range" data-d="14">14 ngày</button><button data-act="range" data-d="all">Toàn bộ</button>
+  <span style="flex:1"></span><button class="pri" data-act="csvOne">⬇ CSV câu trả lời của em (theo bộ lọc)</button></div>`;
+ if(!d||d.code!==r.em)return head+`<div class="mut">Đang tải…</div>`;
+ return head+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
+}
+function dayRange(){
+ const r=st.route,d=st.det.daily,first=d[0]&&d[0].ngay;let from=r.from||first||todayVN(),to=r.to||todayVN();
+ if(first&&first>from&&(new Date(to)-new Date(from))>60*86400000)from=first; // "Toàn bộ": bắt đầu từ ngày đầu tiên có dữ liệu
+ const out=[];for(let x=from,i=0;x<=to&&i<120;x=addDays(x,1),i++)out.push(x);return out;
+}
+function dailyHTML(d){
+ const days=dayRange(),by={};d.daily.forEach(x=>by[x.ngay]=x);
+ const rows=days.map(k=>by[k]||{ngay:k,so_cau:0,dung_ngay:0,tu_sua:0,active_ms:0,wall_ms:0,roi_tab:0,lam_voi:0,n_diag:0,n_kp:0,n_exam:0,n_review:0,sao:0,sao_tru:0});
+ const S2=[["Số câu",x=>+x.so_cau,v=>v+" câu"],["Phút làm thật",x=>Math.round(x.active_ms/60000),v=>v+" phút"],
+  ["% đúng ngay",x=>x.so_cau?Math.round(100*x.dung_ngay/x.so_cau):null,v=>v==null?"không làm":v+"%"],["Sao kiếm (gồm bị trừ)",x=>+x.sao,v=>signed(v)+" ★"]];
+ const tot=rows.reduce((a,x)=>(a.c+= +x.so_cau,a.f+= +x.dung_ngay,a.a+= +x.active_ms,a.w+= +x.wall_ms,a.s+= +x.sao,a.t+= +x.roi_tab,a.v+= +x.lam_voi,a),{c:0,f:0,a:0,w:0,s:0,t:0,v:0});
+ const sums=[tot.c+" câu",dur(tot.a),pct(tot.f,tot.c),signed(tot.s)+" ★"];
+ return`<h2>Theo ngày <span class="mut small" style="font-weight:500">(mọi chế độ${st.route.mode?"; bộ lọc chế độ chỉ áp cho bảng câu trả lời":""})</span></h2>
+ <div class="card"><div class="charts">${S2.map((s,i)=>`<div class="chart"><h3>${s[0]}</h3><div class="tot">Cả khoảng: ${sums[i]}</div>${barSVG(rows,s[1],s[2],i===2?100:null)}</div>`).join("")}</div>
+ <details id="dDaily" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Xem bảng số theo ngày</summary><div class="scroll" id="scDaily" style="margin-top:8px"><table class="dt"><tr><th>Ngày</th><th class="n">Số câu</th><th class="n">Dò</th><th class="n">Luyện</th><th class="n">Bộ đề</th><th class="n">Ôn lại</th><th class="n">Đúng ngay</th><th class="n">Tự sửa</th><th class="n">Làm thật</th><th class="n">Mở bài</th><th class="n">Rời tab</th><th class="n">Làm vội</th><th class="n">Sao</th><th class="n">Bị trừ</th></tr>
+ ${rows.slice().reverse().map(x=>`<tr><td>${dm(x.ngay)}</td><td class="n">${x.so_cau}</td><td class="n">${x.n_diag}</td><td class="n">${x.n_kp}</td><td class="n">${x.n_exam}</td><td class="n">${x.n_review}</td><td class="n">${pct(x.dung_ngay,x.so_cau)}</td><td class="n">${pct(x.tu_sua,x.so_cau)}</td><td class="n">${dur(x.active_ms)}</td><td class="n">${dur(x.wall_ms)}</td><td class="n">${x.roi_tab}</td><td class="n">${x.lam_voi}</td><td class="n">${signed(+x.sao)}</td><td class="n">${x.sao_tru?signed(+x.sao_tru):""}</td></tr>`).join("")}</table></div></details></div>`;
+}
+function barSVG(rows,val,lab,fixedMax){
+ const W=300,H=150,pb=22,pt=8,n=rows.length,vals=rows.map(val);
+ const mx=fixedMax||Math.max(1,...vals.map(v=>v||0)),mn=Math.min(0,...vals.map(v=>v||0)),span=mx-mn||1;
+ const y=v=>pt+(H-pb-pt)*(mx-v)/span,y0=y(0),bw=W/n,gap=Math.min(2,bw*.2);
+ let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="biểu đồ cột theo ngày"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="#CDD5EE" stroke-width="1"/>`;
+ rows.forEach((x,i)=>{const v=vals[i];const x0=i*bw;
+  if(v){const top=Math.min(y(v),y0),hh=Math.max(1.5,Math.abs(y(v)-y0));s+=`<rect x="${x0+gap/2}" y="${top}" width="${Math.max(1,bw-gap)}" height="${hh}" rx="${Math.min(3,bw/4)}" fill="${v<0?"#EB5444":"#4F52EC"}"/>`;}
+  s+=`<rect x="${x0}" y="0" width="${bw}" height="${H}" fill="transparent" data-tip="${h(dm(x.ngay)+": "+lab(v))}"/>`;});
+ const step=Math.ceil(n/6);rows.forEach((x,i)=>{if(i===n-1||i%step===0&&n-1-i>=step/2)s+=`<text x="${i*bw+bw/2}" y="${H-6}" font-size="10" fill="#5D6690" text-anchor="middle">${dm(x.ngay)}</text>`;});
+ s+=`<text x="2" y="${pt+9}" font-size="10" fill="#5D6690">${fixedMax?fixedMax+"%":Math.round(mx)}</text></svg>`;
+ return s;
+}
+function respText(a){const r=Array.isArray(a.resps)?a.resps:[];return r.filter(x=>x!=null&&x!=="").map(String).join("  →  ")||"—";}
+function answersHTML(d){
+ return`<h2>Câu trả lời gần nhất <span class="mut small" style="font-weight:500">(${d.ans.length}${d.more?"+":""} câu, mới nhất ở trên)</span></h2>
+ <div class="card" style="padding:0"><div class="scroll" id="scAns"><table class="dt"><tr><th>Lúc</th><th>Chế độ</th><th>Mã câu · dạng</th><th>Câu hỏi</th><th>Em trả lời (từng lần)</th><th>Đáp án</th><th>Kết quả</th><th>Nguyên nhân</th><th class="n">Giây</th><th class="n">Rời tab</th><th>Ghi chú</th></tr>
+ ${d.ans.map(a=>{const tags=[a.unsure?'<span class="tag yel">chưa chắc</span>':"",a.rushed?'<span class="tag red">làm vội</span>':"",a.sol?'<span class="tag s-mas">xem lời giải</span>':"",a.hints?`<span class="tag s-na">${a.hints} gợi ý</span>`:"",a.legacy?'<span class="tag s-na">bản cũ</span>':""].join("");
+  return`<tr><td>${dt(a.ts)}</td><td>${h(MODE[a.mode]||a.mode)}</td><td><b>${h(a.item_id)}</b><div class="mut small">${h(skName(a.skill))}</div></td><td class="qcell">${h(a.q||"")}</td><td>${h(respText(a))}</td><td>${h(a.answer_key||"")}</td>
+  <td><span class="chip ${a.first?"s-ok":a.correct?"s-self":"s-tea"}">${h(OUT[a.out]||(a.first?"Đúng ngay":a.correct?"Sai → sửa đúng":"Sai"))}</span></td><td>${h(a.cause||"")}${a.typo?' <span class="tag s-na">gõ nhầm</span>':""}</td>
+  <td class="n">${a.wall_ms!=null?Math.round(a.wall_ms/1000):"—"}</td><td class="n ${a.tabs?"tred":""}">${a.tabs||""}</td><td>${tags}</td></tr>`;}).join("")||`<tr><td colspan="11" class="mut">Không có câu nào trong khoảng này.</td></tr>`}
+ </table></div>${d.more?`<div style="padding:10px 14px"><button data-act="more">Xem thêm ${PAGE} câu</button></div>`:""}</div>`;
+}
+function kpMapHTML(row,d){
+ const kp={},ma={};d.kp.forEach(x=>kp[x.kp]=x);d.mas.forEach(x=>ma[x.skill]=x);
+ const now=Date.now(),list=[["Mục kiến thức",KP_ORDER.concat(row.clc?KP_CLC:[])],["Dạng đề",EXAM_SK]];
+ const masCell=m=>{if(!m||!m.mastered_at)return m&&m.streak?`<span class="mut">đúng liền ${m.streak}</span>`:"";
+  if(m.stage>=3)return'<span class="chip s-ok">Nhớ lâu ✓✓</span>';
+  const due=m.due_at&&new Date(m.due_at),od=due&&due<now-2*86400000,isd=due&&due<=now;
+  return`<span class="chip ${od?"red":isd?"yel":"s-mas"}">Thạo${m.stage===2?" · ôn 1 ✓":""}</span> <span class="small ${od?"tred":"mut"}">${due?(isd?(od?"quá hạn ôn từ ":"đến hạn ôn từ "):"ôn lại ")+dm(dayVN(due)):""}</span>`;};
+ return`<h2>Bản đồ kiến thức</h2><div class="card" style="padding:0"><div><table class="dt"><tr><th>Mục</th><th>Kết quả dò</th><th>Thạo / ôn</th></tr>
+ ${list.map(([t,ks])=>`<tr><td colspan="3" style="background:#F7F8FE;font-weight:800">${t}</td></tr>`+ks.map(k=>{const x=kp[k];
+  return`<tr><td>${h(skName(k))} <span class="mut small">${h(k)}</span></td><td>${x&&STATUS[x.status]?`<span class="chip ${STATUS[x.status].c}">${h(STATUS[x.status].t)}</span>`:t==="Dạng đề"?"":'<span class="mut small">chưa dò</span>'}</td><td>${masCell(ma[k])}</td></tr>`;}).join("")).join("")}
+ </table></div></div><div class="mut small">Thạo / ôn lấy từ bài lưu gần nhất của em${d.mas[0]?" ("+dt(d.mas[0].state_at)+")":""}.</div>`;
+}
+function wrongHTML(d){
+ return`<h2>Câu em sai nhiều nhất <span class="mut small" style="font-weight:500">(toàn bộ thời gian)</span></h2><div class="card" style="padding:0"><table class="dt"><tr><th>Mã câu</th><th>Câu hỏi</th><th class="n">Lượt</th><th class="n">Chưa đúng ngay</th><th class="n">Sai hẳn</th><th>Lần cuối</th></tr>
+ ${d.items.map(x=>`<tr><td><b>${h(x.item_id)}</b><div class="mut small">${h(skName(x.skill))}</div></td><td class="qcell">${h(x.q||"")}<div class="mut small">Đáp án: ${h(x.answer_key||"")}</div></td><td class="n">${x.luot}</td><td class="n">${x.sai}</td><td class="n">${x.sai_han}</td><td>${dt(x.lan_cuoi)}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">Chưa có câu nào sai.</td></tr>`}</table></div>`;
+}
+function starsHTML(d){
+ const RS={pending:["Đang chờ chị","yel"],given:["Đã trao","grn"],cancelled:["Em huỷ","s-na"]};
+ return`<h2>Lịch sử sao</h2><div class="card" style="padding:0"><div class="scroll" style="max-height:420px"><table class="dt"><tr><th>Lúc</th><th>Việc</th><th class="n">Sao</th></tr>
+ ${d.led.map(x=>`<tr><td>${dt(x.created_at)}</td><td>${h(x.reason)}${x.requested!=null&&x.delta<x.requested?` <span class="tag yel">chạm trần (luật: ${x.requested})</span>`:""}${x.created_by==="teacher"?' <span class="tag s-mas">chị</span>':""}</td><td class="n ${x.delta<0?"tred":""}">${signed(x.delta)}</td></tr>`).join("")||`<tr><td colspan="3" class="mut">Chưa có.</td></tr>`}</table></div></div>
+ <h2>Đổi quà</h2><div class="card" style="padding:0"><table class="dt"><tr><th>Lúc xin</th><th>Quà</th><th class="n">Sao</th><th>Trạng thái</th></tr>
+ ${d.red.map(x=>`<tr><td>${dt(x.requested_at)}</td><td>${h((x.gift_snapshot||{}).name||"")}</td><td class="n">${x.stars}</td><td><span class="chip ${(RS[x.status]||["",""])[1]}">${h((RS[x.status]||[x.status])[0])}</span></td></tr>`).join("")||`<tr><td colspan="4" class="mut">Chưa xin đổi quà.</td></tr>`}</table></div>`;
+}
+function bindDetail(){
+ const upd=()=>go(Object.assign({},st.route,{from:$("#fFrom").value,to:$("#fTo").value,mode:$("#fMode").value}));
+ ["#fFrom","#fTo","#fMode"].forEach(s=>$(s).addEventListener("change",()=>{if(st.det)st.det.limit=PAGE;upd();}));
+}
+
+/* ---------- CSV ---------- */
+const CSV_COLS=[["Mã em","student_code"],["Lúc (giờ VN)",a=>dt(a.ts)],["Ngày",a=>a.ngay],["Chế độ",a=>MODE[a.mode]||a.mode],["Mã câu","item_id"],["Dạng / mục",a=>skName(a.skill)],
+ ["Câu hỏi","q"],["Em trả lời (từng lần)",respText],["Đáp án","answer_key"],["Kết quả",a=>OUT[a.out]||a.out],["Đúng ngay",a=>a.first?"có":"không"],["Đúng sau cùng",a=>a.correct?"có":"không"],
+ ["Nguyên nhân","cause"],["Gõ nhầm",a=>a.typo?"có":""],["Chưa chắc",a=>a.unsure?"có":""],["Làm vội",a=>a.rushed?"có":""],["Xem lời giải",a=>a.sol?"có":""],["Số gợi ý","hints"],
+ ["Giây (mở bài)",a=>a.wall_ms!=null?Math.round(a.wall_ms/1000):""],["Giây (làm thật)",a=>a.active_ms!=null?Math.round(a.active_ms/1000):""],["Rời tab","tabs"],["Bộ đề","set_cid"],["Làm ở đâu","where_"],["Bản cũ",a=>a.legacy?"có":""]];
+function csvCell(v){v=v==null?"":String(v);return/[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,rows){
+ const txt="﻿"+[CSV_COLS.map(c=>c[0])].concat(rows.map(a=>CSV_COLS.map(([,f])=>typeof f==="function"?f(a):a[f]))).map(r=>r.map(csvCell).join(",")).join("\r\n");
+ const u=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"})),l=document.createElement("a");
+ l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+async function csv(one,btn){
+ btn.disabled=true;const old=btn.textContent;btn.textContent="Đang lấy dữ liệu…";
+ try{
+  let q="v_anh_chi_answers?select=*&order=student_code,ts";
+  if(one){q+=`&student_code=eq.${encodeURIComponent(st.route.em)}`+detFilter("ngay")+(st.route.mode?"&mode=eq."+encodeURIComponent(st.route.mode):"");}
+  else q+=`&student_code=in.(${members().map(r=>encodeURIComponent(r.student_code)).join(",")})`;
+  const rows=await getAll(q);
+  download(one?`cau-tra-loi_${st.route.em}_${st.route.from||"dau"}_${st.route.to||todayVN()}.csv`:`cau-tra-loi_ca-lop_${todayVN()}.csv`,rows);
+  btn.textContent=`Đã tải ${rows.length} câu`;setTimeout(()=>{btn.textContent=old;btn.disabled=false;},2500);
+ }catch(e){btn.textContent=old;btn.disabled=false;st.err=errText(e);draw();}
+}
+
+/* ---------- sự kiện ---------- */
+app.addEventListener("click",e=>{
+ const b=e.target.closest("[data-act]");
+ if(b){const a=b.dataset.act;
+  if(a==="refresh")refresh(true);
+  else if(a==="logout"){sesSet(null);st.ov=null;st.det=null;loginScreen();}
+  else if(a==="back")go({});
+  else if(a==="csvClass")csv(false,b);
+  else if(a==="csvOne")csv(true,b);
+  else if(a==="more"){st.det.limit+=PAGE;refresh();}
+  else if(a==="range"){const t=todayVN(),d=b.dataset.d;go(Object.assign({},st.route,d==="all"?{from:"2026-01-01",to:t}:{from:addDays(t,-(+d-1)),to:t}));}
+  else if(a==="login")doLogin();
+  return;}
+ const c=e.target.closest(".stu[data-em]");if(c&&!e.target.closest("a"))go({em:c.dataset.em});
+});
+app.addEventListener("keydown",e=>{const c=e.target.closest&&e.target.closest(".stu[data-em]");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();go({em:c.dataset.em});}});
+app.addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches("details.test"))st.showTest=e.target.open;},true);
+const tip=document.getElementById("tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");
+ if(!t){tip.style.display="none";return;}tip.textContent=t.getAttribute("data-tip");tip.style.display="block";
+ tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14)+"px";tip.style.top=(e.clientY+16)+"px";});
+
+/* ---------- màn đăng nhập / không phải chị ---------- */
+function loginScreen(msg){
+ clearInterval(st.timer);st.ses=null;
+ app.innerHTML=`<div class="login"><div class="card"><div style="text-align:center;font-size:36px">📊</div><h1 style="text-align:center">Theo dõi lớp · Tiếng Anh 6</h1>
+ <div class="mut small" style="text-align:center">Trang riêng của chị Trúc. Đăng nhập bằng email và mật khẩu tài khoản chị.</div>
+ <label class="f" for="le">Email</label><input type="email" id="le" autocomplete="username" spellcheck="false">
+ <label class="f" for="lp">Mật khẩu</label><input type="password" id="lp" autocomplete="current-password">
+ <div id="lerr" style="margin-top:10px">${msg?`<div class="banner err">${h(msg)}</div>`:""}</div>
+ <button class="pri" style="width:100%;margin-top:12px;padding:12px" id="lbtn" data-act="login">Đăng nhập</button></div></div>`;
+ $("#lp").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doLogin();}};
+ $("#le").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#lp").focus();}};
+}
+async function doLogin(){
+ const em=$("#le").value.trim(),pw=$("#lp").value;const say=m=>{$("#lerr").innerHTML=`<div class="banner err">${h(m)}</div>`;};
+ if(!em||!pw)return say("Chị điền đủ email và mật khẩu nhé.");
+ $("#lbtn").disabled=true;
+ try{await authCall("password",{email:em,password:pw});}
+ catch(e){$("#lbtn").disabled=false;return say(e.code==="bad_login"?"Sai email hoặc mật khẩu.":e.code==="too_many"?"Thử nhiều lần quá. Chị đợi vài phút rồi thử lại.":"Chưa kết nối được máy chủ. Chị kiểm tra mạng rồi thử lại.");}
+ start();
+}
+function notTeacher(){
+ clearInterval(st.timer);
+ app.innerHTML=`<div class="login"><div class="card"><h1>Không xem được</h1><p>Tài khoản <b>${h((sesGet()||{}).email||"")}</b> không phải tài khoản giáo viên của lớp nên trang này không hiện dữ liệu.</p>
+ <p class="mut small">Nếu đây là tài khoản của chị, cần thêm email này vào bảng <code>teachers</code> trên Supabase.</p><button class="pri" data-act="logout">Đăng xuất</button></div></div>`;
+}
+async function start(){
+ if(!sesGet())return loginScreen();
+ let ok;
+ try{ok=await rpc("anh_is_teacher");}
+ catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));app.innerHTML=`<div class="banner err">${h(errText(e))}</div><button data-act="refresh" onclick="location.reload()">Thử lại</button>`;return;}
+ if(ok!==true)return notTeacher();
+ st.ses=sesGet();st.route=parseRoute();draw();await refresh();
+ clearInterval(st.timer);st.timer=setInterval(()=>{if(!document.hidden)refresh();},REFRESH_MS);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st.ses&&st.updated&&Date.now()-st.updated>REFRESH_MS)refresh();});
+window.CHI={st,refresh,alerts};
+start();
+})();
+</script>
+</body>
+</html>

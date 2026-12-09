@@ -4,7 +4,7 @@
 - Kiểm: content*.js + private_notes.js + engine.js là nguyên văn legacy (nội dung câu, engine chấm không đổi).
 - web/index.html    : bản cho em (P0.5): bỏ ghi chú về các em (PAPER/STUDENTS), STARS_START, GIFTS, phần "Chị xem";
                       thêm đồng bộ (sync.js) và sao/quà qua server (rewards.js). CONFIG theo --env.
-- web/chi.html      : trang chị (M4).
+- web/chi.html      : trang chị theo dõi lớp (chỉ đọc, đăng nhập Supabase Auth bằng tài khoản chị; view migration 170).
 
 Thứ tự ghép giữ đúng thứ tự trong file gốc, vì các `const` cấp cao nhất phụ thuộc thứ tự khai báo.
 
@@ -31,7 +31,8 @@ LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rule
 STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "engine.js", "rules.js", "stub_stars.js",
               "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
-FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret"]
+FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
+             "chi.html"]  # bản em không có lối vào trang chị (chị chỉ vào bằng URL)
 
 LOCAL = {"supabase_url": "http://127.0.0.1:54321",
          "supabase_anon_key": "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"}  # khoá anon mặc định của supabase local
@@ -89,12 +90,19 @@ def main():
 
     chi = SRC / "chi.html"
     if chi.exists():
-        (out / "chi.html").write_text(read("chi.html").replace("/*@@CONFIG@@*/", config_js(a.env))
-                                      .replace("/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js")
-                                               + read("content2.js") + read("engine.js")),
-                                      encoding="utf-8")
+        # trang chị (chỉ đọc): engine + nội dung câu để có tên mục/dạng; không có ghi chú riêng về em (PAPER)
+        page = read("chi.html")
+        if page.count("/*@@CONFIG@@*/") != 1 or page.count("/*@@ENGINE@@*/") != 1:
+            sys.exit("chi.html phải có đúng một chỗ /*@@CONFIG@@*/ và một chỗ /*@@ENGINE@@*/")
+        page = page.replace("/*@@CONFIG@@*/", config_js(a.env)).replace(
+            "/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js") + read("content2.js") + read("engine.js"))
+        bad = [s for s in ("service_role", "sb_secret", "paper_07_12", "Ẩu có hệ thống") if s in page]
+        if bad:
+            sys.exit(f"chi.html chứa chuỗi cấm: {bad}")
+        (out / "chi.html").write_text(page, encoding="utf-8")
     print(f"{out.relative_to(ROOT)}/index.html "
-          f"{len(html.encode('utf-8'))} bytes · cv={content_version()} · env={a.env}")
+          f"{len(html.encode('utf-8'))} bytes · cv={content_version()} · env={a.env}"
+          + (f" · chi.html {(out / 'chi.html').stat().st_size} bytes" if chi.exists() else ""))
 
 
 if __name__ == "__main__":

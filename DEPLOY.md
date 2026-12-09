@@ -42,9 +42,16 @@ git commit … && git push       # Vercel tự deploy
 ## 5. Database
 - Migration nằm trong `supabase/migrations/`. Chạy lên project thật: `supabase db push --db-url "$SUPABASE_DB_URL"` (chuỗi **Session pooler** trong `.env.local`, không commit). Máy không có IPv6 nên phải dùng pooler.
 - Đã chạy trên project thật: `100`–`150`, `seed.prod.sql`, tài khoản 5 em (07/12/2026).
+- **Chưa chạy:** `170_anh6_chi_views.sql` (view cho trang chị, chỉ thêm view, không đổi dữ liệu; chạy sau 160). Kiểm: đăng nhập trang chị thấy 4 em; `select count(*) from v_anh_chi_overview;` bằng tài khoản em/anon phải ra 0 dòng / bị chặn.
 - **Chưa chạy:** `160_anh6_economy.sql` (luật sao nhớ lâu/phạt, trần 15, mục tiêu lẩu). Chạy migration rồi deploy web mới ngay sau đó (web cũ gửi sai `set_cid` nên bộ đề làm trên web cũ sẽ được 0 sao). Kiểm: `select kind, amount, daily_capped from reward_rules;` (kp_mastered 1, review 2 không trần, lapse −2), `select key, value from app_settings where key in ('daily_cap','team_goal');`. Đổi chỉ tiêu lẩu: `update app_settings set value = jsonb_set(value, '{stars_target}', '250') where key = 'team_goal';`
 
-## 6. Việc còn lại
-- `chi.html` (trang chị: đăng nhập, ma trận, sao/quà, tạo link, copy dữ liệu gộp, nhập JSON Zalo) — để sau theo chị dặn.
+## 6. Trang theo dõi của chị (`chi.html`)
+- Địa chỉ: `https://<tên-web>.vercel.app/chi.html` (gõ thẳng; web của em không có nút/link nào tới trang này). Cần migration `170` đã chạy.
+- Đăng nhập bằng **email + mật khẩu tài khoản chị** trong Supabase → Authentication → Users (tạo user với email thật của chị, tick Auto Confirm). Email đó phải có trong bảng `teachers`: `insert into teachers(email, name) values ('<email chị>', 'Chị Trúc');`. Tài khoản khác (kể cả của em) đăng nhập vào chỉ thấy "Không xem được".
+- Máy nhớ phiên; nút "Đăng xuất" ở góc trên. Trang tự làm mới mỗi 60 giây; nút "Làm mới" để tải ngay.
+- Có: mục tiêu lẩu, ô cảnh báo đỏ/vàng, thẻ từng em (sao, thời gian, câu, hành vi, kiến thức, điểm dự đoán), bấm vào em → biểu đồ theo ngày, câu trả lời gần nhất, bản đồ kiến thức, câu sai nhiều nhất, lịch sử sao, đổi quà; lọc ngày/chế độ; tải CSV (từng em hoặc cả lớp). Chỉ xem, không sửa được gì.
+
+## 7. Việc còn lại
+- Trang chị phần ghi: duyệt quà, cộng/trừ sao, tạo em, nhập JSON Zalo — để sau theo chị dặn.
 - Backup hằng đêm (`.github/workflows/backup.yml`) + CI.
 - Đổi mật khẩu database (đã dán vào chat): Supabase → Project Settings → Database → Reset database password, rồi cập nhật `.env.local`.
