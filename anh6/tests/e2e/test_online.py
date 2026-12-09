@@ -407,9 +407,10 @@ def test_set_old_or_rushed_items_few_stars(page, site, chi):
     pg = page()
     login(pg, site, code, pw); onboard(pg); diag(pg)
     slow_clock(pg)
-    do_set(pg, "R_COMP", skip_ms=12000)
+    # dạng có ít câu (G_PREP 12 câu) để bộ thứ hai chỉ còn 2 câu mới; R_COMP từ 09/12 có >100 câu nên bộ 2 toàn câu mới
+    do_set(pg, "G_PREP", skip_ms=12000)
     pg.wait_for_selector("text=Xong bộ")
-    do_set(pg, "R_COMP", skip_ms=12000)     # làm lại ngay: phần lớn câu cũ
+    do_set(pg, "G_PREP", skip_ms=12000)     # làm lại ngay: phần lớn câu cũ
     pg.wait_for_selector("text=câu em đã làm trong 3 ngày qua")
     do_set(pg, "SIGN")                       # câu mới nhưng bấm liền tay (< 3 giây/câu)
     pg.wait_for_selector("text=làm vội")
