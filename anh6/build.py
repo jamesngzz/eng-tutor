@@ -22,8 +22,8 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
 LEGACY = ROOT / "legacy" / "anh6-on-hk1.html"
 PLACEHOLDER = "/*@@SCRIPTS@@*/\n"
-# BẤT BIẾN (chị chốt 07/12 tối: giao diện, chữ, luật sao được đổi; nội dung câu + engine chấm thì KHÔNG):
-# 4 file dưới đây ghép lại phải là một đoạn nguyên văn của legacy/anh6-on-hk1.html.
+# Nội dung câu + engine chấm: từ 09/12 chị cho sửa (viết tắt, thêm đáp án, thêm câu từ đề).
+# Bảo vệ bằng golden (anh6/tests/golden): phép chấm cũ chỉ được đổi theo chiều sai → đúng; mã câu cũ không đổi.
 FROZEN = ["content.js", "private_notes.js", "content2.js", "engine.js"]
 LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rules.js", "private_stars.js",
              "rules2.js", "gifts_legacy.js", "app.js", "teacher_legacy.js", "boot_legacy.js"]
@@ -76,8 +76,8 @@ def main():
     a = ap.parse_args()
 
     frozen = "".join(read(f) for f in FROZEN)
-    if frozen not in LEGACY.read_text(encoding="utf-8"):
-        sys.exit("NỘI DUNG CÂU / ENGINE CHẤM đã khác bản legacy (content*.js, private_notes.js, engine.js phải giữ nguyên văn)")
+    same = frozen in LEGACY.read_text(encoding="utf-8")
+    print("nội dung + engine:", "nguyên văn legacy" if same else "ĐÃ SỬA so với legacy (kiểm bằng golden: chỉ sai → đúng)")
 
     out = ROOT / ("web" if a.env == "prod" else "build/local")
     out.mkdir(parents=True, exist_ok=True)
@@ -93,7 +93,7 @@ def main():
                                       .replace("/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js")
                                                + read("content2.js") + read("engine.js")),
                                       encoding="utf-8")
-    print(f"nội dung + engine = nguyên văn legacy · {out.relative_to(ROOT)}/index.html "
+    print(f"{out.relative_to(ROOT)}/index.html "
           f"{len(html.encode('utf-8'))} bytes · cv={content_version()} · env={a.env}")
 
 

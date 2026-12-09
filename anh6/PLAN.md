@@ -597,3 +597,8 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Golden: bản em bỏ so các trường sao (`ledger`, `plan9.acts[].stars`); predict, phần còn lại của plan9, grade/norm/stripCtx/classify/needSecond vẫn khớp 100%. Bản legacy vẫn so đủ.
 
 **08/12 — chị dặn:** bỏ nút "Gửi kết quả cho chị" (copy JSON gửi Zalo) ở trang chủ và màn kết quả dò (màn này trong engine.js khoá → gỡ bằng hook render); toast đổi quà bỏ "Nhớ bấm Gửi kết quả cho chị". Thẻ trang chủ còn lại chỉ hỏi "Em đang làm ở đâu?" (nhà/lớp). Hàm `exportData` vẫn còn trong code (không có nút gọi).
+
+**09/12 — chấm viết tắt + đáp án tương đương (chị cho sửa engine/nội dung):**
+- `grade()`: thử đọc từng "X's" thành "X is" (tối đa 4 chỗ), chỉ đúng khi trùng khít đáp án chuẩn → "Lan's shorter than Hoa" đúng, "my friend's house" vẫn là sở hữu.
+- Thêm đáp án (chỉ cấu trúc trong phạm vi đã học: so sánh hơn/nhất/bằng, not as/so…as, less): W_RW-03, W_RW-06, W_CUE-01, RWC-01, RWC-02, RWC-04, RWC-05. Bỏ "taller than any other" (ngoài phạm vi, chị dặn) và "than mine is" (golden bắt được tác dụng phụ đổi nhãn gõ nhầm).
+- build.py không còn chặn sửa content/engine; golden (bản em) bắt buộc phép chấm cũ chỉ đổi sai → đúng, ghi `tests/golden/changes_vs_legacy.txt`.

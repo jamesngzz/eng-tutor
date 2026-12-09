@@ -29,6 +29,8 @@ function stripCtx(q,r){
  for(let k=Math.min(3,bw.length);k>=1;k--){if(w.length>k&&w.slice(0,k).join(" ")===bw.slice(-k).join(" ")){w=w.slice(k);break;}}
  return w.join(" ");
 }
+/* Mọi cách đọc "X's" (sau danh từ/tên) thành "X is" — tối đa 4 chỗ "'s" trong câu */
+function sIsAlts(s){const w=s.split(" ");const idx=w.map((t,i)=>/^[a-z0-9]+'s$/.test(t)?i:-1).filter(i=>i>=0).slice(0,4);const out=[];for(let m=1;m<(1<<idx.length);m++){const v=w.slice();idx.forEach((i,j)=>{if(m>>j&1)v[i]=v[i].slice(0,-2)+" is";});out.push(v.join(" "));}return out;}
 function grade(it,resp){
  if(resp==null)return{ok:false};
  if(it.t==="mcq"||it.t==="err")return{ok:resp===it.ans};
@@ -39,6 +41,8 @@ function grade(it,resp){
  if(it.kind==="kp")r=stripCtx(it.q,r);
  const A=it.ans.map(norm);
  if(A.includes(r))return{ok:true};
+ // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
+ if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
  let typo=false;
  if(!cause&&it.kind==="kp"&&A.some(a=>a.length>=4&&lev(a,r)===1)){typo=true;cause="Nghi gõ nhầm (lệch 1 chữ cái)";}
