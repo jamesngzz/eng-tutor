@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "5b912a4", "cv": "aa700451e48a", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "80d0bcc", "cv": "aa700451e48a", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -2335,6 +2335,1407 @@ hook("applySrv",function(o,a){
  if(v&&v.rules){const R=v.rules,m={diag:"diag",clc:"clc",kp_mastered:"kpMastered",exam_set:"examSet",exam_set_bonus:"examSetBonus",review:"review"};
   Object.keys(m).forEach(k=>{if(typeof R[k]==="number")STAR_RULES[m[k]]=R[k];});if(typeof R.lapse==="number")STAR_RULES.lapse=-R.lapse;}
  if(v&&v.settings&&v.settings.daily_cap!=null)STAR_RULES.dailyCap=+v.settings.daily_cap;
+ return r;
+});
+
+/* ============ TỪ ĐIỂN SOẠN SẴN (offline, không gọi API ngoài) ============
+   Nghĩa tiếng Việt THEO NGỮ CẢNH cho từ/cụm trong câu và đoạn văn của web. Giao diện ở dictionary.js.
+   Thứ tự tra một từ em chạm vào:  DICT.items[mã câu]  →  DICT.passages[mã đoạn] (nếu từ nằm trong đoạn văn)
+                                   →  DICT.common  →  DICT.names (tên riêng: chỉ hiện, không lưu).
+   Cụm từ (khoá có dấu cách, ví dụ "traffic lights", "the second turning on the left") được ưu tiên hơn từ lẻ.
+   Mỗi mục: "khoá viết thường": ["nghĩa trong câu này", "loại"]
+     loại: n danh từ · v động từ · adj tính từ · adv trạng từ · prep giới từ · conj liên từ · pron đại từ · det từ hạn định
+           mod động từ khuyết thiếu · num số từ · int thán từ · phr cụm từ · pv cụm động từ · name tên riêng
+   "_block": ["từ", …] = không cho tra trong câu này (từ đang được hỏi nghĩa, từ sai cố ý trong câu "Sửa phần sai"…).
+   THÊM CÂU MỚI: thêm DICT.items["MÃ-CÂU"]={"từ":["nghĩa","loại"],…} cho các từ có nghĩa khác DICT.common
+   (hoặc chưa có trong common). Không có mục riêng thì web vẫn dùng common; không có nghĩa → "Chưa có nghĩa — em hỏi chị Trúc nhé".
+   Không thêm nghĩa cho đáp án/lựa chọn: dictionary.js tự chặn, nhưng đừng để nghĩa của từ khác "nói lộ" đáp án. */
+const DICT={v:1,
+common:{
+ "about":["về, nói về", "prep"],
+ "above":["ở phía trên", "prep"],
+ "according to":["theo, dựa theo", "phr"],
+ "across":["ở bên kia, ngang qua", "prep"],
+ "adult":["người lớn", "n"],
+ "after":["sau, sau khi", "prep"],
+ "afternoon":["buổi chiều", "n"],
+ "against":["trái với, chống lại", "prep"],
+ "against the rules":["trái nội quy, vi phạm quy định", "phr"],
+ "ahead":["về phía trước", "adv"],
+ "air":["không khí", "n"],
+ "all":["tất cả", "det"],
+ "along":["dọc theo", "prep"],
+ "also":["cũng", "adv"],
+ "although":["mặc dù", "conj"],
+ "always":["luôn luôn", "adv"],
+ "amazing":["tuyệt vời, đáng kinh ngạc", "adj"],
+ "angry":["tức giận", "adj"],
+ "apple":["quả táo", "n"],
+ "appropriately":["một cách phù hợp", "adv"],
+ "armchair":["ghế bành (ghế có tay vịn)", "n"],
+ "art":["nghệ thuật", "n"],
+ "art gallery":["phòng trưng bày tranh, bảo tàng mỹ thuật", "phr"],
+ "august":["tháng Tám", "n"],
+ "australia":["nước Úc", "name"],
+ "baby":["em bé", "n"],
+ "back":["phía sau", "adj"],
+ "bad":["tệ, xấu", "adj"],
+ "bad for":["có hại cho", "phr"],
+ "bad luck":["điều xui xẻo", "phr"],
+ "badminton":["cầu lông", "n"],
+ "bag":["cái túi", "n"],
+ "bakery":["tiệm bánh", "n"],
+ "banana":["quả chuối", "n"],
+ "banh chung":["bánh chưng", "phr"],
+ "bank":["ngân hàng", "n"],
+ "bay":["vịnh", "n"],
+ "beach":["bãi biển", "n"],
+ "beautiful":["đẹp", "adj"],
+ "because":["vì, bởi vì", "conj"],
+ "become":["trở nên", "v"],
+ "bed":["cái giường", "n"],
+ "bedroom":["phòng ngủ", "n"],
+ "before":["trước, trước khi", "prep"],
+ "below":["ở phía dưới", "prep"],
+ "beside":["bên cạnh, sát cạnh", "prep"],
+ "best":["tốt nhất, nhất", "adj"],
+ "best friend":["bạn thân nhất", "phr"],
+ "between":["ở giữa (hai người, hai vật)", "prep"],
+ "big":["to, lớn", "adj"],
+ "bigger":["to hơn, lớn hơn", "adj"],
+ "bike":["xe đạp", "n"],
+ "bird":["con chim", "n"],
+ "birthday":["sinh nhật", "n"],
+ "birthday party":["tiệc sinh nhật", "phr"],
+ "biscuit":["bánh quy", "n"],
+ "black":["màu đen", "adj"],
+ "blossom":["hoa (của cây ăn quả)", "n"],
+ "board":["cái bảng (trên lớp)", "n"],
+ "boat":["con thuyền", "n"],
+ "boat trip":["chuyến đi bằng thuyền", "phr"],
+ "boil":["sôi", "v"],
+ "book":["quyển sách", "n"],
+ "bookshelf":["giá sách, kệ sách", "n"],
+ "bottle":["cái chai", "n"],
+ "bought":["đã mua (quá khứ của buy)", "v"],
+ "box":["cái hộp", "n"],
+ "boy":["cậu bé, bạn nam", "n"],
+ "bread":["bánh mì", "n"],
+ "break":["làm vỡ", "v"],
+ "break things":["làm vỡ đồ", "phr"],
+ "breakfast":["bữa sáng", "n"],
+ "bring":["mang theo", "v"],
+ "broke":["đã làm vỡ (quá khứ của break)", "v"],
+ "brother":["anh trai, em trai", "n"],
+ "brown":["màu nâu", "adj"],
+ "brush":["chải, đánh (răng)", "v"],
+ "building":["toà nhà", "n"],
+ "burglar":["kẻ trộm (đột nhập vào nhà)", "n"],
+ "bus":["xe buýt", "n"],
+ "bus stop":["bến xe buýt, điểm dừng xe buýt", "phr"],
+ "busy":["bận rộn; (đường phố) đông đúc, tấp nập", "adj"],
+ "but":["nhưng", "conj"],
+ "buy":["mua", "v"],
+ "by":["bằng (phương tiện); bởi", "prep"],
+ "by bus":["bằng xe buýt", "phr"],
+ "by bike":["bằng xe đạp", "phr"],
+ "cake":["bánh ngọt", "n"],
+ "call":["gọi điện cho", "v"],
+ "camping":["việc cắm trại", "n"],
+ "can":["có thể", "mod"],
+ "can't":["không thể", "mod"],
+ "care":["quan tâm", "v"],
+ "carrot":["củ cà rốt", "n"],
+ "car":["ô tô", "n"],
+ "cat":["con mèo", "n"],
+ "cathedral":["nhà thờ lớn", "n"],
+ "cave":["hang động", "n"],
+ "centre":["trung tâm", "n"],
+ "chair":["cái ghế", "n"],
+ "cheap":["rẻ", "adj"],
+ "cheaper":["rẻ hơn", "adj"],
+ "cheapest":["rẻ nhất", "adj"],
+ "check":["kiểm tra", "v"],
+ "chicken":["thịt gà", "n"],
+ "child":["đứa trẻ", "n"],
+ "children":["trẻ em, các con", "n"],
+ "choose":["chọn", "v"],
+ "cinema":["rạp chiếu phim", "n"],
+ "city":["thành phố", "n"],
+ "city centre":["trung tâm thành phố", "phr"],
+ "class":["lớp học; tiết học", "n"],
+ "classroom":["phòng học", "n"],
+ "clean":["dọn dẹp, làm sạch", "v"],
+ "cleanest":["sạch nhất", "adj"],
+ "clean-up day":["ngày dọn vệ sinh", "phr"],
+ "clock":["đồng hồ (treo tường, để bàn)", "n"],
+ "closest":["gần nhất", "adj"],
+ "closest in meaning":["gần nghĩa nhất", "phr"],
+ "clothes":["quần áo", "n"],
+ "cloud":["đám mây", "n"],
+ "coat":["áo khoác", "n"],
+ "coffee":["cà phê", "n"],
+ "cold":["lạnh", "adj"],
+ "come":["đến, tới", "v"],
+ "comic books":["truyện tranh", "phr"],
+ "comic":["truyện tranh", "n"],
+ "considerably":["đáng kể, nhiều", "adv"],
+ "convenient":["thuận tiện", "adj"],
+ "cook":["nấu ăn", "v"],
+ "corner":["góc", "n"],
+ "correct":["đúng", "adj"],
+ "corridor":["hành lang", "n"],
+ "could":["có thể (hỏi lịch sự)", "mod"],
+ "could you":["bạn có thể … được không (lời nhờ lịch sự)", "phr"],
+ "countryside":["vùng nông thôn", "n"],
+ "cousin":["anh, chị, em họ", "n"],
+ "crowded":["đông đúc", "adj"],
+ "cry":["khóc", "v"],
+ "cut":["cắt", "v"],
+ "dad":["bố", "n"],
+ "dangerous":["nguy hiểm", "adj"],
+ "dark":["tối, sẫm màu", "adj"],
+ "dark clouds":["mây đen", "phr"],
+ "day":["ngày", "n"],
+ "dear":["thân mến (mở đầu lá thư)", "adj"],
+ "decorate":["trang trí", "v"],
+ "deep":["sâu", "adj"],
+ "deliciously":["một cách ngon lành", "adv"],
+ "dentist":["nha sĩ", "n"],
+ "desk":["bàn học, bàn làm việc", "n"],
+ "difficult":["khó", "adj"],
+ "dining room":["phòng ăn", "phr"],
+ "dinner":["bữa tối", "n"],
+ "direction":["hướng, phương hướng", "n"],
+ "doctor":["bác sĩ", "n"],
+ "doll":["búp bê", "n"],
+ "door":["cửa ra vào", "n"],
+ "drawer":["ngăn kéo", "n"],
+ "dress":["mặc quần áo", "v"],
+ "drink":["uống", "v"],
+ "drive":["lái xe", "v"],
+ "during":["trong suốt (khoảng thời gian)", "prep"],
+ "each other":["nhau, lẫn nhau", "phr"],
+ "early":["sớm", "adv"],
+ "eat":["ăn", "v"],
+ "egg":["quả trứng", "n"],
+ "end":["kết thúc", "v"],
+ "england":["nước Anh", "name"],
+ "english":["tiếng Anh (môn tiếng Anh)", "n"],
+ "envelope":["phong bì", "n"],
+ "environment":["môi trường", "n"],
+ "essay":["bài luận", "n"],
+ "eve":["đêm trước (một ngày lễ)", "n"],
+ "evening":["buổi tối", "n"],
+ "ever":["từng (đã từng)", "adv"],
+ "every":["mỗi, mọi", "det"],
+ "every day":["hằng ngày", "phr"],
+ "every evening":["mỗi tối", "phr"],
+ "every year":["hằng năm", "phr"],
+ "everyone":["mọi người", "pron"],
+ "exciting":["thú vị, sôi động", "adj"],
+ "excuse me":["xin lỗi (cho tôi hỏi)", "phr"],
+ "exercise":["tập thể dục", "v"],
+ "expensive":["đắt", "adj"],
+ "explore":["khám phá", "v"],
+ "eye":["mắt", "n"],
+ "face":["khuôn mặt", "n"],
+ "facilities":["cơ sở vật chất, tiện ích (trường, bệnh viện, chợ…)", "n"],
+ "facing":["đối diện, quay mặt về phía", "v"],
+ "family":["gia đình", "n"],
+ "famous":["nổi tiếng", "adj"],
+ "famous for":["nổi tiếng về", "phr"],
+ "fansipan":["đỉnh Phan Xi Păng", "name"],
+ "far":["xa", "adj"],
+ "fast food":["đồ ăn nhanh", "phr"],
+ "father":["bố", "n"],
+ "favourite":["yêu thích nhất", "adj"],
+ "feel":["cảm thấy", "v"],
+ "fine":["ổn, được", "adj"],
+ "find":["tìm, tìm thấy", "v"],
+ "finish":["làm xong, hoàn thành", "v"],
+ "fireworks":["pháo hoa", "n"],
+ "first":["đầu tiên; trước hết", "adj"],
+ "fish":["cá (món cá)", "n"],
+ "flat":["căn hộ", "n"],
+ "floor":["sàn nhà", "n"],
+ "follow":["đi theo", "v"],
+ "follow the guide":["đi theo hướng dẫn viên", "phr"],
+ "food":["đồ ăn, thức ăn", "n"],
+ "foot":["bàn chân", "n"],
+ "on foot":["đi bộ", "phr"],
+ "football":["bóng đá", "n"],
+ "for":["cho, để", "prep"],
+ "forest":["khu rừng", "n"],
+ "forget":["quên", "v"],
+ "four":["bốn", "num"],
+ "free":["rảnh", "adj"],
+ "free time":["thời gian rảnh", "phr"],
+ "friday":["thứ Sáu", "n"],
+ "fridge":["tủ lạnh", "n"],
+ "friend":["bạn", "n"],
+ "friendly":["thân thiện", "adj"],
+ "from":["từ", "prep"],
+ "front":["phía trước", "n"],
+ "in front of":["ở phía trước", "phr"],
+ "fun":["vui", "adj"],
+ "furniture":["đồ đạc (trong nhà)", "n"],
+ "gallery":["phòng trưng bày", "n"],
+ "game":["trò chơi", "n"],
+ "garden":["khu vườn", "n"],
+ "gathering":["lần sum họp, buổi tụ họp", "n"],
+ "get":["đi đến, tới (một nơi)", "v"],
+ "get up":["thức dậy", "pv"],
+ "get to":["đi đến, tới", "pv"],
+ "getting":["trở nên, ngày càng", "v"],
+ "girl":["cô bé, bạn nữ", "n"],
+ "give":["cho, tặng", "v"],
+ "glove":["găng tay", "n"],
+ "go":["đi", "v"],
+ "go to bed":["đi ngủ", "phr"],
+ "go shopping":["đi mua sắm", "phr"],
+ "go straight":["đi thẳng", "phr"],
+ "go along":["đi dọc theo", "phr"],
+ "go camping":["đi cắm trại", "phr"],
+ "go hiking":["đi bộ đường dài (leo núi)", "phr"],
+ "go swimming":["đi bơi", "phr"],
+ "goes swimming":["đi bơi", "phr"],
+ "good":["tốt; giỏi; ngon", "adj"],
+ "good at":["giỏi (môn gì)", "phr"],
+ "good idea":["ý hay", "phr"],
+ "grandmother":["bà", "n"],
+ "grandpa":["ông", "n"],
+ "grandparents":["ông bà", "n"],
+ "green":["xanh lá cây", "adj"],
+ "green spaces":["không gian xanh (công viên, cây xanh)", "phr"],
+ "guide":["hướng dẫn viên", "n"],
+ "guitar":["đàn ghi-ta", "n"],
+ "hair":["tóc", "n"],
+ "happy":["vui, hạnh phúc", "adj"],
+ "happy new year":["Chúc mừng năm mới", "phr"],
+ "hard":["chăm chỉ", "adv"],
+ "have":["có", "v"],
+ "has":["có", "v"],
+ "have breakfast":["ăn sáng", "phr"],
+ "healthy":["khoẻ mạnh", "adj"],
+ "heavily":["(mưa) to, nặng hạt", "adv"],
+ "helmet":["mũ bảo hiểm", "n"],
+ "help":["giúp đỡ", "v"],
+ "helpful":["hay giúp đỡ người khác", "adj"],
+ "here":["ở đây, đến đây", "adv"],
+ "high":["cao", "adj"],
+ "hiking":["đi bộ đường dài (leo núi)", "n"],
+ "hobby":["sở thích", "n"],
+ "holiday":["ngày lễ", "n"],
+ "home":["nhà", "n"],
+ "at home":["ở nhà", "phr"],
+ "homework":["bài tập về nhà", "n"],
+ "hospital":["bệnh viện", "n"],
+ "hot":["nóng", "adj"],
+ "house":["ngôi nhà", "n"],
+ "housework":["việc nhà", "n"],
+ "however":["tuy nhiên", "adv"],
+ "hurry up":["nhanh lên", "phr"],
+ "hurry":["vội, nhanh lên", "v"],
+ "hurt":["đau, làm đau", "v"],
+ "i'd like":["tôi muốn (lời đề nghị lịch sự)", "phr"],
+ "i'd":["tôi muốn (= I would)", "pron"],
+ "idea":["ý kiến, ý tưởng", "n"],
+ "if":["nếu", "conj"],
+ "important":["quan trọng", "adj"],
+ "inside":["bên trong", "adv"],
+ "interested":["quan tâm, thích thú", "adj"],
+ "interested in":["thích, quan tâm đến", "phr"],
+ "interesting":["thú vị", "adj"],
+ "jeans":["quần bò", "n"],
+ "juice":["nước ép", "n"],
+ "june":["tháng Sáu", "n"],
+ "keep":["giữ (cho)", "v"],
+ "kitchen":["nhà bếp", "n"],
+ "knife":["con dao", "n"],
+ "knock":["gõ (cửa)", "v"],
+ "kumquat":["cây quất", "n"],
+ "kumquat trees":["cây quất", "phr"],
+ "lake":["cái hồ", "n"],
+ "lamp":["cái đèn (đèn bàn, đèn ngủ)", "n"],
+ "larger":["lớn hơn, rộng hơn", "adj"],
+ "largest":["lớn nhất", "adj"],
+ "last":["trước, vừa qua", "adj"],
+ "last week":["tuần trước", "phr"],
+ "last night":["tối qua, đêm qua", "phr"],
+ "late":["muộn", "adj"],
+ "late for":["muộn, trễ (giờ)", "phr"],
+ "later":["sau, lát nữa", "adv"],
+ "law":["luật", "n"],
+ "leave":["để lại, vứt lại", "v"],
+ "leave rubbish":["vứt rác lại", "phr"],
+ "left":["bên trái", "n"],
+ "less":["ít hơn, kém hơn", "adv"],
+ "let":["để, cho phép", "v"],
+ "let's":["chúng ta hãy", "phr"],
+ "library":["thư viện", "n"],
+ "life":["cuộc sống, cuộc đời", "n"],
+ "light":["đèn", "n"],
+ "traffic light":["đèn giao thông", "phr"],
+ "traffic lights":["đèn giao thông", "phr"],
+ "like":["thích", "v"],
+ "look like":["trông như thế nào (ngoại hình)", "phr"],
+ "listen":["nghe; Nghe kìa!", "v"],
+ "listen to music":["nghe nhạc", "phr"],
+ "little":["nhỏ, bé", "adj"],
+ "little brother":["em trai", "phr"],
+ "little sister":["em gái", "phr"],
+ "live":["sống", "v"],
+ "living":["việc sống", "n"],
+ "living room":["phòng khách", "phr"],
+ "local":["địa phương, gần nhà", "adj"],
+ "long":["dài", "adj"],
+ "look":["nhìn; Nhìn kìa!", "v"],
+ "look at":["nhìn vào, xem", "pv"],
+ "looking at":["đang nhìn", "phr"],
+ "lot":["nhiều (a lot of)", "n"],
+ "a lot of":["nhiều", "phr"],
+ "love":["yêu, rất thích", "v"],
+ "luck":["vận may", "n"],
+ "lucky":["may mắn", "adj"],
+ "lucky money":["tiền lì xì", "phr"],
+ "mainly":["chủ yếu", "adv"],
+ "make":["làm (món ăn, bánh)", "v"],
+ "mall":["trung tâm thương mại", "n"],
+ "market":["chợ", "n"],
+ "maths":["môn Toán", "n"],
+ "may":["có thể (có khả năng)", "mod"],
+ "meaning":["nghĩa", "n"],
+ "metre":["mét", "n"],
+ "middle":["ở giữa", "n"],
+ "in the middle of":["ở giữa", "phr"],
+ "milk":["sữa", "n"],
+ "mine":["của tôi", "pron"],
+ "modern":["hiện đại", "adj"],
+ "at the moment":["lúc này, bây giờ", "phr"],
+ "moment":["lúc, khoảnh khắc", "n"],
+ "monday":["thứ Hai", "n"],
+ "money":["tiền", "n"],
+ "month":["tháng", "n"],
+ "morning":["buổi sáng", "n"],
+ "motorbike":["xe máy", "n"],
+ "mountain":["ngọn núi", "n"],
+ "mouse":["con chuột", "n"],
+ "mum":["mẹ", "n"],
+ "museum":["bảo tàng", "n"],
+ "music":["âm nhạc", "n"],
+ "must":["phải", "mod"],
+ "mustn't":["không được (cấm)", "mod"],
+ "narrow":["hẹp", "adj"],
+ "national":["(thuộc) quốc gia", "adj"],
+ "national park":["vườn quốc gia", "phr"],
+ "natural":["(thuộc) thiên nhiên, tự nhiên", "adj"],
+ "near":["gần", "prep"],
+ "near here":["gần đây", "phr"],
+ "nearest":["gần nhất", "adj"],
+ "need":["cần", "v"],
+ "neighbourhood":["khu phố, khu dân cư", "n"],
+ "never":["không bao giờ", "adv"],
+ "new":["mới", "adj"],
+ "new clothes":["quần áo mới", "phr"],
+ "new year's eve":["đêm giao thừa", "phr"],
+ "news":["bản tin, thời sự", "n"],
+ "next":["tiếp theo, tới", "adj"],
+ "next to":["bên cạnh", "phr"],
+ "next month":["tháng sau", "phr"],
+ "next sunday":["Chủ nhật tới", "phr"],
+ "nice":["đẹp, dễ chịu", "adj"],
+ "night":["đêm, buổi tối", "n"],
+ "at night":["vào ban đêm", "phr"],
+ "nobody":["không ai", "pron"],
+ "noisier":["ồn ào hơn", "adj"],
+ "noisy":["ồn ào", "adj"],
+ "noun":["danh từ", "n"],
+ "now":["bây giờ", "adv"],
+ "number":["số", "n"],
+ "office":["văn phòng", "n"],
+ "post office":["bưu điện", "phr"],
+ "often":["thường", "adv"],
+ "old":["cũ", "adj"],
+ "once":["một lần", "adv"],
+ "one":["một", "num"],
+ "one of":["một trong những", "phr"],
+ "only":["chỉ", "adv"],
+ "opposite":["đối diện", "prep"],
+ "orange":["quả cam", "n"],
+ "orange juice":["nước cam", "phr"],
+ "order":["thứ tự", "n"],
+ "other":["khác", "adj"],
+ "others":["những cái khác, những người khác", "pron"],
+ "outgoing":["hoà đồng, cởi mở", "adj"],
+ "outside":["bên ngoài", "adv"],
+ "own":["riêng, của riêng", "adj"],
+ "its own":["của riêng nó", "phr"],
+ "pagoda":["ngôi chùa", "n"],
+ "painting":["bức tranh", "n"],
+ "palace":["cung điện", "n"],
+ "parents":["bố mẹ", "n"],
+ "park":["công viên", "n"],
+ "party":["bữa tiệc", "n"],
+ "pass":["thi qua, vượt qua (bài kiểm tra)", "v"],
+ "passed":["đã thi qua, đã vượt qua (quá khứ của pass)", "v"],
+ "passage":["đoạn văn", "n"],
+ "peaceful":["yên bình", "adj"],
+ "peach":["cây đào", "n"],
+ "peach blossoms":["hoa đào", "phr"],
+ "pencil":["bút chì", "n"],
+ "people":["người, mọi người, người ta", "n"],
+ "person":["người", "n"],
+ "phone":["điện thoại", "n"],
+ "picture":["bức tranh, bức ảnh", "n"],
+ "place":["nơi, chỗ", "n"],
+ "plan":["lên kế hoạch", "v"],
+ "plant":["trồng (cây)", "v"],
+ "plate":["cái đĩa", "n"],
+ "play":["chơi", "v"],
+ "play football":["chơi bóng đá", "phr"],
+ "play badminton":["chơi cầu lông", "phr"],
+ "play the guitar":["chơi đàn ghi-ta", "phr"],
+ "playground":["sân chơi", "n"],
+ "please":["làm ơn, xin vui lòng", "adv"],
+ "polluted":["bị ô nhiễm", "adj"],
+ "popular":["được ưa chuộng, nổi tiếng", "adj"],
+ "post":["bưu điện, bưu chính", "n"],
+ "poster":["áp phích, tranh dán tường", "n"],
+ "potato":["củ khoai tây", "n"],
+ "practise":["luyện tập", "v"],
+ "prefer":["thích … hơn", "v"],
+ "pretty":["xinh", "adj"],
+ "prize":["giải thưởng", "n"],
+ "problem":["vấn đề", "n"],
+ "put":["đặt, để", "v"],
+ "quickly":["nhanh, nhanh chóng", "adv"],
+ "quiet":["yên tĩnh", "adj"],
+ "be quiet":["Trật tự!, Giữ yên lặng!", "phr"],
+ "quieter":["yên tĩnh hơn", "adj"],
+ "railway":["đường sắt", "n"],
+ "railway station":["ga tàu hoả", "phr"],
+ "rain":["mưa", "v"],
+ "raincoat":["áo mưa", "n"],
+ "reading":["việc đọc", "n"],
+ "receive":["nhận", "v"],
+ "red":["màu đỏ", "adj"],
+ "red envelopes":["bao lì xì màu đỏ", "phr"],
+ "restaurant":["nhà hàng", "n"],
+ "rice":["cơm", "n"],
+ "ride":["đi (xe đạp, xe máy)", "v"],
+ "right":["bên phải", "n"],
+ "right now":["ngay bây giờ", "phr"],
+ "on the right":["ở bên phải", "phr"],
+ "on the left":["ở bên trái", "phr"],
+ "turn right":["rẽ phải", "phr"],
+ "turn left":["rẽ trái", "phr"],
+ "river":["con sông", "n"],
+ "road":["con đường", "n"],
+ "rock":["đá", "n"],
+ "room":["căn phòng", "n"],
+ "round":["tròn", "adj"],
+ "rubbish":["rác", "n"],
+ "rubbish bag":["túi đựng rác", "phr"],
+ "rules":["nội quy, quy định", "n"],
+ "run":["chạy", "v"],
+ "sad":["buồn", "adj"],
+ "sand":["cát", "n"],
+ "school":["trường học", "n"],
+ "after school":["sau giờ học", "phr"],
+ "science":["môn Khoa học", "n"],
+ "second":["thứ hai", "adj"],
+ "see":["nhìn thấy", "v"],
+ "seen":["(đã) xem, (đã) thấy (quá khứ phân từ của see)", "v"],
+ "sentence":["câu", "n"],
+ "serious":["nghiêm trọng", "adj"],
+ "shall we":["chúng ta … nhé? (lời rủ)", "phr"],
+ "shelf":["kệ, giá (để đồ)", "n"],
+ "shh":["Suỵt!", "int"],
+ "shoe":["chiếc giày", "n"],
+ "shop":["cửa hàng", "n"],
+ "shopping":["việc mua sắm", "n"],
+ "shopping centre":["trung tâm mua sắm", "phr"],
+ "short":["ngắn", "adj"],
+ "should":["nên", "mod"],
+ "shouldn't":["không nên", "mod"],
+ "show":["chỉ, cho xem", "v"],
+ "shy":["nhút nhát", "adj"],
+ "side":["bên, phía", "n"],
+ "sing":["hát", "v"],
+ "sister":["chị gái, em gái", "n"],
+ "sit":["ngồi", "v"],
+ "six":["sáu", "num"],
+ "sleep":["ngủ", "v"],
+ "slightly":["hơi, một chút", "adv"],
+ "small":["nhỏ", "adj"],
+ "smell":["có mùi", "v"],
+ "soon":["sắp, chẳng bao lâu nữa", "adv"],
+ "sorry":["xin lỗi; rất tiếc", "adj"],
+ "soup":["món súp, canh", "n"],
+ "special":["đặc biệt", "adj"],
+ "special food":["món ăn đặc biệt (ngày Tết)", "phr"],
+ "speak":["nói", "v"],
+ "spend":["tiêu (tiền)", "v"],
+ "sport":["thể thao", "n"],
+ "square":["quảng trường", "n"],
+ "stand":["đứng", "v"],
+ "station":["nhà ga", "n"],
+ "stay":["ở lại", "v"],
+ "stay up late":["thức khuya", "phr"],
+ "stay healthy":["giữ sức khoẻ", "phr"],
+ "stole":["đã lấy trộm (quá khứ của steal)", "v"],
+ "stop":["dừng lại", "v"],
+ "straight":["thẳng", "adv"],
+ "street":["đường phố", "n"],
+ "student":["học sinh", "n"],
+ "study":["học", "v"],
+ "subject":["môn học", "n"],
+ "suburbs":["vùng ngoại ô", "n"],
+ "sugar":["đường (để ăn)", "n"],
+ "suitable":["phù hợp", "adj"],
+ "suitable for":["phù hợp với", "phr"],
+ "sun":["mặt trời, ánh nắng", "n"],
+ "sunday":["Chủ nhật", "n"],
+ "supermarket":["siêu thị", "n"],
+ "sure":["chắc chắn", "adj"],
+ "sweep":["quét", "v"],
+ "sweep the floor":["quét nhà", "phr"],
+ "sweets":["kẹo, đồ ngọt", "n"],
+ "swim":["bơi", "v"],
+ "table":["cái bàn", "n"],
+ "tail":["cái đuôi", "n"],
+ "take":["mang theo, cầm theo", "v"],
+ "take an umbrella":["mang theo ô", "phr"],
+ "tall":["cao", "adj"],
+ "taller":["cao hơn", "adj"],
+ "taxi":["xe taxi", "n"],
+ "teacher":["giáo viên", "n"],
+ "teeth":["răng (số nhiều của tooth)", "n"],
+ "tell":["nói, kể; chỉ (đường)", "v"],
+ "test":["bài kiểm tra", "n"],
+ "text":["đoạn văn, bài đọc", "n"],
+ "thank you":["cảm ơn", "phr"],
+ "thank":["cảm ơn", "v"],
+ "the way to":["đường đến", "phr"],
+ "then":["sau đó", "adv"],
+ "thin":["gầy", "adj"],
+ "thing":["đồ vật", "n"],
+ "think":["nghĩ", "v"],
+ "third":["thứ ba", "adj"],
+ "thirsty":["khát nước", "adj"],
+ "thirty":["ba mươi", "num"],
+ "three":["ba", "num"],
+ "thursday":["thứ Năm", "n"],
+ "time":["thời gian; lần", "n"],
+ "times":["lần", "n"],
+ "two times":["hai lần", "phr"],
+ "tired":["mệt", "adj"],
+ "today":["hôm nay", "adv"],
+ "together":["cùng nhau", "adv"],
+ "told":["đã bảo, đã dặn (quá khứ của tell)", "v"],
+ "tomorrow":["ngày mai", "adv"],
+ "tonight":["tối nay", "adv"],
+ "took":["đã lấy, đã cởi (quá khứ của take)", "v"],
+ "tooth":["cái răng", "n"],
+ "toothache":["đau răng", "n"],
+ "touch":["chạm vào, sờ vào", "v"],
+ "tourist":["khách du lịch", "n"],
+ "town":["thị trấn, thị xã", "n"],
+ "toy":["đồ chơi", "n"],
+ "traffic":["giao thông, xe cộ đi lại", "n"],
+ "traffic problems":["vấn đề giao thông (tắc đường)", "phr"],
+ "travel":["đi lại, di chuyển", "v"],
+ "travelling":["việc đi lại", "n"],
+ "tree":["cái cây", "n"],
+ "trip":["chuyến đi", "n"],
+ "true":["đúng (sự thật)", "adj"],
+ "not true":["không đúng", "phr"],
+ "turn":["rẽ; quay", "v"],
+ "turning":["chỗ rẽ, ngã rẽ", "n"],
+ "tv":["ti vi", "n"],
+ "watch tv":["xem ti vi", "phr"],
+ "twice":["hai lần", "adv"],
+ "two":["hai", "num"],
+ "umbrella":["cái ô", "n"],
+ "uncountable":["không đếm được", "adj"],
+ "underground":["tàu điện ngầm", "n"],
+ "uniform":["đồng phục", "n"],
+ "use":["dùng, sử dụng", "v"],
+ "usually":["thường thường", "adv"],
+ "vehicle":["xe cộ, phương tiện", "n"],
+ "video games":["trò chơi điện tử", "phr"],
+ "viet nam":["Việt Nam", "name"],
+ "village":["ngôi làng", "n"],
+ "visit":["thăm", "v"],
+ "visitor":["du khách, khách tham quan", "n"],
+ "wait":["đợi", "v"],
+ "wait for":["đợi (ai)", "phr"],
+ "walk":["đi bộ", "v"],
+ "walking shoes":["giày để đi bộ", "phr"],
+ "wall":["bức tường", "n"],
+ "want":["muốn", "v"],
+ "wardrobe":["tủ quần áo", "n"],
+ "warm":["ấm", "adj"],
+ "warm clothes":["quần áo ấm", "phr"],
+ "warmer":["ấm hơn", "adj"],
+ "watch":["xem", "v"],
+ "watch a film":["xem phim", "phr"],
+ "watch the news":["xem thời sự", "phr"],
+ "water":["nước", "n"],
+ "waterproof":["chống nước", "adj"],
+ "waterproof coat":["áo khoác chống nước", "phr"],
+ "way":["đường, lối đi", "n"],
+ "wear":["mặc, đội, mang (quần áo, mũ, giày)", "v"],
+ "weather":["thời tiết", "n"],
+ "week":["tuần", "n"],
+ "a week":["mỗi tuần, một tuần", "phr"],
+ "a month":["mỗi tháng, một tháng", "phr"],
+ "a year":["mỗi năm, một năm", "phr"],
+ "a day":["mỗi ngày, một ngày", "phr"],
+ "weekend":["cuối tuần", "n"],
+ "at weekends":["vào cuối tuần", "phr"],
+ "this weekend":["cuối tuần này", "phr"],
+ "we'll":["chúng tôi sẽ, chúng ta sẽ", "pron"],
+ "well":["giỏi, tốt", "adv"],
+ "why don't we":["sao chúng ta không … nhỉ? (lời rủ)", "phr"],
+ "wide":["rộng", "adj"],
+ "will":["sẽ", "mod"],
+ "window":["cửa sổ", "n"],
+ "winter":["mùa đông", "n"],
+ "wish":["chúc", "v"],
+ "with":["với, cùng với", "prep"],
+ "woman":["người phụ nữ", "n"],
+ "word":["từ", "n"],
+ "work":["công việc, chỗ làm", "n"],
+ "go to work":["đi làm", "phr"],
+ "goes to work":["đi làm", "phr"],
+ "world":["thế giới", "n"],
+ "worry":["lo lắng", "v"],
+ "don't worry":["đừng lo", "phr"],
+ "worse":["tệ hơn", "adj"],
+ "would like":["muốn (nói lịch sự)", "phr"],
+ "would you like":["bạn có muốn … không? (lời mời)", "phr"],
+ "would":["sẽ; muốn (nói lịch sự)", "mod"],
+ "write":["viết", "v"],
+ "wrong":["sai", "adj"],
+ "year":["năm", "n"],
+ "yes":["vâng, có", "adv"],
+ "yesterday":["hôm qua", "adv"],
+ "yours":["của bạn", "pron"],
+ "yourself":["chính bạn, bản thân bạn", "pron"],
+ "in the evening":["vào buổi tối", "phr"],
+ "in the morning":["vào buổi sáng", "phr"],
+ "at the end of":["ở cuối", "phr"],
+ "in the corner of":["ở góc", "phr"],
+ "right beside":["ngay bên cạnh", "phr"],
+ "gets":["đi đến, tới", "v"],
+ "going out":["ra ngoài, đi chơi", "phr"],
+ "go out":["ra ngoài, đi chơi", "phr"],
+ "we'll stay at home":["chúng tôi sẽ ở nhà", "phr"],
+ "stay at home":["ở nhà", "phr"],
+ "staying at home":["việc ở nhà", "phr"],
+ "more fun":["vui hơn", "phr"],
+ "how can i get to":["làm sao để tôi đến được …?", "phr"],
+ "one time":["một lần", "phr"],
+ "first day":["ngày đầu tiên", "phr"],
+ "the first day of tet":["ngày mùng Một Tết", "phr"],
+ "the first days of tet":["những ngày đầu năm mới (Tết)", "phr"],
+ "it's the law":["đó là luật", "phr"],
+ "the law":["luật", "phr"],
+ "help with":["giúp … làm (việc gì)", "phr"],
+ "do the shopping":["đi chợ, mua sắm", "phr"],
+ "do their homework":["làm bài tập về nhà", "phr"],
+ "our homework":["bài tập về nhà của chúng ta", "phr"],
+ "same":["giống nhau", "adj"],
+ "ride a motorbike":["đi xe máy", "phr"],
+ "bit":["một chút", "n"],
+ "no other":["không … nào khác", "phr"],
+ "all the others":["tất cả những cái khác", "phr"],
+ "across the street":["ở hai bên đường, bên kia đường", "phr"],
+ "sofa":["ghế sofa", "n"],
+ "out":["ra ngoài", "adv"],
+ "someone":["ai đó, có người", "pron"],
+ "film":["bộ phim", "n"]
+},
+names:{
+ "tet":"Tết (Tết Nguyên đán)",
+ "viet nam":"Việt Nam",
+ "ha noi":"Hà Nội",
+ "hanoi":"Hà Nội",
+ "hue":"Huế",
+ "ha long bay":"vịnh Hạ Long",
+ "quang binh":"Quảng Bình",
+ "quang ninh":"Quảng Ninh",
+ "ninh binh":"Ninh Bình",
+ "phong nha":"Phong Nha",
+ "ke bang":"Kẻ Bàng",
+ "phong nha ke bang":"Vườn quốc gia Phong Nha – Kẻ Bàng",
+ "son doong":"hang Sơn Đoòng",
+ "da nang":"Đà Nẵng",
+ "my khe":"bãi biển Mỹ Khê",
+ "fansipan":"đỉnh Phan Xi Păng",
+ "ba den mountain":"núi Bà Đen",
+ "tan ky house":"nhà cổ Tấn Ký (Hội An)",
+ "le loi street":"phố Lê Lợi",
+ "green street":"phố Green",
+ "king road":"đường King",
+ "australia":"nước Úc",
+ "england":"nước Anh",
+ "lan":"tên người",
+ "mai":"tên người",
+ "hoa":"tên người",
+ "minh":"tên người",
+ "nam":"tên người",
+ "tom":"tên người",
+ "peter":"tên người",
+ "phong":"tên người",
+ "lan's":"của Lan",
+ "phong's":"của Phong"
+},
+passages:{
+ "P1":{"important":["quan trọng", "adj"],"holiday":["ngày lễ", "n"],"decorate":["trang trí", "v"],"peach blossoms":["hoa đào", "phr"],"kumquat trees":["cây quất", "phr"],"special food":["món ăn đặc biệt (ngày Tết)", "phr"],"new year's eve":["đêm giao thừa", "phr"],"fireworks":["pháo hoa", "n"],"wish":["chúc", "v"],"healthy":["khoẻ mạnh", "adj"],"lucky money":["tiền lì xì", "phr"],"red envelopes":["bao lì xì màu đỏ", "phr"],"sweep the floor":["quét nhà", "phr"],"break things":["làm vỡ đồ", "phr"],"bad luck":["điều xui xẻo", "phr"],"gatherings":["những lần sum họp", "n"],"clean":["dọn dẹp (nhà cửa)", "v"],"brings":["mang lại", "v"],"give":["mừng, cho", "v"],"time":["dịp, khoảng thời gian", "n"],"a time for":["dịp để", "phr"],"family gatherings":["những lần gia đình sum họp", "phr"],"a long and healthy life":["sống lâu và khoẻ mạnh", "phr"],"go shopping":["đi mua sắm", "phr"],"things":["đồ đạc", "n"],"feels":["cảm thấy", "v"],"everyone feels happy":["mọi người đều thấy vui", "phr"],"think":["tin rằng, nghĩ rằng", "v"]},
+ "P2":{"national park":["vườn quốc gia", "phr"],"famous for":["nổi tiếng về", "phr"],"caves":["hang động", "n"],"forests":["những khu rừng", "n"],"the largest":["lớn nhất", "phr"],"its own":["của riêng nó", "phr"],"tourists":["khách du lịch", "n"],"explore":["khám phá", "v"],"on foot":["đi bộ", "phr"],"boat trip":["chuyến đi bằng thuyền", "phr"],"take a boat trip":["đi thuyền", "phr"],"visitors":["du khách", "n"],"follow the guide":["đi theo hướng dẫn viên", "phr"],"leave rubbish":["vứt rác lại", "phr"],"walking shoes":["giày để đi bộ", "phr"],"waterproof coat":["áo khoác chống nước", "phr"],"so big that":["to đến mức", "phr"],"in the world":["trên thế giới", "phr"],"come here":["đến đây", "phr"],"along the river":["dọc theo con sông", "phr"],"green":["xanh (cây cối)", "adj"],"go there":["đến đó", "phr"]},
+ "P3":{"favourite":["yêu thích nhất", "adj"],"get up late":["dậy muộn", "phr"],"breakfast":["bữa sáng", "n"],"badminton":["cầu lông", "n"],"together":["cùng nhau", "adv"],"first":["đầu tiên, trước hết", "adv"],"have a big breakfast":["ăn một bữa sáng thật no", "phr"],"the week":["trong tuần", "phr"]},
+ "N1":{"clean-up day":["ngày dọn vệ sinh", "phr"],"neighbourhood":["khu phố", "n"],"gloves":["găng tay", "n"],"rubbish bag":["túi đựng rác", "phr"],"mustn't":["không được (cấm)", "mod"],"prizes":["giải thưởng", "n"],"the cleanest":["sạch nhất", "phr"],"dear students":["các em học sinh thân mến", "phr"],"is going to have":["sắp tổ chức", "phr"],"on the street":["trên đường phố", "phr"],"cleanest class":["lớp sạch nhất", "phr"]},
+ "N2":{"centre":["trung tâm", "n"],"supermarket":["siêu thị", "n"],"hospital":["bệnh viện", "n"],"however":["tuy nhiên", "adv"],"crowded":["đông đúc", "adj"],"countryside":["vùng nông thôn", "n"],"polluted":["bị ô nhiễm", "adj"],"living here":["việc sống ở đây", "phr"],"the air":["không khí", "phr"]}
+},
+items:{
+ "VOC-01":{"right":["đúng (hướng)", "adj"],"the right direction":["đúng hướng", "phr"],"go hiking":["đi bộ đường dài (leo núi)", "phr"]},
+ "VOC-02":{"helps other people":["giúp đỡ người khác", "phr"]},
+ "VOC-03":{"plates":["đĩa (bát đĩa)", "n"]},
+ "VOC-04":{"street":["con phố (nơi mình ở)", "n"]},
+ "VOC-05":{"receive":["nhận được", "v"]},
+ "VOC-06":{"natural":["(thuộc) thiên nhiên", "adj"]},
+ "VOC-07":{"like best":["thích nhất", "phr"],"have":["có (tiết học), học", "v"]},
+ "VOC-08":{"old paintings":["tranh cổ", "phr"],"see":["xem, ngắm", "v"]},
+ "VOC-09":{"the sun":["ánh nắng mặt trời", "phr"],"don't forget":["đừng quên", "phr"]},
+ "VOC-10":{"eyes":["đôi mắt", "n"]},
+ "VOC-11":{"go camping":["đi cắm trại", "phr"]},
+ "G_PS-01":{"work":["chỗ làm (đi làm)", "n"]},
+ "G_PS-02":{"prefers":["thích … hơn", "v"]},
+ "G_PS-03":{"late for school":["đi học muộn", "phr"]},
+ "G_PS-09":{"hobby":["sở thích", "n"]},
+ "G_PS-10":{"tired":["mệt", "adj"]},
+ "G_PC-02":{"baby":["em bé", "n"]},
+ "G_PC-03":{"call you later":["gọi lại cho bạn sau", "phr"]},
+ "G_PC-04":{"walks to school":["đi bộ đến trường", "phr"],"today":["hôm nay", "adv"]},
+ "G_PC-05":{"someone":["có ai đó", "pron"],"at the door":["ở ngoài cửa", "phr"]},
+ "G_PC-06":{"my mum":["mẹ tôi", "phr"]},
+ "G_PC-07":{"lake":["cái hồ", "n"]},
+ "G_PC-10":{"grandpa":["ông", "n"]},
+ "G_THERE-04":{"milk":["sữa", "n"]},
+ "G_THERE-05":{"dining room":["phòng ăn", "phr"]},
+ "G_PREP-01":{"picture":["bức tranh", "n"]},
+ "G_PREP-02":{"tail":["cái đuôi", "n"],"only":["chỉ", "adv"]},
+ "G_PREP-03":{"bookshelf":["giá sách", "n"]},
+ "G_PREP-04":{"stand":["đứng", "v"]},
+ "G_PREP-05":{"face":["quay mặt về phía, đối diện", "v"],"face each other":["đối diện nhau", "phr"],"across the street":["ở hai bên đường", "phr"]},
+ "G_PREP-06":{"clothes":["quần áo", "n"]},
+ "G_PREP-07":{"restaurant":["nhà hàng", "n"]},
+ "G_COMP-01":{"city":["thành phố", "n"]},
+ "G_COMP-04":{"ba den mountain":["núi Bà Đen", "name"]},
+ "G_COMP-05":{"raining heavily":["đang mưa to", "phr"]},
+ "G_COMP-07":{"museum":["bảo tàng", "n"]},
+ "G_QTY-02":{"trip":["chuyến đi", "n"]},
+ "G_QTY-03":{"buy some":["mua một ít", "phr"]},
+ "G_QTY-06":{"it's all rocks":["toàn là đá", "phr"],"sand":["cát", "n"]},
+ "G_QTY-07":{"uncountable":["không đếm được", "adj"]},
+ "G_QTY-08":{"make a cake":["làm bánh", "phr"]},
+ "G_QTY-09":{"rice":["cơm", "n"]},
+ "G_MOD-01":{"wear a helmet":["đội mũ bảo hiểm", "phr"],"ride a motorbike":["đi xe máy", "phr"]},
+ "G_MOD-02":{"look at":["nhìn, xem", "pv"],"work":["bài làm", "n"],"other students' work":["bài làm của bạn khác", "phr"],"test":["bài kiểm tra", "n"]},
+ "G_MOD-03":{"look":["trông có vẻ", "v"],"go to bed":["đi ngủ", "phr"]},
+ "G_MOD-05":{"eat too many sweets":["ăn quá nhiều kẹo", "phr"],"bad for your teeth":["có hại cho răng", "phr"]},
+ "G_MOD-06":{"tet is coming":["Tết sắp đến", "phr"]},
+ "G_MOD-07":{"our homework":["bài tập về nhà của chúng ta", "phr"]},
+ "G_MOD-08":{"dentist":["nha sĩ", "n"],"twice a year":["hai lần một năm", "phr"]},
+ "G_WILL-01":{"rain":["mưa", "v"],"take an umbrella":["mang theo ô", "phr"]},
+ "G_WILL-02":{"visit":["thăm", "v"]},
+ "G_WILL-03":{"it's sunday":["hôm đó là Chủ nhật", "phr"]},
+ "G_WILL-04":{"come to":["đến dự", "phr"]},
+ "G_WILL-05":{"look at":["nhìn kìa", "pv"],"dark clouds":["mây đen", "phr"]},
+ "G_WILL-06":{"go out":["ra ngoài chơi", "pv"],"stay at home":["ở nhà", "phr"]},
+ "G_WILL-07":{"stop":["tạnh (mưa)", "v"]},
+ "WILL-04":{"stop":["tạnh (mưa)", "v"]},
+ "COMM-01":{"shall we":["chúng ta … nhé? (lời rủ)", "phr"]},
+ "COMM-02":{"how can i get to":["làm sao để tôi đến được …?", "phr"]},
+ "COMM-03":{"thank you very much for your help":["cảm ơn bạn rất nhiều vì đã giúp", "phr"]},
+ "COMM-04":{"look like":["trông như thế nào (ngoại hình)", "phr"]},
+ "COMM-05":{"why don't we":["sao chúng ta không … nhỉ? (lời rủ)", "phr"],"tonight":["tối nay", "adv"]},
+ "COMM-07":{"happy new year":["Chúc mừng năm mới", "phr"]},
+ "COMM-08":{"would you like":["bạn có muốn … không? (lời mời)", "phr"]},
+ "COMM-09":{"near here":["gần đây", "phr"]},
+ "R_COMP-01":{"mainly about":["chủ yếu nói về", "phr"]},
+ "R_COMP-03":{"according to the passage":["theo đoạn văn", "phr"]},
+ "R_COMP-04":{"_block":["gatherings", "gathering", "family gatherings"],"closest in meaning to":["gần nghĩa nhất với", "phr"]},
+ "R_COMP-05":{"sweep the floor":["quét nhà", "phr"]},
+ "R_COMP-07":{"special about":["đặc biệt ở điểm nào", "phr"]},
+ "R_COMP-08":{"according to the passage":["theo đoạn văn", "phr"]},
+ "R_COMP-09":{"_block":["largest", "the largest"],"opposite in meaning to":["trái nghĩa với", "phr"]},
+ "R_COMP-10":{"visitors":["du khách", "n"]},
+ "R_COMP-11":{"put the sentences":["xếp các câu", "phr"],"correct order":["đúng thứ tự", "phr"]},
+ "R_COMP-12":{"end":["kết thúc (bài viết)", "v"],"most appropriately":["phù hợp nhất", "phr"],"text":["bài viết, đoạn văn", "n"]},
+ "ERR-01":{"teacher":["giáo viên (thầy, cô)", "n"]},
+ "ERR-04":{"look":["Nhìn kìa!", "v"]},
+ "ERR-06":{"sweets":["kẹo, đồ ngọt", "n"]},
+ "ERR-09":{"take":["mang theo", "v"]},
+ "ERR-10":{"bread":["bánh mì", "n"]},
+ "ERR-11":{"armchairs":["ghế bành", "n"]},
+ "W_CUE-02":{"listen":["Nghe kìa!", "v"],"sing":["hát", "v"]},
+ "W_CUE-03":{"keep":["giữ (cho)", "v"],"clean":["sạch sẽ", "adj"]},
+ "W_CUE-07":{"first day":["ngày đầu tiên", "phr"]},
+ "W_RW-01":{"bad idea":["ý không hay", "phr"],"fast food":["đồ ăn nhanh", "phr"]},
+ "W_RW-02":{"against the rules":["trái nội quy", "phr"],"corridor":["hành lang", "n"]},
+ "W_RW-03":{"taller":["cao hơn", "adj"]},
+ "W_RW-04":{"garden":["khu vườn", "n"]},
+ "W_RW-05":{"good idea":["ý hay", "phr"],"warm clothes":["quần áo ấm", "phr"]},
+ "W_RW-07":{"wrong":["sai, không đúng", "adj"],"classroom walls":["tường lớp học", "phr"]},
+ "V3-03":{"hard":["chăm chỉ", "adv"],"tests":["bài kiểm tra", "n"]},
+ "V3-04":{"the news":["thời sự, bản tin", "phr"]},
+ "V3-06":{"do the shopping":["đi chợ, mua sắm", "phr"]},
+ "V3-07":{"play the guitar":["chơi đàn ghi-ta", "phr"],"well":["giỏi, hay", "adv"]},
+ "DO-01":{"look like":["trông như thế nào (ngoại hình)", "phr"]},
+ "DO-02":{"work":["đi làm", "v"],"at weekends":["vào cuối tuần", "phr"]},
+ "DO-03":{"live":["sống", "v"]},
+ "BE-01":{"good at":["giỏi (môn gì)", "phr"]},
+ "BE-02":{"noisy places":["những nơi ồn ào", "phr"]},
+ "BE-03":{"interested in":["thích, quan tâm đến", "phr"]},
+ "BE-05":{"outgoing":["hoà đồng, cởi mở", "adj"]},
+ "ADV-01":{"housework":["việc nhà", "n"]},
+ "ADV-02":{"at work":["ở chỗ làm", "phr"]},
+ "ADV-05":{"late for class":["muộn giờ học", "phr"]},
+ "ADV-06":{"noisy":["ồn ào, quấy", "adj"]},
+ "FREQ-01":{"twice a week":["hai lần một tuần", "phr"]},
+ "FREQ-02":{"one time a month":["một lần một tháng", "phr"]},
+ "FREQ-03":{"two times a week":["hai lần một tuần", "phr"]},
+ "FREQ-04":{"every friday":["thứ Sáu hằng tuần", "phr"]},
+ "FREQ-05":{"times":["lần", "n"],"have":["có (tiết học), học", "v"]},
+ "FREQ-06":{"beach":["bãi biển", "n"]},
+ "SVA-01":{"comic books":["truyện tranh", "phr"]},
+ "SVA-02":{"playing video games":["việc chơi trò chơi điện tử", "phr"],"good for you":["tốt cho bạn", "phr"]},
+ "SVA-03":{"with long black hair":["có mái tóc đen dài", "phr"]},
+ "SVA-04":{"shelf":["kệ, giá sách", "n"]},
+ "SVA-05":{"neighbourhood":["khu phố", "n"]},
+ "PCF-02":{"uniforms":["đồng phục", "n"]},
+ "PCF-05":{"cry":["khóc", "v"]},
+ "PSPC-01":{"drives to work":["lái xe đi làm", "phr"],"take":["đi (xe buýt)", "v"]},
+ "PSPC-02":{"boil":["sôi", "v"]},
+ "PSPC-03":{"hurry up":["nhanh lên", "phr"]},
+ "PSPC-06":{"round face":["khuôn mặt tròn", "phr"]},
+ "THERE-03":{"furniture":["đồ đạc (trong nhà)", "n"]},
+ "THERE-04":{"square":["quảng trường", "n"]},
+ "THERE-06":{"kitchen floor":["sàn nhà bếp", "phr"]},
+ "PREP1-02":{"right beside it":["ngay sát bên cạnh nó", "phr"],"right":["ngay (sát)", "adv"],"number":["số nhà", "n"]},
+ "PREP1-03":{"on one side of the road":["ở một bên đường", "phr"],"on the other side":["ở phía bên kia", "phr"],"facing":["quay mặt về phía, đối diện", "v"]},
+ "PREP1-04":{"board":["cái bảng (trên lớp)", "n"]},
+ "PREP1-05":{"back":["phía sau", "adj"],"back window":["cửa sổ phía sau", "phr"]},
+ "PREP1-06":{"floor":["sàn nhà", "n"]},
+ "PREP2-01":{"clock":["đồng hồ treo tường", "n"]},
+ "PREP2-03":{"floor":["tầng (nhà)", "n"],"third floor":["tầng ba", "phr"]},
+ "PREP2-04":{"wait for":["đợi", "phr"]},
+ "PREP2-05":{"picture":["bức ảnh, bức tranh", "n"]},
+ "PREP2-06":{"end":["cuối (đường)", "n"]},
+ "PREP2-07":{"middle":["chính giữa", "n"]},
+ "PREP2-08":{"shelf":["kệ, giá sách", "n"]},
+ "COMP1-01":{"thin":["gầy", "adj"]},
+ "COMP1-04":{"old one":["cái (nhà) cũ", "phr"],"one":["cái (thay cho danh từ đã nói trước: nhà)", "pron"]},
+ "COMP1-06":{"narrow":["hẹp", "adj"]},
+ "COMP1-07":{"wide":["rộng", "adj"]},
+ "COMP1-08":{"doll":["búp bê", "n"],"pretty":["xinh", "adj"]},
+ "COMP1-09":{"looks":["trông có vẻ", "v"]},
+ "COMP1-10":{"_block":["more"]},
+ "COMP1-11":{"_block":["more"],"travelling by underground":["việc đi lại bằng tàu điện ngầm", "phr"],"travelling by taxi":["việc đi lại bằng taxi", "phr"]},
+ "COMP2-02":{"watched":["đã xem", "v"],"last week":["tuần trước", "phr"]},
+ "COMP2-05":{"mine":["của tôi", "pron"]},
+ "COMP2-07":{"going out with friends":["việc đi chơi với bạn bè", "phr"],"staying at home":["việc ở nhà", "phr"]},
+ "COMP2-08":{"free time":["thời gian rảnh", "phr"],"little":["ít", "adj"]},
+ "COMP2-09":{"_block":["best"],"one":["cái (thay cho danh từ đã nói trước: phim)", "pron"]},
+ "COMP2-10":{"_block":["famouser"],"one":["cái (thay cho danh từ đã nói trước: phòng tranh)", "pron"]},
+ "SUP-03":{"cook":["người nấu ăn", "n"]},
+ "SUP-04":{"life":["cuộc đời", "n"]},
+ "SUP-06":{"pagodas":["ngôi chùa", "n"],"old":["cổ, lâu đời", "adj"]},
+ "SUP-07":{"_block":["peacefulest"]},
+ "LESS-01":{"suburbs":["vùng ngoại ô", "n"],"city centre":["trung tâm thành phố", "phr"]},
+ "LESS-03":{"everyone can eat here":["ai cũng ăn được ở đây", "phr"]},
+ "LESS-05":{"riding a motorbike":["việc đi xe máy", "phr"]},
+ "LESS-06":{"shopping centre":["trung tâm mua sắm", "phr"]},
+ "INT-01":{"_block":["much"]},
+ "INT-04":{"traffic":["giao thông, xe cộ", "n"]},
+ "INT-05":{"_block":["more"],"flat":["căn hộ", "n"],"one":["cái (thay cho danh từ đã nói trước: căn hộ)", "pron"]},
+ "INT-06":{"local market":["chợ gần nhà", "phr"]},
+ "INT-07":{"city centre":["trung tâm thành phố", "phr"]},
+ "ASAS-02":{"cathedral":["nhà thờ lớn", "n"],"palace":["cung điện", "n"],"old":["cổ, lâu đời", "adj"]},
+ "ASAS-06":{"railway station":["ga tàu hoả", "phr"],"one":["cái (thay cho danh từ đã nói trước: nhà ga)", "pron"]},
+ "DBL-01":{"getting":["đang trở nên", "v"]},
+ "DBL-02":{"becoming":["đang trở nên", "v"],"popular with tourists":["được khách du lịch ưa thích", "phr"]},
+ "DBL-04":{"practise":["luyện tập", "v"]},
+ "DBL-06":{"plants":["trồng (cây)", "v"],"environment":["môi trường", "n"],"becomes":["trở nên", "v"]},
+ "RWC-01":{"no building":["không có toà nhà nào", "phr"]},
+ "RWC-02":{"no other street":["không có con đường nào khác", "phr"]},
+ "RWC-04":{"i have ever seen":["tôi từng xem", "phr"],"i have never":["tôi chưa bao giờ", "phr"]},
+ "RWC-05":{"all the others":["tất cả những nhà hàng khác", "phr"]},
+ "PHV-01":{"_block":["cut"],"told him to":["đã bảo anh ấy", "phr"]},
+ "PHV-02":{"_block":["dress"],"jeans are fine":["mặc quần bò là được", "phr"],"mall":["trung tâm thương mại", "n"]},
+ "PHV-03":{"_block":["warm"],"exercising":["tập thể dục", "v"],"hurt yourself":["tự làm mình bị thương", "phr"]},
+ "PHV-04":{"_block":["took"],"hot":["nóng (thời tiết)", "adj"]},
+ "PHV-05":{"_block":["turn"],"let me look at your back":["để tôi xem lưng của bạn", "phr"],"back":["lưng", "n"]},
+ "PHV-06":{"_block":["showing"],"stop":["thôi, đừng … nữa", "v"],"nobody cares about":["không ai quan tâm đến", "phr"]},
+ "PHV-07":{"_block":["wear"],"quickly":["nhanh chóng", "adv"]},
+ "PHV-08":{"_block":["broke"],"burglars":["kẻ trộm (đột nhập vào nhà)", "n"],"stole":["đã lấy trộm", "v"]},
+ "CONJ-01":{"facilities":["cơ sở vật chất, tiện ích", "n"],"serious traffic problems":["vấn đề giao thông nghiêm trọng", "phr"]},
+ "CONJ-02":{"green spaces":["không gian xanh", "phr"],"suitable for":["phù hợp với", "phr"]},
+ "CONJ-03":{"vehicles":["xe cộ", "n"]},
+ "CONJ-05":{"stayed at home":["đã ở nhà", "phr"]},
+ "CONJ-07":{"difficult":["khó", "adj"],"passed":["đã làm qua, đã đỗ (bài kiểm tra)", "v"]},
+ "DIR1-01":{"the way to":["đường đến", "phr"]},
+ "DIR1-02":{"railway station":["ga tàu hoả", "phr"]},
+ "DIR1-07":{"nearest":["gần nhất", "adj"]},
+ "DIR1-08":{"the way to":["đường đến", "phr"]},
+ "DIR1-09":{"tell me":["chỉ cho tôi", "phr"]},
+ "DIR2-01":{"for 200 metres":["khoảng 200 mét nữa", "phr"]},
+ "DIR2-02":{"the second turning on the left":["ngã rẽ thứ hai bên trái", "phr"]},
+ "DIR2-03":{"traffic lights":["đèn giao thông (đèn xanh đèn đỏ)", "phr"]},
+ "DIR2-04":{"go along":["đi dọc theo", "phr"]},
+ "DIR2-05":{"take":["rẽ vào (một ngã rẽ)", "v"],"turning on the right":["ngã rẽ bên phải", "phr"]},
+ "DIR2-08":{"le loi street":["phố Lê Lợi", "name"]},
+ "DIR2-09":{"green street":["phố Green", "name"],"king road":["đường King", "name"]},
+ "MUST-03":{"checks":["kiểm tra", "v"]},
+ "MUST-04":{"touch":["chạm vào, sờ vào", "v"],"old paintings":["tranh cổ", "phr"]},
+ "MUST-05":{"traffic light":["đèn giao thông", "phr"]},
+ "MUST-06":{"deep":["sâu", "adj"]},
+ "SHOULD-01":{"toothache":["đau răng", "n"],"see a dentist":["đi khám nha sĩ", "phr"],"have":["bị (đau, ốm)", "v"]},
+ "SHOULD-03":{"it's cold outside":["ngoài trời lạnh", "phr"]},
+ "SHOULD-04":{"stay up late":["thức khuya", "phr"],"before a test":["trước buổi kiểm tra", "phr"]},
+ "MODV-01":{"go camping":["đi cắm trại", "phr"]},
+ "MODV-02":{"stay healthy":["giữ sức khoẻ", "phr"]},
+ "MODV-03":{"games":["trò chơi (điện tử)", "n"],"spend":["tiêu (tiền)", "v"]},
+ "MODV-04":{"raincoat":["áo mưa", "n"]},
+ "MODV-05":{"essay":["bài luận", "n"],"going out":["ra ngoài, đi chơi", "phr"]},
+ "MODV-06":{"stay":["ở (cùng)", "v"],"during tet":["trong dịp Tết", "phr"]},
+ "WILL-06":{"don't worry":["đừng lo", "phr"],"i'm sure":["mình chắc chắn", "phr"],"pass":["thi qua, làm tốt (bài kiểm tra)", "v"]},
+ "PLUR1-02":{"visited":["đã đi thăm, đã đến", "v"]},
+ "PLUR1-04":{"toy":["đồ chơi", "n"]},
+ "PLUR1-06":{"bought":["đã mua", "v"]},
+ "PLUR1-07":{"drawer":["ngăn kéo", "n"]},
+ "PLUR2-02":{"brush":["đánh (răng)", "v"],"twice a day":["hai lần một ngày", "phr"]},
+ "PLUR2-05":{"walk":["chuyến đi bộ", "n"],"the long walk":["chuyến đi bộ dài", "phr"],"hurt":["đau", "v"]},
+ "PLUR2-06":{"looking at":["đang nhìn", "phr"]},
+ "AAS-05":{"amazing place":["nơi tuyệt vời", "phr"]},
+ "AAS-06":{"thirsty":["khát nước", "adj"]},
+ "HOW-04":{"bottles of water":["chai nước", "phr"]},
+ "SOME-04":{"left":["còn lại", "adj"],"sorry":["xin lỗi; tiếc quá", "adj"]},
+ "SOME-05":{"brothers or sisters":["anh chị em", "phr"]},
+ "ING-01":{"shop":["mua sắm", "v"]},
+ "ING-06":{"plan":["lên kế hoạch", "v"]},
+ "ING-08":{"put":["đặt, để", "v"]},
+ "INT-02":{"one":["cái (thay cho danh từ đã nói trước: điện thoại)", "pron"]},
+ "PLUR1-03":{"old":["cổ, lâu đời", "adj"]},
+ "AAS-04":{"have":["lấy, dùng (Can I have…? = Cho tôi xin…)", "v"]},
+ "SOME-01":{"have":["lấy, dùng (Can I have…? = Cho tôi xin…)", "v"]},
+ "G_PS-08":{"have":["ăn (have breakfast = ăn sáng)", "v"]},
+ "MUST-02":{"work":["bài làm", "n"],"other students' work":["bài làm của bạn khác", "phr"]},
+ "ING-05":{"take":["lấy, cầm, mang", "v"]}
+}
+};
+
+/* ============ TỪ ĐIỂN: tra từ trong câu + Sổ từ mới + Ôn từ (mới, 09/12) ============
+   Chị dặn: "các em cần tra từ gì có trong câu chúng ta có sẵn và nghĩa phải sát, đồng thời lưu từ đó vào mục từ mới".
+   - Nghĩa soạn sẵn theo ngữ cảnh trong dict.js (DICT), không gọi API ngoài.
+   - Chỉ bật ở màn luyện tập / bộ đề (sau nextPrac). Không bao giờ bật trong bài dò (showKD), câu phát âm/trọng âm,
+     từ loại, biển báo, câu hỏi nghĩa của câu; không cho tra từ là đáp án/lựa chọn của câu đang làm (xem dictPolicy).
+   - Lưu vào S.words (giữ dạng cũ {w,m,pas,ts,item}, thêm src:"dict", pos, ex, rv). Không cộng/trừ sao.
+   Không sửa code học: móc vào nextPrac, render, wordsPage, home bằng hook(). */
+const DPOS={n:"danh từ",v:"động từ",adj:"tính từ",adv:"trạng từ",prep:"giới từ",conj:"liên từ",pron:"đại từ",det:"từ hạn định",
+ mod:"động từ khuyết thiếu",num:"số từ",int:"thán từ",phr:"cụm từ",pv:"cụm động từ",name:"tên riêng"};
+// từ chức năng: không gạch, không chạm được (nghĩa không giúp gì, hoặc chính là điểm ngữ pháp đang được hỏi)
+const DSTOP=new Set(("a an the is are am be was were been isn't aren't wasn't weren't do does did don't doesn't didn't "+
+ "to of in on at into i you he she it we they me him her us them my your his its our their it's i'm you're he's she's "+
+ "we're they're there's that's this that these those there and or but so too very not no than as more most less least "+
+ "some any much many how what where when why which who whose v-ing").split(" "));
+const DOFF_SK={PRON:"phát âm",STRESS:"trọng âm",PRS:"phát âm",PODD:"phát âm",STR:"trọng âm",WF:"từ loại",WF4:"từ loại",ADJ:"từ loại",SIGN:"nghĩa biển báo"};
+const DVI=/[À-ỹĐđ]/;
+const DINT=[10*60*1000,1*DAY,3*DAY,7*DAY,14*DAY,30*DAY];  // ôn cách quãng: hộp 0 → 10 phút; nhớ rồi → 1, 3, 7, 14, 30 ngày
+const DX={on:true,pol:null,toks:null,pop:null,ctx:null,rev:null};
+try{DX.on=localStorage.getItem("anh6_dict")!=="0";}catch(e){}
+
+function dLow(s){return String(s||"").toLowerCase().replace(/[’]/g,"'").replace(/\s+/g," ").trim();}
+function dWords(s){return(dLow(s).replace(/\[|\]/g,"").match(/[a-z]+(?:['-][a-z]+)*/g)||[]);}
+
+/* ---- chính sách chống lộ đáp án cho một câu ---- */
+function dictPolicy(it){
+ if(!it)return{off:"Không có câu"};
+ if(DOFF_SK[it.s])return{off:"Câu hỏi về "+DOFF_SK[it.s]+" nên không tra từ."};
+ if(/câu có nghĩa/i.test(it.q||""))return{off:"Câu hỏi về nghĩa của câu nên không tra từ."};
+ const block=new Set(),phr=[];
+ const add=s=>{const w=dWords(s);if(!w.length||w.length>3)return;if(w.length===1)block.add(w[0]);else phr.push(w);};
+ (it.opts||[]).forEach(add);
+ (it.t==="txt"||it.t==="ord"?it.ans||[]:[]).forEach(add);
+ if(it.t==="err")add(it.fix||"");
+ // câu hỏi nghĩa của từ: "The word "X" is CLOSEST/OPPOSITE in meaning…" → chặn X (cả trong đoạn văn)
+ if(/closest|opposite|meaning/i.test(it.q||""))(String(it.q).match(/["“]([^"”]+)["”]/g)||[]).forEach(x=>dWords(x).forEach(w=>block.add(w)));
+ // cụm động từ: động từ đứng ngay trước chỗ trống chính là phần được hỏi (cut ____ ____ → cut down on)
+ if(it.s==="PHV"){const m=String(it.q).match(/([A-Za-z]+)\s+____/);if(m)block.add(m[1].toLowerCase());}
+ const own=(DICT.items[it.id]||{})._block||[];own.forEach(w=>{const x=dWords(w);if(x.length===1)block.add(x[0]);else if(x.length)phr.push(x);});
+ return{off:null,block,phr};
+}
+
+/* ---- tra một từ / cụm theo ngữ cảnh ---- */
+function dForms(w){
+ const c=[];const p=(x)=>{if(x&&x.length>1&&x!==w&&!c.includes(x))c.push(x);};
+ if(/'s$/.test(w))p(w.slice(0,-2));
+ if(/ies$/.test(w))p(w.slice(0,-3)+"y");
+ if(/ves$/.test(w)){p(w.slice(0,-3)+"f");p(w.slice(0,-3)+"fe");}
+ if(/(s|x|z|ch|sh|o)es$/.test(w))p(w.slice(0,-2));
+ if(/s$/.test(w)&&!/ss$/.test(w))p(w.slice(0,-1));
+ if(/ied$/.test(w))p(w.slice(0,-3)+"y");
+ if(/ed$/.test(w)){p(w.slice(0,-2));p(w.slice(0,-1));if(/(.)\1ed$/.test(w))p(w.slice(0,-3));}
+ if(/ing$/.test(w)){p(w.slice(0,-3));p(w.slice(0,-3)+"e");if(/(.)\1ing$/.test(w))p(w.slice(0,-4));}
+ return c;
+}
+// trả về {k (khoá khớp), m, p, ctx: true nếu là nghĩa riêng của câu/đoạn, lem (từ gốc nếu khác)} hoặc null
+function dictFind(key,ctx){
+ const it=ctx&&ctx.id&&DICT.items[ctx.id],pa=ctx&&ctx.pas&&DICT.passages[ctx.pas];
+ const one=k=>{
+  if(it&&it[k]&&k!=="_block")return{k,m:it[k][0],p:it[k][1],ctx:true};
+  if(pa&&pa[k])return{k,m:pa[k][0],p:pa[k][1],ctx:true};
+  if(DICT.common[k])return{k,m:DICT.common[k][0],p:DICT.common[k][1],ctx:false};
+  if(DICT.names[k])return{k,m:DICT.names[k],p:"name",ctx:false};
+  return null;
+ };
+ const r=one(key);if(r||/ /.test(key))return r;
+ for(const f of dForms(key)){const x=one(f);if(x&&x.p!=="phr"&&x.p!=="pv"){x.lem=f;if(/'s$/.test(key)&&f===key.slice(0,-2)&&x.p==="n")x.m="(của) "+x.m;return x;}}
+ return null;
+}
+
+/* ---- tách một đoạn chữ thành các từ, đánh dấu cụm, chặn ----
+   Trả mảng {s,e,w (gốc),k (thường),cls:"w"|"stop"|"x"(chặn),hit,ph:{s,e,hit}} theo vị trí ký tự trong `text`. */
+function dictScan(text,ctx,pol){
+ const toks=[];let skip=0;
+ const ci=text.indexOf(":");
+ if(ci>0&&DVI.test(text.slice(0,ci)))skip=ci+1;           // "Điền must hoặc mustn't: …" → phần hướng dẫn không tra
+ const re=/[A-Za-zÀ-ỹĐđ]+(?:['’-][A-Za-zÀ-ỹĐđ]+)*/g;let m;
+ const vparen=[];text.replace(/\([^)]*\)/g,(x,i)=>{if(DVI.test(x))vparen.push([i,i+x.length]);return x;});
+ while((m=re.exec(text))){
+  const s=m.index,e=s+m[0].length,w=m[0];
+  if(s<skip||DVI.test(w)||vparen.some(r=>s>=r[0]&&s<r[1]))continue;
+  const k=dLow(w);
+  // nhãn "A:", "B:", "a.", "(a–c)" không phải từ
+  if(k.length===1&&k!=="a"&&k!=="i")continue;
+  if(k.length===1&&/^[\s]*[.:–)-]/.test(text.slice(e,e+2))&&!/^\.\.\./.test(text.slice(e)))continue;
+  if(k==="a"&&/[(–-]\s*$/.test(text.slice(Math.max(0,s-2),s)))continue;
+  toks.push({s,e,w,k,cls:DSTOP.has(k)?"stop":"w"});
+ }
+ if(pol&&pol.block){
+  toks.forEach(t=>{if(pol.block.has(t.k)||pol.block.has(t.k.replace(/'s$/,"")))t.cls="x";});
+  pol.phr.forEach(ws=>{for(let i=0;i+ws.length<=toks.length;i++){if(ws.every((w,j)=>toks[i+j].k===w))for(let j=0;j<ws.length;j++)toks[i+j].cls="x";}});
+ }
+ // cụm từ: dài nhất trước, chỉ nối các từ cách nhau bằng dấu cách (không qua dấu câu), không chứa từ bị chặn
+ for(let i=0;i<toks.length;i++){
+  for(let n=Math.min(8,toks.length-i);n>=2;n--){
+   const seg=toks.slice(i,i+n);
+   if(seg.some(t=>t.cls==="x"||t.ph))continue;
+   let ok=true;for(let j=1;j<n;j++){if(!/^(?:[ \u00a0]+|\s*–\s*)$/.test(text.slice(seg[j-1].e,seg[j].s))){ok=false;break;}}
+   if(!ok)continue;
+   const key=seg.map(t=>t.k).join(" ");const hit=dictFind(key,ctx);
+   if(hit){const ph={s:seg[0].s,e:seg[n-1].e,text:text.slice(seg[0].s,seg[n-1].e),hit};seg.forEach(t=>t.ph=ph);i+=n-1;break;}
+  }
+ }
+ toks.forEach(t=>{if(t.cls==="w")t.hit=dictFind(t.k,ctx);});
+ return toks;
+}
+
+/* ---- giao diện: gắn vào câu đang luyện ---- */
+function dictTargets(){
+ const ic=document.getElementById("ic");if(!ic)return[];
+ const out=[];
+ ic.querySelectorAll(".passage").forEach(el=>out.push({el,pas:PR.it.pas||null}));
+ ic.querySelectorAll(".q").forEach(el=>out.push({el,pas:null}));
+ return out;
+}
+function dictWrap(el,ctx,pol){
+ // gom các nút chữ (bỏ phần gạch chân A–D của câu tìm lỗi: đó là lựa chọn)
+ const nodes=[];let text="";
+ const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3){nodes.push({n:c,s:text.length});text+=c.nodeValue;}else if(c.nodeType===1&&!(el.classList.contains("err")&&/^(U|B)$/.test(c.tagName)))walk(c);else if(c.nodeType===1){text+="\u0000".repeat(c.textContent.length);}}};
+ walk(el);
+ const toks=dictScan(text,ctx,pol);if(!toks.length)return;
+ for(let ni=nodes.length-1;ni>=0;ni--){
+  const {n,s}=nodes[ni],e=s+n.nodeValue.length;
+  const mine=toks.filter(t=>t.s>=s&&t.e<=e);if(!mine.length)continue;
+  const frag=document.createDocumentFragment();let pos=s;const v=n.nodeValue;
+  mine.forEach(t=>{
+   if(t.s>pos)frag.appendChild(document.createTextNode(v.slice(pos-s,t.s-s)));
+   const sp=document.createElement("span");sp.textContent=t.w;
+   const live=t.ph||(t.cls==="w");
+   sp.className=live?"dw":"dw-s";
+   if(live){const i=DX.toks.push({t,ctx})-1;sp.dataset.dx=i;}
+   frag.appendChild(sp);pos=t.e;
+  });
+  if(pos<e)frag.appendChild(document.createTextNode(v.slice(pos-s)));
+  n.parentNode.replaceChild(frag,n);
+ }
+}
+function dictDecorate(){
+ dictClose();
+ if(!PR||!PR.it||!S||document.getElementById("gs"))return;     // #gs chỉ có trong bài dò: không bao giờ tra trong bài dò
+ const ic=document.getElementById("ic");if(!ic)return;
+ dictStyle();
+ const it=PR.it,pol=dictPolicy(it);DX.pol=pol;DX.toks=[];DX.ctx={id:it.id};
+ const bar=document.createElement("div");bar.className="dictbar";
+ if(pol.off){bar.innerHTML=`<span class="dict-off">🔍 ${esc(pol.off)}</span>`;}
+ else{
+  bar.innerHTML=`<button type="button" class="dict-tg" id="dictTg" aria-pressed="${DX.on}" title="Bật/tắt tra từ"><span class="i">🔍</span> Tra từ: <b>${DX.on?"Bật":"Tắt"}</b></button>${DX.on?`<span class="dict-tip">Chạm vào từ em chưa biết</span>`:""}`;
+  dictTargets().forEach(({el,pas})=>dictWrap(el,{id:it.id,pas},pol));
+  // nút tra nghĩa cũ của bài đọc (GLOSS): ẩn từ trùng đáp án / từ đang được hỏi nghĩa
+  ic.querySelectorAll("#gl .wchip").forEach(b=>{const w=dWords(b.textContent);if(w.some(x=>pol.block.has(x))||pol.phr.some(p=>p.join(" ")===w.join(" ")))b.remove();});
+ }
+ const chips=ic.querySelector(".chips");if(chips)chips.appendChild(bar);else ic.insertBefore(bar,ic.firstChild);
+ const tg=document.getElementById("dictTg");if(tg)tg.onclick=()=>{DX.on=!DX.on;try{localStorage.setItem("anh6_dict",DX.on?"1":"0");}catch(e){}emit("dict_toggle",{on:DX.on,item:it.id});dictClose();dictRefreshBar();};
+ document.body.classList.toggle("dict-on",DX.on&&!pol.off);
+}
+function dictRefreshBar(){
+ document.body.classList.toggle("dict-on",DX.on);
+ const tg=document.getElementById("dictTg");if(!tg)return;
+ tg.setAttribute("aria-pressed",DX.on);tg.querySelector("b").textContent=DX.on?"Bật":"Tắt";
+ const tip=tg.parentNode.querySelector(".dict-tip");
+ if(DX.on&&!tip)tg.insertAdjacentHTML("afterend",`<span class="dict-tip">Chạm vào từ em chưa biết</span>`);
+ if(!DX.on&&tip)tip.remove();
+}
+
+/* ---- popup nghĩa ---- */
+function dictSent(text,s,e){
+ // câu chứa từ (để làm ví dụ trên thẻ ôn): cắt theo . ! ? và xuống dòng, tối đa ~140 ký tự
+ let a=s,b=e;
+ while(a>0&&!/[.!?\n•]/.test(text[a-1]))a--;
+ while(b<text.length&&!/[.!?\n]/.test(text[b]))b++;
+ if(b<text.length)b++;
+ let x=text.slice(a,b).replace(/\u0000+/g,"…").replace(/\s+/g," ").trim();
+ if(x.length>140){const i=x.toLowerCase().indexOf(text.slice(s,e).toLowerCase());x=(i>60?"… ":"")+x.slice(Math.max(0,i-60),i+80).trim()+(i+80<x.length?" …":"");}
+ return x;
+}
+function dictSaved(w,m){const k=dLow(w);return(S.words||[]).some(x=>dLow(x.w)===k&&x.m===m);}
+function dictEntryHTML(label,hit,which){
+ if(!hit)return`<div class="dp-h"><b>${esc(label)}</b></div><div class="dp-miss">Chưa có nghĩa — em hỏi chị Trúc nhé.</div>`;
+ const name=hit.p==="name";
+ const head=hit.k!==dLow(label)&&!hit.lem?hit.k:label;
+ return`<div class="dp-h"><b>${esc(head)}</b>${hit.lem?`<span class="dp-lem">từ gốc: ${esc(hit.lem)}</span>`:""}<span class="dp-pos">${esc(DPOS[hit.p]||"")}</span></div>
+ <div class="dp-m">${esc(hit.m)}</div>${hit.ctx?`<div class="dp-note">Nghĩa trong câu này</div>`:""}
+ ${name?`<div class="dp-note">Tên riêng, không cần lưu.</div>`:dictSaved(dictSaveW(label,hit),hit.m)?`<button type="button" class="dp-save done" disabled>✓ Đã lưu vào Sổ từ mới</button>`:`<button type="button" class="dp-save" data-which="${which}">＋ Lưu vào Sổ từ mới</button>`}`;
+}
+function dictSaveW(label,hit){return hit.lem?hit.lem:(hit.k||dLow(label));}
+function dictOpen(span){
+ const i=+span.dataset.dx,rec=DX.toks[i];if(!rec)return;
+ const {t,ctx}=rec;dictClose();
+ document.querySelectorAll(".dw.on").forEach(x=>x.classList.remove("on"));
+ // tô cả cụm
+ const group=t.ph?[...document.querySelectorAll(".dw")].filter(x=>{const r=DX.toks[+x.dataset.dx];return r&&r.t.ph===t.ph;}):[span];
+ group.forEach(x=>x.classList.add("on"));
+ const text=span.closest(".passage,.q");const full=text?text.textContent:"";
+ const off=full.indexOf(t.ph?t.ph.text:t.w);
+ const ex=off>=0?dictSent(full,off,off+(t.ph?t.ph.text:t.w).length):"";
+ const wordHit=t.cls==="w"?t.hit:null;
+ const entries=[];
+ if(t.ph)entries.push({label:t.ph.text,hit:t.ph.hit});
+ // trong cụm: chỉ hiện thêm nghĩa từ lẻ khi đó là từ nội dung (danh/động/tính/trạng từ) hoặc nghĩa riêng của câu; không hiện cho tên riêng
+ const showWord=!t.ph?t.cls==="w":(wordHit&&t.ph.hit.p!=="name"&&wordHit.p!=="name"&&(wordHit.ctx||["n","v","adj","adv"].includes(wordHit.p)));
+ if(showWord)entries.push({label:t.w,hit:wordHit});
+ const p=document.createElement("div");p.id="dpop";p.setAttribute("role","dialog");p.setAttribute("aria-label","Nghĩa của từ");
+ p.innerHTML=`<button type="button" class="dp-x" aria-label="Đóng">×</button>${entries.map((e,j)=>`<div class="dp-e">${dictEntryHTML(e.label,e.hit,j)}</div>`).join("")}`;
+ document.body.appendChild(p);
+ DX.pop={p,entries,ctx,ex,span};
+ p.querySelector(".dp-x").onclick=dictClose;
+ p.querySelectorAll(".dp-save").forEach(b=>b.onclick=ev=>{ev.stopPropagation();dictSave(+b.dataset.which,b);});
+ dictPlace(p,span);
+ // ghi sự kiện tra từ (như tính năng cũ) — không cộng sao
+ const main=entries[0];
+ emit("word_lookup",{src:"dict",word:main.hit?dictSaveW(main.label,main.hit):dLow(main.label),gloss:main.hit?main.hit.m:null,pos:main.hit?main.hit.p:null,
+  ctx:main.hit?main.hit.ctx:false,miss:!main.hit,item:ctx.id||null,passage:ctx.pas||null});
+}
+function dictPlace(p,span){
+ const r=span.getBoundingClientRect(),vw=document.documentElement.clientWidth,pw=Math.min(340,vw-24);
+ p.style.width=pw+"px";
+ let left=r.left+window.scrollX+r.width/2-pw/2;left=Math.max(12+window.scrollX,Math.min(left,window.scrollX+vw-pw-12));
+ p.style.left=left+"px";
+ const h=p.offsetHeight,below=window.innerHeight-r.bottom;
+ const top=(below<h+16&&r.top>h+16)?r.top+window.scrollY-h-10:r.bottom+window.scrollY+10;
+ p.style.top=top+"px";p.classList.toggle("up",top<r.top+window.scrollY);
+}
+function dictClose(){const p=document.getElementById("dpop");if(p)p.remove();DX.pop=null;document.querySelectorAll(".dw.on").forEach(x=>x.classList.remove("on"));}
+function dictSave(which,btn){
+ const P=DX.pop;if(!P)return;const e=P.entries[which];if(!e||!e.hit||e.hit.p==="name")return;
+ ensure();const w=dictSaveW(e.label,e.hit),m=e.hit.m;
+ if(!dictSaved(w,m)){
+  S.words.push({w,m,pas:P.ctx.pas||null,ts:now(),item:P.ctx.id||null,src:"dict",pos:e.hit.p,ex:P.ex||"",rv:{box:0,due:now(),n:0,ok:0}});
+  save();dock();
+  emit("word_saved",{src:"dict",word:w,gloss:m,pos:e.hit.p,item:P.ctx.id||null,passage:P.ctx.pas||null});
+ }
+ btn.outerHTML=`<button type="button" class="dp-save done" disabled>✓ Đã lưu vào Sổ từ mới</button>`;
+}
+document.addEventListener("click",e=>{
+ const sp=e.target.closest&&e.target.closest(".dw");
+ if(sp&&document.body.classList.contains("dict-on")&&sp.closest("#ic")){e.preventDefault();dictOpen(sp);return;}
+ if(DX.pop&&!(e.target.closest&&e.target.closest("#dpop")))dictClose();
+});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&DX.pop){dictClose();return;}
+ if(DX.rev&&document.getElementById("wrv")){
+  if(e.key===" "||e.key==="Enter"){const f=document.getElementById("wrvFlip");if(f){e.preventDefault();f.click();}}
+  else if(!DX.rev.flipped){}
+  else if(e.key==="1"){const b=document.getElementById("wrvNo");if(b){e.preventDefault();b.click();}}
+  else if(e.key==="2"){const b=document.getElementById("wrvYes");if(b){e.preventDefault();b.click();}}
+ }
+});
+window.addEventListener("resize",()=>{if(DX.pop)dictPlace(DX.pop.p,DX.pop.span);});
+
+/* ---- Sổ từ mới + Ôn từ (thẻ lật, ôn cách quãng đơn giản) ---- */
+function wDue(w){return w.rv&&w.rv.due!=null?w.rv.due:(w.ts||0);}
+function wDueList(){return(S&&S.words||[]).map((w,i)=>({w,i})).filter(x=>wDue(x.w)<=now()).sort((a,b)=>wDue(a.w)-wDue(b.w));}
+function wExample(w){
+ if(w.ex)return w.ex;
+ if(w.pas&&PASSAGES[w.pas]){const t=PASSAGES[w.pas],i=t.toLowerCase().indexOf(dLow(w.w));if(i>=0)return dictSent(t,i,i+w.w.length);}
+ return"";
+}
+function wHi(ex,w){
+ const h=esc(ex),k=esc(w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ return h.replace(new RegExp("\\b("+k+"[a-z']*)","i"),"<mark>$1</mark>");
+}
+function wNext(w){
+ const d=wDue(w),t=now();
+ if(d<=t)return"Đến lượt ôn";
+ if(d-t<DAY&&new Date(d).getDate()===new Date(t).getDate())return"Ôn lại sau "+Math.max(1,Math.round((d-t)/60000))+" phút";
+ return"Ôn lại: "+(typeof dayLabel==="function"?dayLabel(d):new Date(d).toLocaleDateString("vi-VN"));
+}
+function dictWordsExtra(){
+ dictStyle();
+ const app=document.getElementById("app");if(!app)return;
+ const intro=app.querySelector(":scope > .mut");
+ if(intro)intro.textContent="Những từ em đã tra khi làm bài. Nghĩa ghi theo đúng câu em gặp. Ôn mỗi ngày một chút để nhớ lâu.";
+ const due=wDueList(),n=(S.words||[]).length;
+ const card=document.createElement("div");card.className="card goal-card wrv-card";card.id="wrvCard";
+ if(!n)card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div class="mut">Khi luyện tập, bật <b>🔍 Tra từ</b> rồi chạm vào từ em chưa biết, bấm <b>Lưu vào Sổ từ mới</b>. Từ đã lưu sẽ hiện ở đây để em ôn lại.</div>`;
+ else if(due.length)card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div><b>${due.length} từ</b> đến lượt ôn. Em nhìn từ và câu ví dụ, tự nhớ nghĩa, rồi lật thẻ xem em nhớ đúng không.</div><button class="gold big" id="wrvGo" style="margin-top:10px">Ôn ${Math.min(due.length,15)} từ ngay</button>`;
+ else{const nx=Math.min(...S.words.map(wDue));card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div class="mut">Em đã ôn hết các từ đến hạn. Lượt ôn tới: <b>${esc(wNext({rv:{due:nx}}).replace(/^Ôn lại: /,"").replace(/^Ôn lại sau /,"sau "))}</b>.</div>`;}
+ const top=app.querySelector(".top");if(top&&intro)intro.after(card);else if(top)top.after(card);else app.prepend(card);
+ const go=document.getElementById("wrvGo");if(go)go.onclick=()=>wordReview();
+ const grid=app.querySelector(".wordgrid");
+ if(grid){
+  grid.innerHTML=S.words.map((w,i)=>({w,i})).reverse().map(({w})=>{const ex=wExample(w);const box=w.rv?w.rv.box:0;
+   return`<div class="wcard"><b>${esc(w.w)}</b>${w.pos&&DPOS[w.pos]?`<i class="wpos">${esc(DPOS[w.pos])}</i>`:""}<span>${esc(w.m)}</span>${ex?`<div class="wex">${wHi(ex,w.w)}</div>`:""}<div class="wst ${wDue(w)<=now()?"due":""}">${box>=3?"⭐ ":""}${esc(wNext(w))}</div></div>`;}).join("");
+ }else{
+  const empty=[...app.querySelectorAll(".card .mut")].find(x=>/Chưa có từ nào/.test(x.textContent));
+  if(empty)empty.textContent="Chưa có từ nào. Khi luyện tập, bật 🔍 Tra từ rồi chạm vào từ em chưa biết để xem nghĩa và lưu vào đây.";
+ }
+}
+function wordReview(){
+ const due=wDueList().slice(0,15);
+ if(!due.length)return wordsPage();
+ DX.rev={q:due.map(x=>x.i),seen:{},yes:0,no:0,done:0,flipped:false,total:due.length};
+ emit("word_review_start",{n:due.length});
+ wrvShow();
+}
+function wrvShow(){
+ const R=DX.rev;if(!R)return;
+ if(!R.q.length)return wrvEnd();
+ const i=R.q[0],w=S.words[i];R.flipped=false;
+ const ex=wExample(w);
+ render(`<div class="top"><h1>🃏 Ôn từ</h1><button class="link" onclick="DX.rev=null;wordsPage()">Về Sổ từ mới</button></div>
+ <div class="bar wrv-bar"><i style="width:${Math.round(100*R.done/Math.max(1,R.done+R.q.length))}%"></i></div>
+ <div class="mut small">Còn ${R.q.length} thẻ · đã nhớ ${R.yes}</div>
+ <div class="card wrv" id="wrv">
+  <div class="wrv-w">${esc(w.w)}</div>${w.pos&&DPOS[w.pos]?`<div class="wrv-pos">${esc(DPOS[w.pos])}</div>`:""}
+  ${ex?`<div class="wrv-ex">${wHi(ex,w.w)}</div>`:""}
+  <div id="wrvBack" class="wrv-back" hidden><div class="wrv-m">${esc(w.m)}</div><div class="mut small">Nghĩa trong câu em đã gặp</div></div>
+  <div id="wrvAct"><div class="mut small" style="margin:12px 0 4px">Em tự nhớ nghĩa trong đầu, rồi lật thẻ.</div><button class="pri big" id="wrvFlip">Lật thẻ xem nghĩa</button></div>
+ </div>`);
+ document.getElementById("wrvFlip").onclick=wrvFlip;
+}
+function wrvFlip(){
+ const R=DX.rev;if(!R||R.flipped)return;R.flipped=true;
+ document.getElementById("wrvBack").hidden=false;
+ document.getElementById("wrvAct").innerHTML=`<div class="mut small" style="margin:12px 0 4px">Em nhớ đúng nghĩa này không?</div><div class="wrv-btns"><button class="big wrv-no" id="wrvNo"><span class="k">1</span> Chưa nhớ</button><button class="big wrv-yes" id="wrvYes"><span class="k">2</span> Nhớ rồi</button></div>`;
+ document.getElementById("wrvNo").onclick=()=>wrvAnswer(false);
+ document.getElementById("wrvYes").onclick=()=>wrvAnswer(true);
+}
+function wrvAnswer(ok){
+ const R=DX.rev;if(!R||!R.flipped)return;
+ const i=R.q.shift(),w=S.words[i];const t=now();
+ const rv=w.rv||(w.rv={box:0,due:t,n:0,ok:0});
+ rv.n=(rv.n||0)+1;rv.last=t;
+ if(ok){rv.ok=(rv.ok||0)+1;rv.box=Math.min(DINT.length-1,(rv.box||0)+1);rv.due=t+DINT[rv.box];R.yes++;R.done++;}
+ else{
+  rv.box=0;rv.due=t+DINT[0];R.no++;
+  // "Chưa nhớ": quay lại sau 3 thẻ trong lượt này (tối đa 3 lần mỗi lượt), rồi 10 phút sau
+  R.seen[i]=(R.seen[i]||0)+1;
+  if(R.seen[i]<3)R.q.splice(Math.min(3,R.q.length),0,i);else R.done++;
+ }
+ save();
+ emit("word_review",{word:w.w,ok,box:rv.box,item:w.item||null});
+ wrvShow();
+}
+function wrvEnd(){
+ const R=DX.rev;DX.rev=null;
+ const left=(S.words||[]).filter(w=>wDue(w)>now());
+ const nx=left.length?Math.min(...left.map(wDue)):null;
+ emit("word_review_end",{n:R.total,yes:R.yes,no:R.no});
+ render(`<div class="onb done"><div class="emo">🃏</div><h1>Xong lượt ôn từ!</h1><p>Em ôn <b>${R.total}</b> từ, bấm "Nhớ rồi" <b>${R.yes}</b> lần${R.no?`, "Chưa nhớ" ${R.no} lần`:""}.</p>
+ <p class="mut">${nx?"Từ em nhớ sẽ quay lại sau 1, 3, 7… ngày; từ chưa nhớ quay lại sớm hơn. "+esc(wNext({rv:{due:nx}}))+".":"Từ em nhớ sẽ quay lại sau 1, 3, 7… ngày để em nhớ lâu."}</p>
+ <button class="pri big" onclick="wordsPage()">Về Sổ từ mới</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
+}
+
+/* ---- CSS (một lần) ---- */
+function dictStyle(){
+ if(document.getElementById("dictCss"))return;
+ const s=document.createElement("style");s.id="dictCss";
+ s.textContent=`.dictbar{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.chips .dictbar{margin-left:auto}
+.dict-tg{padding:4px 12px;font-size:13px;border-radius:999px;border-width:1.5px;box-shadow:0 2px 0 var(--line);font-weight:600;color:var(--mut)}
+.dict-tg[aria-pressed=true]{background:var(--acc-soft);border-color:#C9CCFF;color:var(--acc-d);box-shadow:0 2px 0 #C9CCFF}
+.dict-tg .i{font-size:12px}
+.dict-tip{font-size:12px;color:var(--mut)}
+.dict-off{font-size:12px;color:var(--mut)}
+body.dict-on #ic .dw{cursor:pointer;text-decoration:underline dotted #C3C9EA;text-decoration-thickness:1.5px;text-underline-offset:4px;border-radius:4px;transition:background .12s}
+body.dict-on #ic .dw:hover{background:var(--acc-soft);text-decoration-color:var(--acc)}
+body.dict-on #ic .dw.on{background:var(--star-soft);text-decoration-color:#E09B00;box-shadow:0 0 0 2px var(--star-soft)}
+#dpop{position:absolute;z-index:35;background:#fff;border:1.5px solid var(--line2);border-radius:16px;padding:12px 14px 12px;box-shadow:0 10px 30px #1B214733;font-size:15px;animation:fade .15s ease-out}
+#dpop .dp-x{position:absolute;top:4px;right:6px;border:0;box-shadow:none;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--mut)}
+#dpop .dp-e+.dp-e{border-top:1px dashed var(--line2);margin-top:10px;padding-top:10px}
+#dpop .dp-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding-right:22px}
+#dpop .dp-h b{font-size:19px;color:var(--acc-d)}
+#dpop .dp-pos{font-size:12px;background:var(--mist);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut)}
+#dpop .dp-lem{font-size:12px;color:var(--mut)}
+#dpop .dp-m{font-size:17px;font-weight:700;margin-top:4px;line-height:1.4}
+#dpop .dp-note{font-size:12px;color:var(--mut);margin-top:2px}
+#dpop .dp-miss{color:var(--mut);margin-top:6px}
+#dpop .dp-save{display:block;width:100%;margin-top:10px;padding:8px 12px;font-size:14px;border-radius:12px;background:var(--leaf-soft);border-color:#9FDDC2;color:var(--leaf-d);box-shadow:0 2px 0 #9FDDC2}
+#dpop .dp-save.done{background:#fff;color:var(--leaf-d);opacity:1;box-shadow:none;border-style:dashed}
+.wcard .wpos{display:block;font-style:normal;font-size:12px;color:var(--mut);margin:-2px 0 2px}
+.wcard span{display:block;color:var(--ink);font-weight:600}
+.wcard .wex{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.45}
+.wcard .wex mark,.wrv-ex mark{background:var(--star-soft);color:inherit;border-radius:4px;padding:0 2px;font-weight:700}
+.wcard .wst{font-size:12px;color:var(--mut);margin-top:6px}
+.wcard .wst.due{color:var(--amber);font-weight:700}
+.wrv{text-align:center;padding:26px 18px}
+.wrv-w{font-size:34px;font-weight:800;color:var(--acc-d);letter-spacing:-.01em}
+.wrv-pos{font-size:13px;color:var(--mut)}
+.wrv-ex{font-size:17px;margin:14px auto 0;max-width:520px;line-height:1.55;background:#F8F9FF;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.wrv-back{margin-top:16px;animation:fade .2s ease-out}
+.wrv-m{font-size:24px;font-weight:800;color:var(--leaf-d)}
+.wrv-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wrv-btns .k{display:inline-block;font-size:12px;border:1.5px solid currentColor;border-radius:6px;padding:0 5px;margin-right:4px;opacity:.6}
+.wrv-no{background:var(--coral-soft);border-color:#F5B5AC;color:var(--coral-d);box-shadow:0 3px 0 #F5B5AC}
+.wrv-yes{background:var(--leaf-soft);border-color:#9FDDC2;color:var(--leaf-d);box-shadow:0 3px 0 #9FDDC2}
+.wrv-bar{margin-top:6px}
+.shelf .wdue{display:block;font-size:12px;color:var(--amber);font-weight:700}`;
+ document.head.appendChild(s);
+}
+
+/* ---- móc vào luồng có sẵn ---- */
+hook("nextPrac",function(o,a){const r=o.apply(this,a);try{dictDecorate();}catch(e){console.warn("dict",e);}return r;});
+hook("render",function(o,a){dictClose();document.body.classList.remove("dict-on");return o.apply(this,a);});
+hook("wordsPage",function(o,a){DX.rev=null;const r=o.apply(this,a);try{dictWordsExtra();}catch(e){console.warn("dict",e);}return r;});
+hook("home",function(o,a){
+ const r=o.apply(this,a);
+ try{const b=document.querySelector('#app .shelf button[onclick="wordsPage()"]');const n=S?wDueList().length:0;if(b&&n){dictStyle();b.insertAdjacentHTML("beforeend",`<span class="wdue">${n} từ cần ôn</span>`);}}catch(e){}
  return r;
 });
 
