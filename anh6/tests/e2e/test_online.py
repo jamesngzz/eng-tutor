@@ -410,8 +410,18 @@ def test_set_old_or_rushed_items_few_stars(page, site, chi):
     # dạng có ít câu (G_PREP 11 câu hiện sau dedup.js) để bộ thứ hai chỉ còn 1 câu mới; R_COMP từ 09/12 có >100 câu nên bộ 2 toàn câu mới
     do_set(pg, "G_PREP", skip_ms=12000)
     pg.wait_for_selector("text=Xong bộ")
-    do_set(pg, "G_PREP", skip_ms=12000)     # làm lại ngay: phần lớn câu cũ
+    # 09/12 chọn câu không lặp: còn 2 câu mới < 5 → máy không mở bộ, báo em, không ra câu cũ
+    pg.evaluate("startSet('G_PREP')")
+    pg.wait_for_selector("text=Dạng này em đã làm hết câu mới")
+    assert pg.evaluate("SETST") is None
+    # server vẫn tự chấm: giả lập bộ lỡ ra câu cũ (ví dụ máy khác chưa tải bài mới) → 0 sao, có giải thích
+    pg.evaluate("""()=>{const q=[...new Set(S.attempts.filter(a=>a.s==='G_PREP'&&a.mode!=='diag').map(a=>a.id))];
+      window.__pc0=pickCount;window.__pi0=pickItem;
+      window.pickCount=(sk,m)=>sk==='G_PREP'&&m==='set'?q.length:__pc0(sk,m);
+      window.pickItem=(sk,m)=>sk==='G_PREP'&&m==='set'?BYID[q.shift()]:__pi0(sk,m);}""")
+    do_set(pg, "G_PREP", skip_ms=12000)     # làm lại ngay: toàn câu cũ
     pg.wait_for_selector("text=câu em đã làm trong 3 ngày qua")
+    pg.evaluate("window.pickCount=__pc0;window.pickItem=__pi0")
     do_set(pg, "SIGN")                       # câu mới nhưng bấm liền tay (< 3 giây/câu)
     pg.wait_for_selector("text=làm vội")
     synced(pg)
@@ -439,7 +449,8 @@ def test_review_due_reward_and_lapse_penalty(page, site, chi):
     assert pg.locator("#reviewCard button").count() == 0
     # qua 3 ngày: lùi giờ server của dòng "thạo" và hạn ôn trên máy em
     db("update star_ledger set created_at = created_at - interval '3 days' where student_code = %s and reason_key like 'mas:%%'", code)
-    pg.evaluate("['SVA','DO'].forEach(k=>S.mastery[k].due=Date.now()-1000);save();home()")
+    # bài đã làm cũng lùi 3 ngày (09/12 chọn câu không lặp: câu làm trong 2–3 ngày qua không được hỏi ôn / luyện lại)
+    pg.evaluate("S.attempts.forEach(a=>{a.ts-=3*DAY});['SVA','DO'].forEach(k=>{S.mastery[k].mastered-=3*DAY;S.mastery[k].due=Date.now()-1000});save();home()")
     pg.wait_for_selector("#reviewCard:has-text('2 mục đến hạn ôn lại')")
     assert pg.locator("#goalCard").count() == 1
     pg.click("#reviewCard button:has-text('Ôn ngay')")

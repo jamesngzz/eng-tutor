@@ -131,7 +131,7 @@ function home(){
  if(!S)return pickCode();
  ensure();if(!S.onboarded)return onboarding(0);
  const L=ledger(S),md=mainDone(),pr=md?predict(S):null,pl=plan9(),gaps=md?kpGaps():[];
- const due=[...activeKPs(),...EXAM_SK].filter(k=>{const m=S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=now();}).length;
+ const due=[...activeKPs(),...EXAM_SK].filter(k=>{const m=S.mastery[k];return m&&m.mastered&&m.stage<3&&m.due<=now()&&canPick(k,"review");}).length;
  const nNotes=Object.keys(S.notes).length;
  const gl=allGifts().sort((a,b)=>(a.stars??999)-(b.stars??999));
  // quà gợi ý ở cột phụ: món đủ sao đắt nhất + vài món sắp đủ
@@ -262,13 +262,30 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const n=Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length);return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${n}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
  ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
-function startSet(sk){pracScope="exam";sessionCount=0;force=null;SETST={sk,n:Math.min(SET_N,ITEMS.filter(i=>i.s===sk).length),done:0,first:0,t0:now()};nextPrac();}
+function startSet(sk){
+ pracScope="exam";sessionCount=0;force=null;
+ const fc=pickCount(sk,"set");
+ if(fc<NOREP.setMin){SETST=null;return setDry(sk);}
+ SETST={sk,n:Math.min(SET_N,fc),done:0,first:0,t0:now()};nextPrac();
+}
+/* Hết câu mới cho một dạng: không lặp câu cũ, báo em ngày có lại câu mới */
+function setBack(sk){
+ const fd=freshDaysN()*DAY,h=itemHist(sk),pool=ITEMS.filter(i=>i.s===sk),fc=pickCount(sk,"set");
+ const back=pool.filter(i=>h[i.id]&&now()-h[i.id].last<fd).map(i=>h[i.id].last+fd).sort((a,b)=>a-b);
+ return back[Math.max(0,NOREP.setMin-fc-1)]||null;
+}
+function setDry(sk){
+ const b=setBack(sk),d=b?new Date(b):null;
+ render(`<div class="onb"><div class="emo">🌱</div><h1>${esc(SKILLS[sk].n)}</h1><p>Dạng này em đã làm hết câu mới. Quay lại sau ${freshDaysN()} ngày hoặc chọn dạng khác nhé.</p>
+ <p class="mut small">Chị không cho làm lại câu em vừa làm: làm lại ngay thì em nhớ đáp án chứ không phải hiểu bài.${d?` Dạng này có lại câu mới từ ngày ${d.getDate()}/${d.getMonth()+1}.`:""}</p>
+ <button class="pri big" onclick="examMenu()">Chọn dạng khác</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
+}
 function finishSet(){
  const s=SETST;SETST=null;ensure();const ts=now();
  const bonus=s.first>=Math.ceil(.8*s.n)?STAR_RULES.examSetBonus:0;
@@ -337,18 +354,24 @@ function respOK(){if(sel==null||String(sel).trim()===""){alert("Em chọn hoặc
 
 /* ---- Luyện tập (vòng luyện tầng A), dùng cho Bước 2 (kiến thức) và Bước 3 (dạng đề) ---- */
 let PR=null;
+const NOREP_DRY="Mục này em đã làm hết câu mới hôm nay. Câu vừa sai sẽ quay lại sau ít nhất 1 ngày để em thử lại; câu tiếp chị chuyển sang mục khác.";
 function startPrac(scope){pracScope=scope;sessionCount=0;force=null;nextPrac();}
 function nextPrac(){
  if(SETST&&SETST.done>=SETST.n)return finishSet();
  const pk=SETST?{sk:SETST.sk,mode:"prac"}:pickSkill(pracScope);
+ if(!pk&&NOREP.dry.length){const kp=pracScope==="kp";render(`<div class="onb done"><div class="emo">🌙</div><h1>${kp?"Hôm nay em đã làm hết câu mới của các mục cần luyện":"Hết câu mới cần luyện hôm nay"}</h1><p>Chị không cho làm lại câu em vừa làm: làm lại ngay thì em nhớ đáp án chứ không phải nhớ cách làm.</p><p class="mut">Mai em quay lại nhé: câu em làm sai sẽ quay lại để em thử lần nữa.${kp?" Bây giờ em sang luyện dạng đề.":""}</p><button class="pri big" onclick="${kp?"examMenu()":"home()"}">${kp?"Sang luyện dạng đề":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  if(!pk){render(`<div class="onb done"><div class="emo">${pracScope==="kp"?"🎉":"🌙"}</div><h1>${pracScope==="kp"?"Xong phần luyện kiến thức!":"Hết câu cần luyện hôm nay"}</h1><p class="mut">${pracScope==="kp"?"Em đã luyện hết các mục kiến thức cần luyện. Sang Bước 3: luyện theo dạng đề thi.":"Em quay lại vào ngày mai để ôn lại nhé."}</p><button class="pri big" onclick="${pracScope==="kp"?"startPrac('exam')":"home()"}">${pracScope==="kp"?"Sang Bước 3":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  const {sk,mode}=pk;lastSkill=sk;
- const it=pickItem(sk);curOpts=prepOpts(it);
+ const it=pickItem(sk,SETST?"set":mode);
+ if(!it){if(SETST){SETST.n=SETST.done;return SETST.done?finishSet():setDry(sk);}force=null;return home();}  // không còn câu chưa lặp (máy khác vừa làm): không ra câu cũ
+ if(NOREP.note&&NOREP.note!==sk)toast(`Mục ${esc(SKILLS[NOREP.note].n)} em đã làm hết câu mới hôm nay. Chị chuyển sang mục khác.`,4000);
+ NOREP.note=null;curOpts=prepOpts(it);
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
  render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
+ ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
  <div class="card" id="ic">${itemHTML(it,curOpts,false)}
  <div id="fb"></div>
@@ -383,7 +406,7 @@ function pracCheck(){
   PR.finalOK=true;lockItem();if(it.t==="mcq"||it.t==="err")markOpts(it,sel);
   const first=PR.tries===0;record(first,false,null);
   if(!first)force=it.s;
-  $("#fb").innerHTML=`<div class="fb ok"><b>${first?"Đúng rồi!":"Đúng rồi, lần này em sửa được."}</b> ${esc(it.ex)}${PR.newMas?`<div style="margin-top:6px">⭐ Em đã <b>thạo ở nhà</b> mục này. Hai ngày nữa máy sẽ hỏi lại.</div>`:""}${!first?'<div class="small mut" style="margin-top:6px">Câu tiếp theo cùng mục để em chốt lại cách làm.</div>':""}</div>`;
+  $("#fb").innerHTML=`<div class="fb ok"><b>${first?"Đúng rồi!":"Đúng rồi, lần này em sửa được."}</b> ${esc(it.ex)}${PR.newMas?`<div style="margin-top:6px">⭐ Em đã <b>thạo ở nhà</b> mục này. Hai ngày nữa máy sẽ hỏi lại.</div>`:""}${!first?`<div class="small mut" style="margin-top:6px">${SETST||canPick(it.s,"prac")?"Câu tiếp theo cùng mục để em chốt lại cách làm.":NOREP_DRY}</div>`:""}</div>`;
   $("#act").innerHTML=`<button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
   return;
  }
@@ -415,7 +438,8 @@ function showSolution(){
 function selfCode(c){
  if(PR.done)return;PR.done=true;
  record(false,true,c);force=PR.it.s;
- $("#act").innerHTML=`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`;focusNext();
+ const same=SETST||canPick(PR.it.s,"prac");
+ $("#act").innerHTML=same?`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`:`<div class="mut small">${NOREP_DRY}</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
  document.querySelectorAll(".codes button").forEach(b=>b.disabled=true);
 }
 
