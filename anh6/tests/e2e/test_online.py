@@ -82,6 +82,10 @@ def page(browser):
 
     def make():
         c = browser.new_context(viewport={"width": 390, "height": 844}, timezone_id="Asia/Ho_Chi_Minh")
+        # Font Google (@import trong shell.html) đi qua mạng ngoài: khi mạng chập chờn, sự kiện "load" treo tới 30s
+        # → goto/click timeout. Test không cần font thật: trả CSS rỗng, trang dùng font dự phòng (display=swap như máy em mất mạng).
+        c.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
+        c.route("https://fonts.gstatic.com/**", lambda r: r.abort())
         pg = c.new_page()
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and "favicon" not in m.text and "Failed to load resource" not in m.text and errs.append(m.text))
@@ -147,9 +151,12 @@ def diag(pg, wrong=(), limit=200):
         it = pg.evaluate("BYID[S.kd.cur]")
         answer(pg, it, it["s"] not in wrong)
         pg.click("#chk")
-        if pg.evaluate("kdStage") == 2:
-            assert pg.locator("text=Em giữ nguyên").count(), (it, pg.evaluate("document.getElementById('app').innerText.slice(0,600)"))
-            pg.click("text=Em giữ nguyên")
+        # kdStage là biến toàn cục, engine không đặt lại khi bài dò kết thúc → chỉ tin nó khi còn đang dò.
+        if pg.evaluate("!!(S.kd&&!S.kd.done)&&kdStage===2"):
+            # nút nằm trong #act; "text=Em giữ nguyên" khớp cả lời gợi ý trong #fb (đứng trước) nên sẽ bấm nhầm vào chữ
+            keep = pg.locator("#act button:has-text('Em giữ nguyên')")
+            assert keep.count() == 1, (it, pg.evaluate("document.getElementById('app').innerText.slice(0,600)"))
+            keep.click()
         n += 1
     return n
 
@@ -247,7 +254,8 @@ def test_offline_10_answers_no_loss_no_dup(page, site, chi):
     pg.route("**/rest/v1/**", lambda r: r.abort())
     for _ in range(10):
         it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
-    pg.wait_for_timeout(2500)
+    # lần gửi đầu chạy 2 giây sau câu cuối (schedule(2000)) rồi mới báo chờ mạng: chờ theo điều kiện, không ngủ cố định
+    pg.wait_for_function("(document.getElementById('syncdot')||{}).innerText?.includes('Đang chờ mạng')", timeout=10000)
     assert "Đang chờ mạng" in pg.locator("#syncdot").inner_text()
     assert chi.answers(code) == []
     pg.unroute("**/rest/v1/**")
@@ -261,8 +269,12 @@ def test_offline_10_answers_no_loss_no_dup(page, site, chi):
 def test_two_devices_same_student(page, site, chi):
     code, pw = chi.new_student()
     a, b = page(), page()
+    # đăng nhập cả hai máy trước: nếu máy b đăng nhập sau khi máy a đã tự lưu (debounce 15s) thì b nhận bài của a
+    # (đúng thiết kế) và không còn màn chào → onboard(b) hỏng tuỳ tốc độ máy
     for pg in (a, b):
-        login(pg, site, code, pw); onboard(pg); pg.click("button:has-text('Bắt đầu')")
+        login(pg, site, code, pw)
+    for pg in (a, b):
+        onboard(pg); pg.click("button:has-text('Bắt đầu')")
     for pg in (a, b):
         for _ in range(3):
             it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
@@ -329,8 +341,12 @@ def test_gift_add_redeem_teacher_gives(page, site, chi):
     msgs = []
     pg.on("dialog", lambda d: msgs.append(d.message))
     pg.click("button.gift:has-text('Sticker')"); pg.click("text=Xin đổi quà")
-    pg.wait_for_timeout(500)
-    assert "Cần có mạng để đổi quà. Bài làm của em vẫn được lưu." in msgs
+    off = "Cần có mạng để đổi quà. Bài làm của em vẫn được lưu."
+    for _ in range(100):  # chờ hộp thoại báo lỗi mạng (sau hộp xác nhận), tối đa 5s, thay vì ngủ cố định 500ms
+        if off in msgs:
+            break
+        pg.wait_for_timeout(50)
+    assert off in msgs, msgs
 
 
 def test_login_required_and_errors(page, site, chi):
