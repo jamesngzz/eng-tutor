@@ -37,6 +37,8 @@ const KB_PERSONA=[
   "3–4 câu đầu làm sai thật (chọn đáp án em nghĩ là đúng), đọc lời giải; bị bắt đọc lại thì đọc kỹ; sau đó làm chậm và đúng. Xem độ chắc tụt rồi lên lại, khoảng 10–12 câu thì thạo."],
  ["au","PODD","Em biết bài nhưng ẩu",
   "Làm chậm, đúng; thỉnh thoảng (1 trong 3 câu) bấm vội và chọn bừa. Mỗi lần ẩu độ chắc tụt mạnh, thạo cần 13–15 câu thay vì 7–9."],
+ ["hotu","WFX","Họ từ (mới)",
+  "Đọc thẻ bài học. Thử viết một dạng khác cùng họ (ví dụ tính từ thay cho trạng từ) để xem gợi ý \"Em viết tính từ…\". Sau mỗi câu xem bảng họ từ, bấm Lưu; rồi vào Sổ từ mới → Ôn từ để ôn cả họ. Ở bài đọc hiểu, bật Tra từ, chạm vào từ như colourful, unfriendly để xem họ từ."],
  ["vung","COMP1","Em vững, cẩn thận",
   "Đọc kỹ, làm đúng hết. Thạo sau khoảng 5–7 câu, không bị gõ búa, không có màn “rối”."]
 ];

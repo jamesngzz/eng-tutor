@@ -26,8 +26,9 @@ PROBE = r"""(oldIds) => {
     out.newIds.push(it.id);
     const bad = m => out.errors.push(it.id + ": " + m);
     if (!SKILLS[it.s]) bad("mã dạng không có trong SKILLS");
-    if ((it.t === "mcq" || it.t === "txt") && !it.src) bad("câu mới thiếu src");
-    if (it.kind) bad("câu đề thi không được có kind");
+    const kp = it.kind === "kp" && it.s === "WFX";  // 10/12: câu luyện mục Họ từ (wordfam.js) là câu kiến thức, không phải câu đề
+    if ((it.t === "mcq" || it.t === "txt") && !it.src && !kp) bad("câu mới thiếu src");
+    if (it.kind && !kp) bad("câu đề thi không được có kind");
     if (!it.ex || it.ex.length < 3) bad("thiếu ex");
     if (it.pas && !PASSAGES[it.pas]) bad("không có đoạn văn " + it.pas);
     if (it.t === "mcq") {

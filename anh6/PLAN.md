@@ -695,3 +695,10 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Thẻ bài học thêm COMP1, PODD.
 - A6-99: thẻ "Thử thuật toán" v2: 5 vai (mù mờ, vội, học dần, ẩu, vững) × mục kho lớn (COMP1, PODD), nút đặt lại riêng mục đó về Hổng.
 - Mô phỏng 5 vai × 2 mục × 3 lần trên engine thật: vững thạo sau 4–14 câu; ẩu 8–20; học dần 10–17 (bị bắt đọc lại 1 lần); vội không thạo sau 20 câu, bị nhắc 3–4 lần; mù mờ bị dừng + báo chị sau 6–13 câu.
+
+## 10/12 (chiều) · Họ từ + từ điển bài đọc
+- `src/wordfam.js` (agent soạn, chị duyệt sau): AFFIX (21 phụ tố đã học + 7 phụ tố `extra` chỉ để ghi họ), WFAM 90 họ từ (mọi họ của câu WF/WF4/ADJ cũ + từ có phụ tố trong đoạn đọc + chủ đề Unit 1–6), 146 câu luyện mục mới WFX. Bỏ 3 câu khó hiểu (right to education, naturally curly, in agreement).
+- `src/wordfam_kp.js`: SKILLS.WFX (không vào KPS/KP_ORDER → bài dò, golden giữ nguyên; probe golden bỏ WFX khỏi danh sách dạng để chuỗi ngẫu nhiên như cũ). Câu WFX thêm vào BYID cuối wordfam.js.
+- `src/wordfam_ui.js`: activeKPs + WFX; kpStatus(WFX) = mức thấp hơn của WF4/ADJ, tối thiểu Ẩu (S.kd.res.WFX đặt tay thì theo đó); từ điển hiện cả họ (ẩn nếu họ chứa đáp án/lựa chọn của câu đang làm); lưu theo họ (S.words[].fam); Sổ từ mới, Ôn từ hiện cả họ; sau câu từ loại hiện họ của đáp án + nút lưu; gợi ý theo họ ("Em viết tính từ… chỗ này cần trạng từ"); CAUSE_HINT cho 11 nhãn lỗi từ loại; LESSONS.WFX.
+- `src/dict_pas_a.js`, `dict_pas_b.js` (2 agent): nghĩa theo ngữ cảnh cho 67 đoạn đọc còn thiếu (1.051 mục), bỏ từ dễ (zipf ≥ 5), không giải nghĩa từ đang bị hỏi.
+- A6-99: thêm vai "Họ từ (mới)".
