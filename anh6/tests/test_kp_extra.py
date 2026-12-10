@@ -103,3 +103,13 @@ def test_het_cau_unit_khac_van_lay_unit4(pg):
     assert pg.evaluate("SETST.n") == min(10, u4)
     r = pg.evaluate(RUN, {"ok": True, "max": 10})
     assert len(r["ids"]) == min(10, u4) and all(pg.evaluate(f"BYID['{i}'].u") == 4 for i in r["ids"])
+
+
+def test_cham_nhieu_cho_trong_dau_gach_khong_can_cach(pg):
+    # 10/12 em báo: gõ "go/read" bị chấm sai dù đáp án là "go / read"
+    bad = pg.evaluate("""()=>{const out=[];for(const it of Object.values(BYID)){if(it.t!=="txt")continue;
+     for(const a of it.ans){if(a.indexOf("/")<0)continue;
+      for(const v of [a.replace(/\\s*\\/\\s*/g,"/"),a.replace(/\\s*\\/\\s*/g," /"),a.replace(/\\s*\\/\\s*/g,"/ ")])
+       if(!grade(it,v).ok)out.push(it.id+": "+v);}}return out;}""")
+    assert bad == []
+    assert pg.evaluate("grade({t:'txt',ans:['go / read']},'goes/read').ok") is False

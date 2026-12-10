@@ -41,6 +41,9 @@ function grade(it,resp){
  if(it.kind==="kp")r=stripCtx(it.q,r);
  const A=it.ans.map(norm);
  if(A.includes(r))return{ok:true};
+ // Câu nhiều chỗ trống "a / b" (10/12, em gõ "go/read" bị chấm sai): khoảng trắng quanh dấu / không tính
+ const sl=x=>x.replace(/\s*\/\s*/g," / ");
+ if(r.indexOf("/")>=0&&A.map(sl).includes(sl(r)))return{ok:true};
  // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
  if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
