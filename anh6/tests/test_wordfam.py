@@ -5,6 +5,9 @@ from playwright.sync_api import sync_playwright
 from test_pick_norep import SETUP
 
 ANH6 = pathlib.Path(__file__).resolve().parent.parent
+OK_ONLY = """()=>{cur.t0=Date.now()-9000;PR.unlockAt=0;const it=PR.it;
+  if(it.t==='mcq'){sel=it.ans;}else{const a=Array.isArray(it.ans)?it.ans[0]:it.ans;const ti=document.getElementById('ti');ti.value=a;sel=a;}pracCheck();}"""
+OK_NEXT = OK_ONLY.replace("pracCheck();}", "pracCheck();nextPrac();}")
 
 
 @pytest.fixture(scope="module")
@@ -39,34 +42,27 @@ def test_ho_tu_cua_cac_cau_tu_loai_cu(pg):
     assert not miss, miss
 
 
-def test_muc_WFX_khong_vao_bai_do_va_bat_sau_bai_do(pg):
+def test_ho_tu_va_tu_moi_khong_phai_muc_kien_thuc(pg):
     assert pg.evaluate("!KP_ORDER.includes('WFX')&&!KP_CLC.includes('WFX')")
     pg.evaluate(SETUP, {"st": {}})
-    pg.evaluate("delete S.kd.res.WFX")
-    assert pg.evaluate("activeKPs().includes('WFX')") and pg.evaluate("kpStatus('WFX')") == "AU"      # vững WF4, ADJ vẫn luyện
-    pg.evaluate("S.kd.res.WF4.status='HONG'")
-    assert pg.evaluate("kpStatus('WFX')") == "HONG"
-    pg.evaluate("S.kd={queue:[],pos:0,res:{},used:{}}")
-    assert pg.evaluate("kpStatus('WFX')") is None                                                     # chưa làm bài dò
+    assert not pg.evaluate("activeKPs().includes('WFX')||activeKPs().includes('VOCR')")      # 10/12 tối: bài tập, không phải bài học
 
 
 def test_sau_cau_tu_loai_hien_ho_tu_va_luu_theo_ho(pg):
-    pg.evaluate(SETUP, {"st": {"WFX": "HONG"}})
-    pg.evaluate("S.words=[];practiceSkill('WFX')")
-    if pg.locator("#lsgo").count():
-        pg.evaluate("lessonDone('WFX')")
+    pg.evaluate(SETUP, {"st": {}})
+    pg.evaluate("S.words=[];startVocab()")
+    for _ in range(10):
+        if pg.evaluate("PR.it.s") == "WFX": break
+        pg.evaluate(OK_NEXT)
     assert pg.evaluate("PR.it.s") == "WFX"
     assert pg.evaluate("DX.pol&&!!DX.pol.off")                                                       # không tra từ trong câu từ loại
     pg.evaluate("""()=>{const it=PR.it;cur.t0=Date.now()-9000;PR.unlockAt=0;const ti=document.getElementById('ti');ti.value=it.ans[0];sel=it.ans[0];pracCheck();}""")
-    pg.wait_for_selector(".wf-after .wf")
+    pg.wait_for_selector(".wf-after .wf .wf-logic")
     pg.click("#wfSaveBtn")
     w = pg.evaluate("S.words.at(-1)")
     assert w["fam"] and w["src"] == "fam"
-    pg.evaluate("wordsPage()")
+    pg.evaluate("SETST=null;wordsPage()")
     assert pg.locator(".wf-mini").count() == 1
-    pg.evaluate("wordReview()")
-    pg.click("#wrvFlip")
-    assert pg.locator("#wrvBack .wf").count() == 1
 
 
 def test_goi_y_theo_ho_tu(pg):
@@ -116,8 +112,6 @@ def test_tu_moi_trong_bai_doc(pg):
       return{n:its.length,hard:its.filter(i=>i.hard).length,bad,pas:new Set(its.map(i=>i.pas2)).size};}""")
     assert r["n"] >= 250 - 21 and r["pas"] >= 60 and not r["bad"], r
     pg.evaluate(SETUP, {"st": {}})
-    pg.evaluate("delete S.kd.res.VOCR")
-    assert pg.evaluate("activeKPs().includes('VOCR')") and pg.evaluate("kpStatus('VOCR')") == "CHUA"
     assert pg.evaluate("dictPolicy(ITEMS.find(i=>i.s==='VOCR')).off")                                 # không tra từ trong câu hỏi nghĩa
     # đã đọc một đoạn → ưu tiên từ của đoạn đó
     p = pg.evaluate("""()=>{const it=ITEMS.find(i=>i.s==='R_COMP'&&ITEMS.some(v=>v.s==='VOCR'&&v.pas2===i.pas&&!v.hard));
@@ -126,11 +120,12 @@ def test_tu_moi_trong_bai_doc(pg):
 
 
 def test_luu_tu_moi_sau_cau(pg):
-    pg.evaluate(SETUP, {"st": {"VOCR": "CHUA"}})
-    pg.evaluate("S.words=[];practiceSkill('VOCR')")
-    if pg.locator("#lsgo").count():
-        pg.evaluate("lessonDone('VOCR')")
-    pg.evaluate("()=>{cur.t0=Date.now()-9000;PR.unlockAt=0;sel=PR.it.ans;pracCheck();}")
+    pg.evaluate(SETUP, {"st": {}})
+    pg.evaluate("S.words=[];startVocab()")
+    for _ in range(10):
+        if pg.evaluate("PR.it.s") == "VOCR": break
+        pg.evaluate(OK_NEXT)
+    pg.evaluate(OK_ONLY)
     pg.wait_for_selector("#vrSaveBtn")
     pg.click("#vrSaveBtn")
     w = pg.evaluate("S.words.at(-1)")

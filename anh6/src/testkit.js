@@ -4,7 +4,7 @@
    (bản lưu server được ghi đè khi đồng bộ) và dựng sẵn trạng thái để thử các phần mới. Trang chủ của A6-99 có thẻ
    "Kịch bản thử" với nút vào thẳng từng phần. Không đụng em nào khác; sổ sao trên server không bị sửa.
    Không dựng sẵn "ôn nhớ lâu": server chỉ thưởng khi dòng "thạo" trong sổ sao đã đủ 2 ngày, dữ liệu dựng tay sẽ bị từ chối. */
-const KICHBAN={v:3,
+const KICHBAN={v:4,
  hong:["STR","PRS","BE","LESS","DBL"],   // hổng: có thẻ bài học, độ chắc 15%
  au:["INT","ADV","COMP1"],                // ẩu: độ chắc 50%
 };
@@ -37,10 +37,6 @@ const KB_PERSONA=[
   "3–4 câu đầu làm sai thật (chọn đáp án em nghĩ là đúng), đọc lời giải; bị bắt đọc lại thì đọc kỹ; sau đó làm chậm và đúng. Xem độ chắc tụt rồi lên lại, khoảng 10–12 câu thì thạo."],
  ["au","PODD","Em biết bài nhưng ẩu",
   "Làm chậm, đúng; thỉnh thoảng (1 trong 3 câu) bấm vội và chọn bừa. Mỗi lần ẩu độ chắc tụt mạnh, thạo cần 13–15 câu thay vì 7–9."],
- ["hotu","WFX","Họ từ (mới)",
-  "Đọc thẻ bài học. Thử viết một dạng khác cùng họ (ví dụ tính từ thay cho trạng từ) để xem gợi ý \"Em viết tính từ…\". Sau mỗi câu xem bảng họ từ, bấm Lưu; rồi vào Sổ từ mới → Ôn từ để ôn cả họ. Ở bài đọc hiểu, bấm \"📖 Em gặp từ mới\" rồi chạm vào từ như friend, colourful: khung bên phải hiện nghĩa và họ từ."],
- ["tumoi","VOCR","Từ mới trong bài đọc (mới)",
-  "Làm vài bộ Đọc hiểu trước: máy ưu tiên từ của những đoạn em đã đọc. Câu có chip \"⭐ Câu khó\" là từ khó: trong 5 câu liền, máy cho ra nhiều nhất 1 câu khó."],
  ["saivisao","BE","Sai lần 2 (thử bỏ \"vì sao sai\")","Cố tình sai 2 lần một câu để xem màn lời giải mới."],
  ["vung","COMP1","Em vững, cẩn thận",
   "Đọc kỹ, làm đúng hết. Thạo sau khoảng 5–7 câu, không bị gõ búa, không có màn “rối”."]
@@ -56,42 +52,32 @@ function kbReset(sk){
 function kbGo(id){const p=KB_PERSONA.find(x=>x[0]===id);if(!p)return;kbReset(p[1]);S.kbNow=id;save();practiceSkill(p[1]);}
 /* v3 (10/12 tối): kịch bản thử các phần mới (từ mới, ôn nhanh, bỏ "Em sai vì sao", họ từ, câu khó) + các vai thuật toán. */
 const KB_NEW=[
- ["doc","📖 Em gặp từ mới khi đọc","kbRead()",[
+ ["doc","📖 Em gặp từ mới khi đọc (từ điển + họ từ)","kbRead()",[
   "Bấm nút để mở một bộ Đọc hiểu.",
-  "Bấm \"📖 Em gặp từ mới\" (phía trên câu hỏi): các từ được gạch chân.",
-  "Chạm một từ, ví dụ friend, peaceful, colourful: khung bên phải (điện thoại: dưới đáy) hiện nghĩa theo câu, họ từ, câu ví dụ.",
-  "Bấm Lưu. Dòng cuối khung đổi thành \"Sổ từ mới: 1 từ\".",
-  "Chọn một đáp án: khung vẫn mở. Đóng bằng ×, hoặc bấm \"Xong\" để tắt chọn từ."]],
- ["onnhanh","🃏 Ôn nhanh từ mới giữa giờ","kbQuick()",[
-  "Bấm nút: máy cho sẵn 6 từ thật trong Sổ từ mới, đến lượt ôn, rồi vào luyện.",
-  "Thấy màn \"Ôn nhanh 5 từ mới\". Thử \"Để sau 15 phút\": vào câu luyện bình thường.",
-  "Bấm lại nút này rồi chọn \"Ôn ngay\": lật 5 thẻ (Nhớ rồi / Chưa nhớ).",
-  "Xong lượt: bấm \"Làm tiếp bài luyện\" để quay lại đúng chỗ.",
-  "Bình thường máy mời khi có ≥ 5 từ đến lượt, hoặc có từ đến lượt và đã 20 phút từ lần ôn nhanh trước."]],
+  "Bấm nút vàng \"📖 Em gặp từ mới\" phía trên câu hỏi (bật thì nút xanh, các từ được gạch chân).",
+  "Chạm một từ thuộc họ từ, ví dụ friend, peaceful, beautiful: khung bên phải (điện thoại: dưới đáy) hiện nghĩa theo câu, CẢ HỌ TỪ (tô đúng từ em gặp) và mục \"Vì sao có các từ này\" (từ gốc + phụ tố → từ mới).",
+  "Bấm \"Lưu cả họ từ\". Dòng cuối khung: \"Sổ từ mới: 1 từ\".",
+  "Chọn một đáp án: khung vẫn mở. Đóng bằng ×, hoặc bấm \"Xong\"."]],
+ ["vd","📚 Từ vựng mỗi ngày (bài tập riêng, có sao)","kbVocab()",[
+  "Bấm nút: máy cho sẵn 4 từ thật trong Sổ từ mới, đến lượt ôn, rồi mở bộ Từ vựng mỗi ngày (cũng mở được từ thẻ ở trang chủ, ngay dưới lời chào).",
+  "10 câu trắc nghiệm có đúng sai, theo nhóm: 4 câu ôn từ đã lưu → 3 câu họ từ → 3 câu từ mới trong bài đọc.",
+  "Câu họ từ: làm xong thấy cả họ từ và \"Vì sao có các từ này\".",
+  "Xong bộ: được sao như bộ đề (+2, +1 nếu đúng ngay ≥ 8/10). Trang chủ thẻ đổi thành \"✓ Hôm nay em đã làm 1 bộ\".",
+  "Từ ôn đúng: hẹn lại sau 1, 3, 7… ngày; sai hoặc làm vội: mai hỏi lại."]],
  ["sai","❌ Sai lần 2: không phải chọn \"vì sao sai\"","kbGo('saivisao')",[
   "Bấm nút: vào mục \"Dùng be hay do\".",
   "Cố tình sai 2 lần một câu: hiện đáp án, giải thích, và nếu đáp án sai của em là lỗi hay gặp thì có dòng \"Lỗi em vừa mắc\".",
   "Bấm \"Câu tiếp\" được ngay, không phải chọn gì.",
-  "Thử nút \"🤔 Em đọc lời giải rồi mà vẫn chưa hiểu\": hiện \"Chị đã ghi lại…\" và nút mở bài học; máy gắn cờ cho chị."]],
- ["hotu","🔤 Họ từ","kbGo('hotu')",[
-  "Đọc thẻ bài học về loại từ và phụ tố.",
-  "Viết một dạng khác cùng họ (ví dụ tính từ thay cho trạng từ): gợi ý \"Em viết tính từ… chỗ này cần trạng từ\".",
-  "Sau mỗi câu: bảng họ từ của đáp án và nút \"Lưu họ từ\".",
-  "Câu có chip \"⭐ Câu khó\" (homeless, congestion…): trong 5 câu liền, nhiều nhất 1 câu khó."]],
- ["tumoi","📚 Từ mới trong bài đọc","kbGo('tumoi')",[
-  "Làm một bộ Đọc hiểu trước (nút đầu tiên): máy ưu tiên từ của đoạn em đã đọc.",
-  "Hai dạng: chọn nghĩa của từ trong câu trích từ bài, và chọn từ để điền vào câu mới.",
-  "Không tra từ được trong câu này (sẽ lộ nghĩa). Sau mỗi câu có nút lưu từ vào Sổ từ mới."]]
+  "Thử nút \"🤔 Em đọc lời giải rồi mà vẫn chưa hiểu\": hiện \"Chị đã ghi lại…\" và nút mở bài học; máy gắn cờ cho chị."]]
 ];
 function kbRead(){S.kbNow="doc";save();try{localStorage.removeItem("anh6_dict2");DX.on=false;}catch(e){}startSet("R_COMP");}
-function kbQuick(){
- ensure();S.kbNow="onnhanh";
+function kbVocab(){
+ ensure();S.kbNow="vd";
  const its=ITEMS.filter(i=>i.s==="VOCR"&&!i.hard).slice(0,6);
- its.forEach(it=>{const g=(DICT.passages[it.pas2]||{})[it.w]||DICT.common[it.w];if(!g||(S.words||[]).some(x=>x.w===it.w))return;
+ its.slice(0,4).forEach(it=>{const g=(DICT.passages[it.pas2]||{})[it.w]||DICT.common[it.w];if(!g||(S.words||[]).some(x=>x.w===it.w))return;
   S.words.push({w:it.w,m:g[0],pas:it.pas2,ts:now(),item:it.id,src:"kichban",pos:g[1],ex:"",rv:{box:0,due:now()-1,n:0,ok:0}});});
  S.words.forEach(w=>{if(w.rv)w.rv.due=Math.min(w.rv.due,now()-1);});
- S.wqLast=now();S.wqSnooze=0;save();
- SETST=null;practiceSkill("COMP1");
+ save();SETST=null;startVocab();
 }
 function kbTick(id){S.kbDone=S.kbDone||{};S.kbDone[id]=!S.kbDone[id];save();const c=document.getElementById("kbCard");if(c)c.remove();kbCard();}
 function kbCard(){

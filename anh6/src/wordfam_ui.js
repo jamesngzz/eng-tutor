@@ -27,11 +27,31 @@ function wfForm(key,w){
 function wfWords(key){const f=WFAM[key];if(!f)return[];const o=f.forms.map(x=>dLow(x.w));if(f.alt)Object.values(f.alt).forEach(a=>o.push(dLow(a)));return o;}
 // chống lộ đáp án: họ có dạng nào là đáp án / lựa chọn của câu đang làm thì không hiện họ
 function wfSafe(key){const b=DX&&DX.pol&&DX.pol.block;if(!b||!PR||PR.done)return true;return!wfWords(key).some(w=>b.has(w));}
+// từ nào sinh ra từ nào: cha = dạng cùng họ có chung phần đầu dài nhất (tiền tố: bỏ tiền tố)
+function wfParent(f,x){
+ if(!x.aff)return null;
+ if(/-$/.test(x.aff)){const st=dLow(x.w).slice(x.aff.length-1);return f.forms.find(y=>dLow(y.w)===st)||f.forms[0];}
+ // cha hợp lệ: từ ngắn hơn, là phần đầu của từ con (cho phép đổi 1–2 chữ cuối: y → i, bỏ e); ưu tiên đúng loại từ mà phụ tố nhận vào
+ const w=dLow(x.w),from=AFFIX[x.aff]&&AFFIX[x.aff].from;let best=null,bs=-1;
+ f.forms.forEach(y=>{if(y===x)return;const v=dLow(y.w);if(v.length>=w.length)return;
+  let i=0;while(i<v.length&&v[i]===w[i])i++;if(i<v.length-2)return;
+  const sc=(y.pos===from?100:0)+v.length;if(sc>bs){bs=sc;best=y;}});
+ return best||f.forms.find(y=>!y.aff)||f.forms[0];
+}
+function wfLogic(key){
+ const f=WFAM[key];if(!f)return"";const base=f.forms.find(x=>!x.aff)||f.forms[0];
+ const rows=f.forms.filter(x=>x!==base).map(x=>{
+  if(!x.aff)return`<li><b>${esc(base.w)}</b> → <b>${esc(x.w)}</b> (${esc(WF_POS[x.pos]||x.pos)}): dạng đặc biệt, phải nhớ.</li>`;
+  const pa=wfParent(f,x)||base,A=AFFIX[x.aff];
+  const op=/-$/.test(x.aff)?`${esc(x.aff)} + <b>${esc(pa.w)}</b>`:`<b>${esc(pa.w)}</b> + ${esc(x.aff)}`;
+  return`<li>${op} → <b>${esc(x.w)}</b> (${esc(WF_POS[x.pos]||x.pos)})${A?`: ${esc(x.aff)} = ${esc(A.vi)}`:""}</li>`;});
+ return`<div class="wf-logic"><div class="wf-h">Vì sao có các từ này</div><div>Từ gốc: <b>${esc(base.w)}</b> (${esc(WF_POS[base.pos]||base.pos)}) = ${esc(base.vi)}</div>${rows.length?`<ul>${rows.join("")}</ul>`:""}</div>`;
+}
 function wfHTML(key,cur){
  const f=WFAM[key];if(!f)return"";
  const c=cur?wfForm(key,cur):null;
  const aff=c&&c.aff&&AFFIX[c.aff]?`<div class="wf-rule"><b>${esc(c.aff)}</b>: ${esc(AFFIX[c.aff].vi)}</div>`:"";
- return`<div class="wf"><div class="wf-h">Họ từ</div>${f.forms.map(x=>`<div class="wf-r${c===x?" on":""}"><b>${esc(x.w)}</b><i>${esc(WF_POS[x.pos]||x.pos)}</i>${x.aff?`<span class="wf-a">${esc(x.aff)}</span>`:""}<span class="wf-m">${esc(x.vi)}</span></div>`).join("")}${aff}</div>`;
+ return`<div class="wf"><div class="wf-h">Họ từ</div>${f.forms.map(x=>`<div class="wf-r${c===x?" on":""}"><b>${esc(x.w)}</b><i>${esc(WF_POS[x.pos]||x.pos)}</i>${x.aff?`<span class="wf-a">${esc(x.aff)}</span>`:""}<span class="wf-m">${esc(x.vi)}</span></div>`).join("")}${wfLogic(key)}</div>`;
 }
 function wfSaved(key){return(S.words||[]).some(x=>x.fam===key);}
 function wfSaveFam(key,w,ex,src){
@@ -46,8 +66,10 @@ function wfSaveFam(key,w,ex,src){
 /* ---- popup từ điển: thêm họ từ ---- */
 hook("dictEntryHTML",function(o,a){
  const [label,hit,which]=a;let h=o.apply(this,a);
- if(typeof WFAM==="undefined"||!hit||hit.p==="name")return h;
- const key=wfKey(hit.lem||hit.k||label)||wfKey(label);if(!key||!wfSafe(key))return h;
+ if(typeof WFAM==="undefined"||(hit&&hit.p==="name"))return h;
+ const key=(hit&&wfKey(hit.lem||hit.k||label))||wfKey(label);if(!key||!wfSafe(key))return h;
+ if(!hit){const x=wfForm(key,label);if(!x)return h;
+  return`<div class="dp-h"><b>${esc(label)}</b><span class="dp-pos">${esc(DPOS[x.pos]||"")}</span></div><div class="dp-m">${esc(x.vi)}</div>${wfHTML(key,label)}${wfSaved(key)?`<button type="button" class="dp-save done" disabled>✓ Họ từ này đã có trong Sổ từ mới</button>`:`<button type="button" class="dp-save" data-which="${which}">＋ Lưu cả họ từ vào Sổ từ mới</button>`}`;}
  h=h.replace(/(<div class="dp-m">[\s\S]*?<\/div>)/,`$1${wfHTML(key,label)}`);
  if(wfSaved(key))h=h.replace(/<button type="button" class="dp-save"[^>]*>[^<]*<\/button>/,`<button type="button" class="dp-save done" disabled>✓ Họ từ này đã có trong Sổ từ mới</button>`);
  else h=h.replace(/＋ Lưu vào Sổ từ mới/,"＋ Lưu cả họ từ vào Sổ từ mới");
@@ -55,6 +77,7 @@ hook("dictEntryHTML",function(o,a){
 });
 hook("dictSave",function(o,a){
  const P=DX.pop,e=P&&P.entries[a[0]];
+ if(e&&!e.hit&&typeof WFAM!=="undefined"){const k=wfKey(e.label);if(k&&wfSafe(k)){wfSaveFam(k,e.label,P.ex||"","dict");a[1].outerHTML=`<button type="button" class="dp-save done" disabled>✓ Đã lưu họ từ vào Sổ từ mới</button>`;const f=P.p.querySelector(".dp-foot");if(f)f.outerHTML=dictPanelFoot();}return;}
  const key=e&&e.hit&&typeof WFAM!=="undefined"?(wfKey(e.hit.lem||e.hit.k||e.label)||wfKey(e.label)):null;
  const n=(S.words||[]).length;const r=o.apply(this,a);
  if(key&&wfSafe(key)&&S.words.length>n){S.words[S.words.length-1].fam=key;save();}
@@ -104,21 +127,12 @@ hook("hintFor",function(o,a){
  return o.apply(this,a);
 });
 
-/* ---- mục luyện WFX (Họ từ) và VOCR (Từ mới trong bài đọc) ---- */
+/* ---- Họ từ, Từ mới: KHÔNG còn là mục kiến thức (10/12 tối, chị: đây là bài tập, không phải bài học) — câu nằm trong
+   bài "Từ vựng mỗi ngày" (vocab_daily.js). Ở đây chỉ còn gợi ý theo lỗi và thẻ "cách đọc họ từ". */
 const XKP=["WFX","VOCR"].filter(k=>SKILLS[k]&&ITEMS.some(i=>i.s===k));
 if(XKP.length){
  DOFF_SK.WFX="từ loại";DOFF_SK.VOCR="nghĩa của từ";
- hook("activeKPs",function(o,a){const r=o.apply(this,a);return r.concat(XKP.filter(k=>!r.includes(k)));});
- hook("kpStatus",function(o,a){
-  if(!XKP.includes(a[0]))return o.apply(this,a);
-  const own=S&&S.kd&&S.kd.res&&S.kd.res[a[0]];if(own&&own.status)return own.status;  // đặt tay (test, tài khoản thử)
-  if(!mainDone())return null;
-  if(a[0]==="VOCR")return"CHUA";                  // từ mới: em nào cũng cần học, xuất phát "Chưa chắc"
-  const rk={HONG:0,CHUA:1,AU:2,VUNG:3};
-  const st=["WF4","ADJ"].map(k=>o.call(this,k)).filter(Boolean).sort((x,y)=>rk[x]-rk[y])[0]||"CHUA";
-  return st==="VUNG"?"AU":st;
- });
- Object.assign(CAUSE_HINT,{
+  Object.assign(CAUSE_HINT,{
   "Dùng danh từ thay cho tính từ":"Chỗ trống đứng trước danh từ, hoặc sau be / look / feel / smell? Chỗ đó cần tính từ (peaceful, famous…).",
   "Dùng tính từ thay cho danh từ":"Sau a / the / my / his… (hoặc làm chủ ngữ) cần danh từ (the pollution, happiness…).",
   "Dùng tính từ thay cho trạng từ":"Chỗ trống nói về cách làm của một động từ thường (drive, speak, work…)? Cần trạng từ: tính từ + -ly.",
@@ -183,6 +197,7 @@ hook("wrvShow",function(o,a){
 .wf-m{font-size:13px}
 .wf-rule{font-size:13px;margin-top:6px}
 .wf-after{margin-top:12px}
+.wf-logic{margin-top:8px;font-size:13px}.wf-logic ul{margin:4px 0 0 18px;padding:0}.wf-logic li{margin:2px 0}
 .wf-mini{font-size:12px;margin-top:6px;color:var(--mut,#666)}`;
  document.head.appendChild(s);
 })();

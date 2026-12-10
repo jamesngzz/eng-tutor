@@ -30,7 +30,7 @@ LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rule
 # bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards/economy (luật sao 160), từ điển (dict + dictionary), boot mới;
 # dedup.js (10/12): ẩn câu lặp khỏi ITEMS (BYID giữ nguyên) — chi.html cũng ghép để tính giống bản em
 STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "kpmap.js", "engine.js", "rules.js", "stub_stars.js",
-              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "wordfam_ui.js", "boot.js"]
+              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "wordfam_ui.js", "vocab_daily.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
              "chi.html"]  # bản em không có lối vào trang chị (chị chỉ vào bằng URL)

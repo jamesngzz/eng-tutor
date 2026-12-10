@@ -352,26 +352,8 @@ function wrvEnd(){
  ${R.ret==="prac"?`<button class="pri big" onclick="nextPrac()">Làm tiếp bài luyện →</button>`:`<button class="pri big" onclick="wordsPage()">Về Sổ từ mới</button><button class="link" onclick="home()">Về trang chủ</button>`}</div>`);
 }
 
-/* ---- Ôn nhanh từ mới giữa giờ luyện (10/12, chị: "bao nhiêu từ mới hoặc cách bao nhiêu thời gian thì pop up luyện từ mới") ----
-   Chỉ giữa hai câu luyện kiến thức / dạng đề lẻ (không chen vào giữa bộ đề). Mời ôn nhanh WQ.n từ khi:
-   có ≥ WQ.due từ đến lượt ôn, hoặc có từ đến lượt và đã WQ.gap từ lần ôn nhanh trước (hoặc từ lúc mở web).
-   "Để sau" hoãn WQ.snooze. Không cộng/trừ sao. */
-const WQ={due:5,gap:20*60*1000,snooze:15*60*1000,n:5,t0:Date.now()};
-function wqDue(){
- if(!S||SETST||DX.rev||!(S.words||[]).length)return 0;
- if(S.wqSnooze&&now()<S.wqSnooze)return 0;
- const d=wDueList().length;if(!d)return 0;
- return(d>=WQ.due||now()-Math.max(S.wqLast||0,WQ.t0)>=WQ.gap)?d:0;
-}
-hook("nextPrac",function(o,a){
- const d=wqDue();if(!d)return o.apply(this,a);
- const go=()=>o.apply(this,a),k=Math.min(d,WQ.n);
- emit("word_quiz_prompt",{due:d});
- render(`<div class="onb"><div class="emo">🃏</div><h1>Ôn nhanh ${k} từ mới</h1><p>Em có <b>${d}</b> từ trong Sổ từ mới đến lượt ôn. Ôn ngay khoảng một phút cho nhớ lâu, rồi làm tiếp bài.</p>
- <button class="pri big" id="wqGo">Ôn ngay</button><button class="link" id="wqLater">Để sau 15 phút</button></div>`);
- document.getElementById("wqGo").onclick=()=>{S.wqLast=now();save();wordReview(WQ.n,"prac");};
- document.getElementById("wqLater").onclick=()=>{S.wqSnooze=now()+WQ.snooze;save();emit("word_quiz_later",{due:d});go();};
-});
+/* 10/12 tối: bỏ "Ôn nhanh từ mới giữa giờ" (chen giữa bài ngữ pháp làm em đổi ngữ cảnh, thẻ lật tự chấm "Nhớ rồi" em bấm bừa).
+   Thay bằng bài tập riêng "Từ vựng mỗi ngày" (vocab_daily.js): câu trắc nghiệm có đúng sai, có sao. */
 
 /* ---- CSS (một lần) ---- */
 function dictStyle(){
@@ -379,9 +361,10 @@ function dictStyle(){
  const s=document.createElement("style");s.id="dictCss";
  s.textContent=`.dictbar{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 .chips .dictbar{margin-left:auto}
-.dict-tg{padding:4px 12px;font-size:13px;border-radius:999px;border-width:1.5px;box-shadow:0 2px 0 var(--line);font-weight:600;color:var(--mut)}
-.dict-tg[aria-pressed=true]{background:var(--acc-soft);border-color:#C9CCFF;color:var(--acc-d);box-shadow:0 2px 0 #C9CCFF}
-.dict-tg .i{font-size:12px}
+.dict-tg{padding:7px 14px;font-size:14px;border-radius:999px;border:2px solid #F0B429;background:#FFF4D6;box-shadow:0 3px 0 #E0A21B;font-weight:800;color:#7A4B00}
+.dict-tg:hover{background:#FFE9AD}
+.dict-tg[aria-pressed=true]{background:#3CCB8C;border-color:#2BAE74;color:#fff;box-shadow:0 3px 0 #23905F}
+.dict-tg .i{font-size:15px}
 .dict-tip{font-size:12px;color:var(--mut)}
 .dict-off{font-size:12px;color:var(--mut)}
 body.dict-on #ic .dw{cursor:pointer;text-decoration:underline dotted #C3C9EA;text-decoration-thickness:1.5px;text-underline-offset:4px;border-radius:4px;transition:background .12s}
@@ -393,7 +376,7 @@ body.dict-on #ic .dw.on{background:var(--star-soft);text-decoration-color:#E09B0
 #dpop .dp-top{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
 #dpop .dp-ex{font-size:13px;color:var(--mut);margin-top:10px;font-style:italic}
 #dpop .dp-foot{font-size:12px;color:var(--mut);margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px}
-.dict-tg.on{background:var(--acc-soft)}
+
 #dpop{position:absolute;z-index:35;background:#fff;border:1.5px solid var(--line2);border-radius:16px;padding:12px 14px 12px;box-shadow:0 10px 30px #1B214733;font-size:15px;animation:fade .15s ease-out}
 #dpop .dp-x{position:absolute;top:4px;right:6px;border:0;box-shadow:none;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--mut)}
 #dpop .dp-e+.dp-e{border-top:1px dashed var(--line2);margin-top:10px;padding-top:10px}

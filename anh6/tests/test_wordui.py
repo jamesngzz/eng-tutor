@@ -17,7 +17,7 @@ def pg():
         page.on("pageerror", lambda e: errs.append(str(e)))
         page.route("https://**", lambda r: r.abort())
         page.goto((ANH6 / "web" / "index.html").resolve().as_uri())
-        page.wait_for_function("typeof wqDue==='function'")
+        page.wait_for_function("typeof startVocab==='function'")
         yield page
         b.close()
         assert not errs, errs
@@ -52,26 +52,33 @@ def test_nut_em_gap_tu_moi_va_khung_ben_phai(pg):
     assert not pg.evaluate("document.body.classList.contains('dict-on')")
 
 
-def test_on_nhanh_tu_moi_giua_gio(pg):
+def test_tu_vung_moi_ngay(pg):
     pg.evaluate(SETUP, {"st": {"COMP1": "HONG"}})
-    pg.evaluate("""S.words=[1,2,3,4,5,6].map(k=>({w:'word'+k,m:'nghĩa '+k,ts:now(),rv:{box:0,due:now()-1,n:0,ok:0}}));S.wqLast=now();""")
+    pg.evaluate("""S.words=ITEMS.filter(i=>i.s==='VOCR').slice(0,3).map(it=>({w:it.w,m:(DICT.passages[it.pas2]||{})[it.w][0],pos:(DICT.passages[it.pas2]||{})[it.w][1],pas:it.pas2,ts:now(),rv:{box:0,due:now()-1,n:0,ok:0}}))
+      .concat([{w:'beautiful',m:'đẹp',pos:'adj',fam:'beauty',ts:now(),rv:{box:0,due:now()-1,n:1,ok:0}}]);S.sets=[];S.kichban=KICHBAN.v;""")
     pg.evaluate("practiceSkill('COMP1')")
-    assert "Ôn nhanh 5 từ mới" in pg.inner_text("#app")
-    pg.click("#wqLater")
-    assert pg.evaluate("PR&&PR.it.s") == "COMP1"                                          # để sau: làm tiếp bài
-    assert pg.evaluate("wqDue()") == 0
-    pg.evaluate("S.wqSnooze=0;nextPrac()")
-    pg.click("#wqGo")
-    for _ in range(5):
-        pg.click("#wrvFlip"); pg.click("#wrvYes")
-    assert "Làm tiếp bài luyện" in pg.inner_text("#app")
-    pg.click("text=Làm tiếp bài luyện")
-    assert pg.evaluate("PR&&PR.it.s") == "COMP1"
-    # ít từ đến lượt, chưa đủ 20 phút: không mời
-    pg.evaluate("S.words=S.words.slice(0,2);S.words.forEach(w=>w.rv.due=now()-1);S.wqLast=now()")
-    assert pg.evaluate("wqDue()") == 0
-    pg.evaluate("S.wqLast=now()-21*60*1000;WQ.t0=0")
-    assert pg.evaluate("wqDue()") == 2
+    assert "Ôn nhanh" not in pg.inner_text("#app")                                            # không chen vào giữa bài ngữ pháp
+    pg.evaluate("home()")
+    assert "Từ vựng mỗi ngày" in pg.inner_text("#vdCard") and "chưa ôn" in pg.inner_text("#vdCard")
+    pg.click("#vdCard button")
+    q = pg.evaluate("SETST.queue.map(i=>i.s)")
+    assert len(q) == 10 and q[:4] == ["WQ"] * 4 and q == sorted(q, key=["WQ", "WFX", "VOCR"].index)  # theo nhóm
+    assert pg.evaluate("SETST.queue.filter(i=>i.hard).length") <= 2
+    fam = pg.evaluate("SETST.queue[3]")
+    assert fam["fam"] == "beauty" and "Họ từ" in fam["q"]                                    # lần lẻ của từ lưu theo họ: hỏi dạng khác
+    for k in range(10):
+        ok = k != 1
+        pg.evaluate("""(ok)=>{cur.t0=Date.now()-9000;PR.unlockAt=0;const it=PR.it;
+          if(ok){sel=it.ans;pracCheck();}else{sel=it.opts.find(o=>o!==it.ans);pracCheck();sel=it.opts.find(o=>o!==it.ans&&!PR.resps.includes(o));pracCheck();}}""", ok)
+        if k == 3:
+            assert pg.locator("#fb .wf-logic").count() == 1
+        pg.evaluate("nextPrac()")
+    assert "Xong bộ Từ vựng mỗi ngày" in pg.inner_text("#app")
+    rv = pg.evaluate("S.words.map(w=>[w.rv.box,Math.round((w.rv.due-now())/DAY)])")
+    assert rv[0] == [1, 1] and rv[1] == [0, 1]                                                # đúng: hẹn lại; sai: mai hỏi lại
+    assert pg.evaluate("S.mastery.WFX&&S.mastery.WFX.conf") in (None, 0) or pg.evaluate("!S.mastery.WFX||S.mastery.WFX.conf==null")
+    pg.evaluate("home()")
+    assert "đã làm 1 bộ" in pg.inner_text("#vdCard")
 
 
 def test_khong_bat_chon_vi_sao_sai(pg):
@@ -92,17 +99,10 @@ def test_kich_ban_tai_khoan_99(pg):
     pg.evaluate(SETUP, {"st": {}})
     pg.evaluate("S.code='A6-99';S.kichban=0;home()")
     card = pg.inner_text("#kbCard")
-    assert "Em gặp từ mới khi đọc" in card and "Ôn nhanh từ mới" in card and "Họ từ" in card
-    pg.click("#kbCard >> text=Ôn nhanh từ mới giữa giờ")
-    assert "Ôn nhanh 5 từ mới" in pg.inner_text("#app")
-    pg.click("#wqGo")
-    for _ in range(5):
-        pg.click("#wrvFlip"); pg.click("#wrvYes")
-    pg.click("text=Làm tiếp bài luyện")
-    if pg.locator("#lsgo").count():                      # thẻ bài học lần đầu vào mục
-        pg.evaluate("lessonDone('COMP1')")
-    assert pg.evaluate("PR.it.s") == "COMP1"
-    pg.evaluate("home()")
+    assert "Em gặp từ mới khi đọc" in card and "Từ vựng mỗi ngày" in card
+    pg.click("#kbCard >> text=Từ vựng mỗi ngày")
+    assert pg.evaluate("SETST.sk") == "TUVUNG" and pg.evaluate("SETST.queue.filter(i=>i.s==='WQ').length") == 4
+    pg.evaluate("SETST=null;home()")
     pg.click("#kbCard >> text=Em gặp từ mới khi đọc")
     assert pg.evaluate("SETST&&SETST.sk") == "R_COMP" and pg.locator("#dictTg").count() == 1
     pg.evaluate("SETST=null;home()")

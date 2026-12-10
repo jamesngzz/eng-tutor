@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "1f73003", "cv": "341ef827a165", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "d831740", "cv": "341ef827a165", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -4935,7 +4935,7 @@ hook("theory",function(o,a){const sk=a[0];if(typeof LESSONS==="undefined"||!LESS
    (bản lưu server được ghi đè khi đồng bộ) và dựng sẵn trạng thái để thử các phần mới. Trang chủ của A6-99 có thẻ
    "Kịch bản thử" với nút vào thẳng từng phần. Không đụng em nào khác; sổ sao trên server không bị sửa.
    Không dựng sẵn "ôn nhớ lâu": server chỉ thưởng khi dòng "thạo" trong sổ sao đã đủ 2 ngày, dữ liệu dựng tay sẽ bị từ chối. */
-const KICHBAN={v:3,
+const KICHBAN={v:4,
  hong:["STR","PRS","BE","LESS","DBL"],   // hổng: có thẻ bài học, độ chắc 15%
  au:["INT","ADV","COMP1"],                // ẩu: độ chắc 50%
 };
@@ -4968,10 +4968,6 @@ const KB_PERSONA=[
   "3–4 câu đầu làm sai thật (chọn đáp án em nghĩ là đúng), đọc lời giải; bị bắt đọc lại thì đọc kỹ; sau đó làm chậm và đúng. Xem độ chắc tụt rồi lên lại, khoảng 10–12 câu thì thạo."],
  ["au","PODD","Em biết bài nhưng ẩu",
   "Làm chậm, đúng; thỉnh thoảng (1 trong 3 câu) bấm vội và chọn bừa. Mỗi lần ẩu độ chắc tụt mạnh, thạo cần 13–15 câu thay vì 7–9."],
- ["hotu","WFX","Họ từ (mới)",
-  "Đọc thẻ bài học. Thử viết một dạng khác cùng họ (ví dụ tính từ thay cho trạng từ) để xem gợi ý \"Em viết tính từ…\". Sau mỗi câu xem bảng họ từ, bấm Lưu; rồi vào Sổ từ mới → Ôn từ để ôn cả họ. Ở bài đọc hiểu, bấm \"📖 Em gặp từ mới\" rồi chạm vào từ như friend, colourful: khung bên phải hiện nghĩa và họ từ."],
- ["tumoi","VOCR","Từ mới trong bài đọc (mới)",
-  "Làm vài bộ Đọc hiểu trước: máy ưu tiên từ của những đoạn em đã đọc. Câu có chip \"⭐ Câu khó\" là từ khó: trong 5 câu liền, máy cho ra nhiều nhất 1 câu khó."],
  ["saivisao","BE","Sai lần 2 (thử bỏ \"vì sao sai\")","Cố tình sai 2 lần một câu để xem màn lời giải mới."],
  ["vung","COMP1","Em vững, cẩn thận",
   "Đọc kỹ, làm đúng hết. Thạo sau khoảng 5–7 câu, không bị gõ búa, không có màn “rối”."]
@@ -4987,42 +4983,32 @@ function kbReset(sk){
 function kbGo(id){const p=KB_PERSONA.find(x=>x[0]===id);if(!p)return;kbReset(p[1]);S.kbNow=id;save();practiceSkill(p[1]);}
 /* v3 (10/12 tối): kịch bản thử các phần mới (từ mới, ôn nhanh, bỏ "Em sai vì sao", họ từ, câu khó) + các vai thuật toán. */
 const KB_NEW=[
- ["doc","📖 Em gặp từ mới khi đọc","kbRead()",[
+ ["doc","📖 Em gặp từ mới khi đọc (từ điển + họ từ)","kbRead()",[
   "Bấm nút để mở một bộ Đọc hiểu.",
-  "Bấm \"📖 Em gặp từ mới\" (phía trên câu hỏi): các từ được gạch chân.",
-  "Chạm một từ, ví dụ friend, peaceful, colourful: khung bên phải (điện thoại: dưới đáy) hiện nghĩa theo câu, họ từ, câu ví dụ.",
-  "Bấm Lưu. Dòng cuối khung đổi thành \"Sổ từ mới: 1 từ\".",
-  "Chọn một đáp án: khung vẫn mở. Đóng bằng ×, hoặc bấm \"Xong\" để tắt chọn từ."]],
- ["onnhanh","🃏 Ôn nhanh từ mới giữa giờ","kbQuick()",[
-  "Bấm nút: máy cho sẵn 6 từ thật trong Sổ từ mới, đến lượt ôn, rồi vào luyện.",
-  "Thấy màn \"Ôn nhanh 5 từ mới\". Thử \"Để sau 15 phút\": vào câu luyện bình thường.",
-  "Bấm lại nút này rồi chọn \"Ôn ngay\": lật 5 thẻ (Nhớ rồi / Chưa nhớ).",
-  "Xong lượt: bấm \"Làm tiếp bài luyện\" để quay lại đúng chỗ.",
-  "Bình thường máy mời khi có ≥ 5 từ đến lượt, hoặc có từ đến lượt và đã 20 phút từ lần ôn nhanh trước."]],
+  "Bấm nút vàng \"📖 Em gặp từ mới\" phía trên câu hỏi (bật thì nút xanh, các từ được gạch chân).",
+  "Chạm một từ thuộc họ từ, ví dụ friend, peaceful, beautiful: khung bên phải (điện thoại: dưới đáy) hiện nghĩa theo câu, CẢ HỌ TỪ (tô đúng từ em gặp) và mục \"Vì sao có các từ này\" (từ gốc + phụ tố → từ mới).",
+  "Bấm \"Lưu cả họ từ\". Dòng cuối khung: \"Sổ từ mới: 1 từ\".",
+  "Chọn một đáp án: khung vẫn mở. Đóng bằng ×, hoặc bấm \"Xong\"."]],
+ ["vd","📚 Từ vựng mỗi ngày (bài tập riêng, có sao)","kbVocab()",[
+  "Bấm nút: máy cho sẵn 4 từ thật trong Sổ từ mới, đến lượt ôn, rồi mở bộ Từ vựng mỗi ngày (cũng mở được từ thẻ ở trang chủ, ngay dưới lời chào).",
+  "10 câu trắc nghiệm có đúng sai, theo nhóm: 4 câu ôn từ đã lưu → 3 câu họ từ → 3 câu từ mới trong bài đọc.",
+  "Câu họ từ: làm xong thấy cả họ từ và \"Vì sao có các từ này\".",
+  "Xong bộ: được sao như bộ đề (+2, +1 nếu đúng ngay ≥ 8/10). Trang chủ thẻ đổi thành \"✓ Hôm nay em đã làm 1 bộ\".",
+  "Từ ôn đúng: hẹn lại sau 1, 3, 7… ngày; sai hoặc làm vội: mai hỏi lại."]],
  ["sai","❌ Sai lần 2: không phải chọn \"vì sao sai\"","kbGo('saivisao')",[
   "Bấm nút: vào mục \"Dùng be hay do\".",
   "Cố tình sai 2 lần một câu: hiện đáp án, giải thích, và nếu đáp án sai của em là lỗi hay gặp thì có dòng \"Lỗi em vừa mắc\".",
   "Bấm \"Câu tiếp\" được ngay, không phải chọn gì.",
-  "Thử nút \"🤔 Em đọc lời giải rồi mà vẫn chưa hiểu\": hiện \"Chị đã ghi lại…\" và nút mở bài học; máy gắn cờ cho chị."]],
- ["hotu","🔤 Họ từ","kbGo('hotu')",[
-  "Đọc thẻ bài học về loại từ và phụ tố.",
-  "Viết một dạng khác cùng họ (ví dụ tính từ thay cho trạng từ): gợi ý \"Em viết tính từ… chỗ này cần trạng từ\".",
-  "Sau mỗi câu: bảng họ từ của đáp án và nút \"Lưu họ từ\".",
-  "Câu có chip \"⭐ Câu khó\" (homeless, congestion…): trong 5 câu liền, nhiều nhất 1 câu khó."]],
- ["tumoi","📚 Từ mới trong bài đọc","kbGo('tumoi')",[
-  "Làm một bộ Đọc hiểu trước (nút đầu tiên): máy ưu tiên từ của đoạn em đã đọc.",
-  "Hai dạng: chọn nghĩa của từ trong câu trích từ bài, và chọn từ để điền vào câu mới.",
-  "Không tra từ được trong câu này (sẽ lộ nghĩa). Sau mỗi câu có nút lưu từ vào Sổ từ mới."]]
+  "Thử nút \"🤔 Em đọc lời giải rồi mà vẫn chưa hiểu\": hiện \"Chị đã ghi lại…\" và nút mở bài học; máy gắn cờ cho chị."]]
 ];
 function kbRead(){S.kbNow="doc";save();try{localStorage.removeItem("anh6_dict2");DX.on=false;}catch(e){}startSet("R_COMP");}
-function kbQuick(){
- ensure();S.kbNow="onnhanh";
+function kbVocab(){
+ ensure();S.kbNow="vd";
  const its=ITEMS.filter(i=>i.s==="VOCR"&&!i.hard).slice(0,6);
- its.forEach(it=>{const g=(DICT.passages[it.pas2]||{})[it.w]||DICT.common[it.w];if(!g||(S.words||[]).some(x=>x.w===it.w))return;
+ its.slice(0,4).forEach(it=>{const g=(DICT.passages[it.pas2]||{})[it.w]||DICT.common[it.w];if(!g||(S.words||[]).some(x=>x.w===it.w))return;
   S.words.push({w:it.w,m:g[0],pas:it.pas2,ts:now(),item:it.id,src:"kichban",pos:g[1],ex:"",rv:{box:0,due:now()-1,n:0,ok:0}});});
  S.words.forEach(w=>{if(w.rv)w.rv.due=Math.min(w.rv.due,now()-1);});
- S.wqLast=now();S.wqSnooze=0;save();
- SETST=null;practiceSkill("COMP1");
+ save();SETST=null;startVocab();
 }
 function kbTick(id){S.kbDone=S.kbDone||{};S.kbDone[id]=!S.kbDone[id];save();const c=document.getElementById("kbCard");if(c)c.remove();kbCard();}
 function kbCard(){
@@ -6479,26 +6465,8 @@ function wrvEnd(){
  ${R.ret==="prac"?`<button class="pri big" onclick="nextPrac()">Làm tiếp bài luyện →</button>`:`<button class="pri big" onclick="wordsPage()">Về Sổ từ mới</button><button class="link" onclick="home()">Về trang chủ</button>`}</div>`);
 }
 
-/* ---- Ôn nhanh từ mới giữa giờ luyện (10/12, chị: "bao nhiêu từ mới hoặc cách bao nhiêu thời gian thì pop up luyện từ mới") ----
-   Chỉ giữa hai câu luyện kiến thức / dạng đề lẻ (không chen vào giữa bộ đề). Mời ôn nhanh WQ.n từ khi:
-   có ≥ WQ.due từ đến lượt ôn, hoặc có từ đến lượt và đã WQ.gap từ lần ôn nhanh trước (hoặc từ lúc mở web).
-   "Để sau" hoãn WQ.snooze. Không cộng/trừ sao. */
-const WQ={due:5,gap:20*60*1000,snooze:15*60*1000,n:5,t0:Date.now()};
-function wqDue(){
- if(!S||SETST||DX.rev||!(S.words||[]).length)return 0;
- if(S.wqSnooze&&now()<S.wqSnooze)return 0;
- const d=wDueList().length;if(!d)return 0;
- return(d>=WQ.due||now()-Math.max(S.wqLast||0,WQ.t0)>=WQ.gap)?d:0;
-}
-hook("nextPrac",function(o,a){
- const d=wqDue();if(!d)return o.apply(this,a);
- const go=()=>o.apply(this,a),k=Math.min(d,WQ.n);
- emit("word_quiz_prompt",{due:d});
- render(`<div class="onb"><div class="emo">🃏</div><h1>Ôn nhanh ${k} từ mới</h1><p>Em có <b>${d}</b> từ trong Sổ từ mới đến lượt ôn. Ôn ngay khoảng một phút cho nhớ lâu, rồi làm tiếp bài.</p>
- <button class="pri big" id="wqGo">Ôn ngay</button><button class="link" id="wqLater">Để sau 15 phút</button></div>`);
- document.getElementById("wqGo").onclick=()=>{S.wqLast=now();save();wordReview(WQ.n,"prac");};
- document.getElementById("wqLater").onclick=()=>{S.wqSnooze=now()+WQ.snooze;save();emit("word_quiz_later",{due:d});go();};
-});
+/* 10/12 tối: bỏ "Ôn nhanh từ mới giữa giờ" (chen giữa bài ngữ pháp làm em đổi ngữ cảnh, thẻ lật tự chấm "Nhớ rồi" em bấm bừa).
+   Thay bằng bài tập riêng "Từ vựng mỗi ngày" (vocab_daily.js): câu trắc nghiệm có đúng sai, có sao. */
 
 /* ---- CSS (một lần) ---- */
 function dictStyle(){
@@ -6506,9 +6474,10 @@ function dictStyle(){
  const s=document.createElement("style");s.id="dictCss";
  s.textContent=`.dictbar{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 .chips .dictbar{margin-left:auto}
-.dict-tg{padding:4px 12px;font-size:13px;border-radius:999px;border-width:1.5px;box-shadow:0 2px 0 var(--line);font-weight:600;color:var(--mut)}
-.dict-tg[aria-pressed=true]{background:var(--acc-soft);border-color:#C9CCFF;color:var(--acc-d);box-shadow:0 2px 0 #C9CCFF}
-.dict-tg .i{font-size:12px}
+.dict-tg{padding:7px 14px;font-size:14px;border-radius:999px;border:2px solid #F0B429;background:#FFF4D6;box-shadow:0 3px 0 #E0A21B;font-weight:800;color:#7A4B00}
+.dict-tg:hover{background:#FFE9AD}
+.dict-tg[aria-pressed=true]{background:#3CCB8C;border-color:#2BAE74;color:#fff;box-shadow:0 3px 0 #23905F}
+.dict-tg .i{font-size:15px}
 .dict-tip{font-size:12px;color:var(--mut)}
 .dict-off{font-size:12px;color:var(--mut)}
 body.dict-on #ic .dw{cursor:pointer;text-decoration:underline dotted #C3C9EA;text-decoration-thickness:1.5px;text-underline-offset:4px;border-radius:4px;transition:background .12s}
@@ -6520,7 +6489,7 @@ body.dict-on #ic .dw.on{background:var(--star-soft);text-decoration-color:#E09B0
 #dpop .dp-top{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
 #dpop .dp-ex{font-size:13px;color:var(--mut);margin-top:10px;font-style:italic}
 #dpop .dp-foot{font-size:12px;color:var(--mut);margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px}
-.dict-tg.on{background:var(--acc-soft)}
+
 #dpop{position:absolute;z-index:35;background:#fff;border:1.5px solid var(--line2);border-radius:16px;padding:12px 14px 12px;box-shadow:0 10px 30px #1B214733;font-size:15px;animation:fade .15s ease-out}
 #dpop .dp-x{position:absolute;top:4px;right:6px;border:0;box-shadow:none;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--mut)}
 #dpop .dp-e+.dp-e{border-top:1px dashed var(--line2);margin-top:10px;padding-top:10px}
@@ -6592,11 +6561,31 @@ function wfForm(key,w){
 function wfWords(key){const f=WFAM[key];if(!f)return[];const o=f.forms.map(x=>dLow(x.w));if(f.alt)Object.values(f.alt).forEach(a=>o.push(dLow(a)));return o;}
 // chống lộ đáp án: họ có dạng nào là đáp án / lựa chọn của câu đang làm thì không hiện họ
 function wfSafe(key){const b=DX&&DX.pol&&DX.pol.block;if(!b||!PR||PR.done)return true;return!wfWords(key).some(w=>b.has(w));}
+// từ nào sinh ra từ nào: cha = dạng cùng họ có chung phần đầu dài nhất (tiền tố: bỏ tiền tố)
+function wfParent(f,x){
+ if(!x.aff)return null;
+ if(/-$/.test(x.aff)){const st=dLow(x.w).slice(x.aff.length-1);return f.forms.find(y=>dLow(y.w)===st)||f.forms[0];}
+ // cha hợp lệ: từ ngắn hơn, là phần đầu của từ con (cho phép đổi 1–2 chữ cuối: y → i, bỏ e); ưu tiên đúng loại từ mà phụ tố nhận vào
+ const w=dLow(x.w),from=AFFIX[x.aff]&&AFFIX[x.aff].from;let best=null,bs=-1;
+ f.forms.forEach(y=>{if(y===x)return;const v=dLow(y.w);if(v.length>=w.length)return;
+  let i=0;while(i<v.length&&v[i]===w[i])i++;if(i<v.length-2)return;
+  const sc=(y.pos===from?100:0)+v.length;if(sc>bs){bs=sc;best=y;}});
+ return best||f.forms.find(y=>!y.aff)||f.forms[0];
+}
+function wfLogic(key){
+ const f=WFAM[key];if(!f)return"";const base=f.forms.find(x=>!x.aff)||f.forms[0];
+ const rows=f.forms.filter(x=>x!==base).map(x=>{
+  if(!x.aff)return`<li><b>${esc(base.w)}</b> → <b>${esc(x.w)}</b> (${esc(WF_POS[x.pos]||x.pos)}): dạng đặc biệt, phải nhớ.</li>`;
+  const pa=wfParent(f,x)||base,A=AFFIX[x.aff];
+  const op=/-$/.test(x.aff)?`${esc(x.aff)} + <b>${esc(pa.w)}</b>`:`<b>${esc(pa.w)}</b> + ${esc(x.aff)}`;
+  return`<li>${op} → <b>${esc(x.w)}</b> (${esc(WF_POS[x.pos]||x.pos)})${A?`: ${esc(x.aff)} = ${esc(A.vi)}`:""}</li>`;});
+ return`<div class="wf-logic"><div class="wf-h">Vì sao có các từ này</div><div>Từ gốc: <b>${esc(base.w)}</b> (${esc(WF_POS[base.pos]||base.pos)}) = ${esc(base.vi)}</div>${rows.length?`<ul>${rows.join("")}</ul>`:""}</div>`;
+}
 function wfHTML(key,cur){
  const f=WFAM[key];if(!f)return"";
  const c=cur?wfForm(key,cur):null;
  const aff=c&&c.aff&&AFFIX[c.aff]?`<div class="wf-rule"><b>${esc(c.aff)}</b>: ${esc(AFFIX[c.aff].vi)}</div>`:"";
- return`<div class="wf"><div class="wf-h">Họ từ</div>${f.forms.map(x=>`<div class="wf-r${c===x?" on":""}"><b>${esc(x.w)}</b><i>${esc(WF_POS[x.pos]||x.pos)}</i>${x.aff?`<span class="wf-a">${esc(x.aff)}</span>`:""}<span class="wf-m">${esc(x.vi)}</span></div>`).join("")}${aff}</div>`;
+ return`<div class="wf"><div class="wf-h">Họ từ</div>${f.forms.map(x=>`<div class="wf-r${c===x?" on":""}"><b>${esc(x.w)}</b><i>${esc(WF_POS[x.pos]||x.pos)}</i>${x.aff?`<span class="wf-a">${esc(x.aff)}</span>`:""}<span class="wf-m">${esc(x.vi)}</span></div>`).join("")}${wfLogic(key)}</div>`;
 }
 function wfSaved(key){return(S.words||[]).some(x=>x.fam===key);}
 function wfSaveFam(key,w,ex,src){
@@ -6611,8 +6600,10 @@ function wfSaveFam(key,w,ex,src){
 /* ---- popup từ điển: thêm họ từ ---- */
 hook("dictEntryHTML",function(o,a){
  const [label,hit,which]=a;let h=o.apply(this,a);
- if(typeof WFAM==="undefined"||!hit||hit.p==="name")return h;
- const key=wfKey(hit.lem||hit.k||label)||wfKey(label);if(!key||!wfSafe(key))return h;
+ if(typeof WFAM==="undefined"||(hit&&hit.p==="name"))return h;
+ const key=(hit&&wfKey(hit.lem||hit.k||label))||wfKey(label);if(!key||!wfSafe(key))return h;
+ if(!hit){const x=wfForm(key,label);if(!x)return h;
+  return`<div class="dp-h"><b>${esc(label)}</b><span class="dp-pos">${esc(DPOS[x.pos]||"")}</span></div><div class="dp-m">${esc(x.vi)}</div>${wfHTML(key,label)}${wfSaved(key)?`<button type="button" class="dp-save done" disabled>✓ Họ từ này đã có trong Sổ từ mới</button>`:`<button type="button" class="dp-save" data-which="${which}">＋ Lưu cả họ từ vào Sổ từ mới</button>`}`;}
  h=h.replace(/(<div class="dp-m">[\s\S]*?<\/div>)/,`$1${wfHTML(key,label)}`);
  if(wfSaved(key))h=h.replace(/<button type="button" class="dp-save"[^>]*>[^<]*<\/button>/,`<button type="button" class="dp-save done" disabled>✓ Họ từ này đã có trong Sổ từ mới</button>`);
  else h=h.replace(/＋ Lưu vào Sổ từ mới/,"＋ Lưu cả họ từ vào Sổ từ mới");
@@ -6620,6 +6611,7 @@ hook("dictEntryHTML",function(o,a){
 });
 hook("dictSave",function(o,a){
  const P=DX.pop,e=P&&P.entries[a[0]];
+ if(e&&!e.hit&&typeof WFAM!=="undefined"){const k=wfKey(e.label);if(k&&wfSafe(k)){wfSaveFam(k,e.label,P.ex||"","dict");a[1].outerHTML=`<button type="button" class="dp-save done" disabled>✓ Đã lưu họ từ vào Sổ từ mới</button>`;const f=P.p.querySelector(".dp-foot");if(f)f.outerHTML=dictPanelFoot();}return;}
  const key=e&&e.hit&&typeof WFAM!=="undefined"?(wfKey(e.hit.lem||e.hit.k||e.label)||wfKey(e.label)):null;
  const n=(S.words||[]).length;const r=o.apply(this,a);
  if(key&&wfSafe(key)&&S.words.length>n){S.words[S.words.length-1].fam=key;save();}
@@ -6669,21 +6661,12 @@ hook("hintFor",function(o,a){
  return o.apply(this,a);
 });
 
-/* ---- mục luyện WFX (Họ từ) và VOCR (Từ mới trong bài đọc) ---- */
+/* ---- Họ từ, Từ mới: KHÔNG còn là mục kiến thức (10/12 tối, chị: đây là bài tập, không phải bài học) — câu nằm trong
+   bài "Từ vựng mỗi ngày" (vocab_daily.js). Ở đây chỉ còn gợi ý theo lỗi và thẻ "cách đọc họ từ". */
 const XKP=["WFX","VOCR"].filter(k=>SKILLS[k]&&ITEMS.some(i=>i.s===k));
 if(XKP.length){
  DOFF_SK.WFX="từ loại";DOFF_SK.VOCR="nghĩa của từ";
- hook("activeKPs",function(o,a){const r=o.apply(this,a);return r.concat(XKP.filter(k=>!r.includes(k)));});
- hook("kpStatus",function(o,a){
-  if(!XKP.includes(a[0]))return o.apply(this,a);
-  const own=S&&S.kd&&S.kd.res&&S.kd.res[a[0]];if(own&&own.status)return own.status;  // đặt tay (test, tài khoản thử)
-  if(!mainDone())return null;
-  if(a[0]==="VOCR")return"CHUA";                  // từ mới: em nào cũng cần học, xuất phát "Chưa chắc"
-  const rk={HONG:0,CHUA:1,AU:2,VUNG:3};
-  const st=["WF4","ADJ"].map(k=>o.call(this,k)).filter(Boolean).sort((x,y)=>rk[x]-rk[y])[0]||"CHUA";
-  return st==="VUNG"?"AU":st;
- });
- Object.assign(CAUSE_HINT,{
+  Object.assign(CAUSE_HINT,{
   "Dùng danh từ thay cho tính từ":"Chỗ trống đứng trước danh từ, hoặc sau be / look / feel / smell? Chỗ đó cần tính từ (peaceful, famous…).",
   "Dùng tính từ thay cho danh từ":"Sau a / the / my / his… (hoặc làm chủ ngữ) cần danh từ (the pollution, happiness…).",
   "Dùng tính từ thay cho trạng từ":"Chỗ trống nói về cách làm của một động từ thường (drive, speak, work…)? Cần trạng từ: tính từ + -ly.",
@@ -6748,9 +6731,136 @@ hook("wrvShow",function(o,a){
 .wf-m{font-size:13px}
 .wf-rule{font-size:13px;margin-top:6px}
 .wf-after{margin-top:12px}
+.wf-logic{margin-top:8px;font-size:13px}.wf-logic ul{margin:4px 0 0 18px;padding:0}.wf-logic li{margin:2px 0}
 .wf-mini{font-size:12px;margin-top:6px;color:var(--mut,#666)}`;
  document.head.appendChild(s);
 })();
+/* ============ TỪ VỰNG MỖI NGÀY (10/12 tối) ============
+   Chị: ôn từ mới là một LOẠI BÀI TẬP riêng, đứng song song với bài dò, luyện kiến thức, luyện dạng đề — không phải bài học;
+   ôn bằng câu trắc nghiệm có đúng sai (không phải thẻ lật tự chấm "Nhớ rồi"), có sao; không chen vào giữa bài ngữ pháp.
+   - Trang chủ có thẻ "📚 Từ vựng mỗi ngày". Một bộ VD.n câu, xếp theo nhóm (đỡ đổi ngữ cảnh trong bộ):
+     1) từ em đã lưu trong Sổ từ mới đến lượt ôn (ôn cách quãng 1, 3, 7, 14, 30 ngày; sai thì mai hỏi lại);
+     2) họ từ (câu WFX), ưu tiên họ của từ em đã lưu / gặp trong bài đọc;
+     3) từ mới trong bài đọc (câu VOCR), ưu tiên đoạn em đã đọc. Câu khó tối đa 1 câu mỗi nhóm.
+   - Chạy như một bộ đề (SETST, mode exam, set_cid) nên máy chủ chấm và thưởng sao như bộ đề (+2, +1 nếu đúng ngay ≥ 80%),
+     tính vào trần ngày. Không cần sửa máy chủ.
+   - Không tính độ chắc / thạo mục cho câu trong bộ này (không phải mục kiến thức). */
+SKILLS.TUVUNG={n:"Từ vựng mỗi ngày",p:6,w:1,hint:"Ôn từ em đã lưu, họ từ và từ mới trong bài đọc."};
+SKILLS.WQ={n:"Ôn từ đã lưu",p:6,w:1,hint:"Nhớ lại nghĩa của từ em đã lưu trong Sổ từ mới."};
+DOFF_SK.WQ="nghĩa của từ";
+["WQ","WFX","VOCR","TUVUNG"].forEach(k=>{if(SKILLS[k])SKILLS[k].p=1;});   // nhãn phần: "Từ vựng – Ngữ pháp" (không phải "Kiến thức ngữ pháp")
+const VD={n:10,saved:4,fam:3,read:3};
+
+function vdRand(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);
+ return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);return((h^=h>>>16)>>>0)/4294967296;};}
+function vdShuffle(arr,seed){const r=vdRand(seed),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+let VD_GLOSS=null;
+function vdGloss(){
+ if(VD_GLOSS)return VD_GLOSS;const m=new Map();
+ const add=(k,g)=>{if(g&&g[0]&&g[1]!=="name"&&!m.has(g[0]))m.set(g[0],{w:k,m:g[0],p:g[1]});};
+ Object.entries(DICT.common).forEach(([k,g])=>add(k,g));Object.values(DICT.passages).forEach(P=>Object.entries(P).forEach(([k,g])=>add(k,g)));
+ return VD_GLOSS=[...m.values()];
+}
+// câu ôn cho một từ đã lưu: lần chẵn hỏi nghĩa; từ lưu theo họ, lần lẻ hỏi một dạng khác trong họ
+function wqItem(w,i){
+ const n=(w.rv&&w.rv.n)||0,id="WQ-"+dLow(w.w).replace(/[^a-z0-9]+/g,"_")+"-"+n;
+ const f=w.fam&&typeof WFAM!=="undefined"&&WFAM[w.fam];let it=null;
+ if(f&&f.forms.length>=2&&n%2===1){
+  const cur=wfForm(w.fam,w.w)||f.forms[0],others=f.forms.filter(x=>x!==cur&&x.pos!==cur.pos),tgt=others.length?others[n%others.length]:f.forms.find(x=>x!==cur);
+  const opts=new Set(vdShuffle(f.forms.filter(x=>x!==tgt).map(x=>x.w),id).slice(0,3));
+  const pad=vdShuffle(Object.values(WFAM).flatMap(g=>g.forms).filter(x=>x.pos===tgt.pos&&x.w!==tgt.w),id+"p");
+  while(opts.size<3&&pad.length)opts.add(pad.shift().w);
+  it={q:`Họ từ của "${cur.w}" (${WF_POS[cur.pos]}): ${WF_POS[tgt.pos]} là từ nào?`,ans:tgt.w,opts:vdShuffle([...opts,tgt.w],id+"o"),ex:`${tgt.w} (${WF_POS[tgt.pos]}) = ${tgt.vi}.`};
+ }else{
+  const ex=wExample(w),pool=vdGloss().filter(g=>(!w.pos||g.p===w.pos)&&g.m!==w.m&&dLow(g.w)!==dLow(w.w));
+  const ds=vdShuffle(pool,id).slice(0,3).map(g=>g.m);
+  it={q:ex?`Trong câu "${ex}", từ "${w.w}" nghĩa là gì?`:`"${w.w}" nghĩa là gì?`,ans:w.m,opts:vdShuffle(ds.concat([w.m]),id+"o"),ex:`${w.w} = ${w.m}.`};
+ }
+ return Object.assign(it,{id,s:"WQ",t:"mcq",wq:i,fam:w.fam||null,noshuf:true});
+}
+function vdReadFams(){
+ const rp=readPas(),k=new Set();
+ rp.forEach(p=>{if(PASSAGES[p])dWords(PASSAGES[p]).forEach(w=>{const f=wfKey(w);if(f)k.add(f);});});
+ (S.words||[]).forEach(w=>{if(w.fam)k.add(w.fam);});
+ return k;
+}
+function vdTake(list,n,pref){
+ const out=[];let hard=0;
+ const sorted=list.slice().sort((a,b)=>(pref(b)-pref(a))||((a.hard?1:0)-(b.hard?1:0)));
+ for(const it of sorted){if(out.length>=n)break;if(it.hard){if(hard>=1)continue;hard++;}out.push(it);}
+ return out;
+}
+function vdBuild(){
+ ensure();
+ const saved=wDueList().slice(0,VD.saved).map(x=>wqItem(x.w,x.i));
+ const flat=sk=>{const t=pickTiers(sk,"set");return[].concat(...t);};
+ const fams=vdReadFams(),rp=readPas();
+ const wfx=flat("WFX"),vocr=flat("VOCR");
+ let fam=vdTake(wfx,VD.fam,it=>fams.has(wfKey(String(it.ans[0])))?1:0);
+ let rd=vdTake(vocr,VD.read,it=>rp.has(it.pas2)?1:0);
+ // chưa đủ câu: thêm từ các nhóm còn lại
+ let need=VD.n-saved.length-fam.length-rd.length;
+ if(need>0){const more=vdTake(wfx.filter(i=>!fam.includes(i)),Math.ceil(need/2),it=>fams.has(wfKey(String(it.ans[0])))?1:0);fam=fam.concat(more);need-=more.length;}
+ if(need>0)rd=rd.concat(vdTake(vocr.filter(i=>!rd.includes(i)),need,it=>rp.has(it.pas2)?1:0));
+ const q=saved.concat(fam,rd).slice(0,VD.n);
+ q.forEach(it=>{if(!BYID[it.id])BYID[it.id]=it;});
+ return q;
+}
+function vdToday(){const d=new Date().toDateString();return(S&&S.sets||[]).filter(x=>x.sk==="TUVUNG"&&new Date(x.ts).toDateString()===d).length;}
+function startVocab(){
+ if(!S)return;
+ const q=vdBuild();
+ if(q.length<5){render(`<div class="onb done"><div class="emo">📚</div><h1>Chưa đủ câu từ vựng mới</h1><p class="mut">Em đã làm hết câu từ vựng mới trong mấy ngày qua. Em làm thêm bài đọc hiểu và lưu từ mới, mai quay lại nhé.</p><button class="pri big" onclick="home()">Về trang chủ</button></div>`);return;}
+ pracScope="exam";sessionCount=0;force=null;
+ SETST={sk:"TUVUNG",n:q.length,done:0,first:0,t0:now(),queue:q};
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("set_start",{set_cid:String(SETST.t0),skill:"TUVUNG",n:SETST.n});
+ nextPrac();
+}
+hook("startSet",function(o,a){if(a[0]==="TUVUNG")return startVocab();return o.apply(this,a);});
+hook("pickItem",function(o,a){if(a[0]==="TUVUNG"&&SETST&&SETST.sk==="TUVUNG")return SETST.queue[SETST.done]||null;return o.apply(this,a);});
+// câu trong bộ từ vựng: không cập nhật độ chắc / thạo (không phải mục kiến thức), chỉ đo vội
+hook("confRecord",function(o,a){
+ if(SETST&&SETST.sk==="TUVUNG"){const it=a[0];PR.conf=null;return{rush:PR.t1!=null&&PR.t1-cur.t0<rushMs(it)};}
+ return o.apply(this,a);
+});
+hook("record",function(o,a){
+ const tv=SETST&&SETST.sk==="TUVUNG",it=PR&&PR.it,ok1=!!a[0];
+ const r=o.apply(this,a);
+ if(tv&&it){
+  SETST.done++;if(ok1)SETST.first++;
+  if(it.wq!=null){const w=S.words[it.wq];if(w){const t=now(),rv=w.rv||(w.rv={box:0,due:t,n:0,ok:0});
+   rv.n=(rv.n||0)+1;rv.last=t;
+   if(ok1&&!S.attempts[S.attempts.length-1].rush){rv.ok=(rv.ok||0)+1;rv.box=Math.min(DINT.length-1,(rv.box||0)+1);rv.due=t+Math.max(DAY,DINT[rv.box]);}
+   else{rv.box=0;rv.due=t+DAY;}   // sai hoặc vội: mai hỏi lại
+   save();if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("word_review",{word:w.w,ok:ok1,box:rv.box,item:it.id,quiz:true});}}
+  if(it.s==="WQ"&&it.fam)setTimeout(()=>{const fb=document.getElementById("fb");if(fb&&!fb.querySelector(".wf"))fb.insertAdjacentHTML("beforeend",wfHTML(it.fam,it.ans));},0);
+ }
+ return r;
+});
+
+/* ---- trang chủ: thẻ "Từ vựng mỗi ngày" (ngay dưới lời chào) ---- */
+function vdCard(){
+ if(!S||document.getElementById("vdCard"))return;
+ const sky=document.querySelector("#homeMain .sky")||document.querySelector("#app .sky");if(!sky)return;
+ const due=wDueList().length,today=vdToday();
+ const d=document.createElement("div");d.className="card vd-card"+(today?"":" todo");d.id="vdCard";
+ d.innerHTML=`<div class="vd-h"><b>📚 Từ vựng mỗi ngày</b><span class="vd-st">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ</span></div>
+ <div class="vd-sub">${today?`✓ Hôm nay em đã làm ${today} bộ. Mai làm tiếp nhé.`:"Hôm nay em chưa ôn từ."} Mỗi bộ 10 câu trắc nghiệm: ${due?`<b>${due}</b> từ trong Sổ từ mới đến lượt ôn, `:""}họ từ và từ mới trong các bài em đã đọc.</div>
+ <button class="${today?"big":"gold big"}" onclick="startVocab()">${today?"Làm thêm một bộ":"Làm bộ từ vựng hôm nay"}</button>`;
+ sky.insertAdjacentElement("afterend",d);
+}
+hook("home",function(o,a){const r=o.apply(this,a);try{vdCard();}catch(e){console.warn("vd",e);}return r;});
+// Sổ từ mới: nút ôn → bộ Từ vựng mỗi ngày (không còn thẻ lật tự chấm)
+hook("dictWordsExtra",function(o,a){
+ const r=o.apply(this,a);const go=document.getElementById("wrvGo");
+ if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày (+"+STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus)+" ★)";go.onclick=()=>startVocab();
+  const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Em ôn bằng câu trắc nghiệm trong bộ Từ vựng mỗi ngày.`;}
+ return r;
+});
+(function(){const s=document.createElement("style");s.textContent=`.vd-card .vd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:17px}
+.vd-card .vd-st{font-size:13px;font-weight:800;color:#B7791F}
+.vd-card .vd-sub{margin:6px 0 10px;color:var(--mut);font-size:14px}
+.vd-card.todo{border:2px solid #F0B429;box-shadow:0 4px 0 #F6D58A}`;document.head.appendChild(s);})();
 
 anh6Start();
 </script>

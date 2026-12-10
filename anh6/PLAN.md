@@ -713,3 +713,11 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Ôn nhanh giữa giờ (`WQ` trong dictionary.js): giữa hai câu (không chen vào bộ đề), có ≥ 5 từ đến lượt ôn, hoặc có từ đến lượt và đã 20 phút từ lần ôn nhanh trước / lúc mở web → màn "Ôn nhanh 5 từ mới" (Ôn ngay / Để sau 15 phút); ôn xong "Làm tiếp bài luyện". Sự kiện word_quiz_prompt, word_quiz_later.
 - Bỏ bước bắt chọn "Em sai vì sao?" (chị: em chọn bừa, gây vướng). Sai lần 2: hiện đáp án + giải thích + "Lỗi em vừa mắc" (khi đáp án sai khớp lỗi hay gặp), ghi bài ngay, "Câu tiếp" bấm được luôn; nút phụ "🤔 Em đọc lời giải rồi mà vẫn chưa hiểu" → self "K", cờ cho chị, sự kiện still_confused, mở bài học. e2e đã sửa theo (chưa chạy được ở đây).
 - Mục Từ mới: bỏ 21 từ chị gạch (items_tail.js VOCR_DROP) → 258 câu.
+
+## 10/12 (tối muộn) · Chị góp ý: từ vựng là BÀI TẬP riêng, họ từ là một phần của từ điển
+- Nút "📖 Em gặp từ mới": vàng, chữ đậm, nổi trên nền; bật thì xanh "Đang chọn từ mới · Xong".
+- Bỏ "Ôn nhanh giữa giờ" (chen vào bài ngữ pháp → đổi ngữ cảnh; thẻ lật tự chấm "Nhớ rồi" em bấm bừa; nút "Để sau" em luôn chọn; không có sao).
+- `vocab_daily.js`: bài tập riêng "Từ vựng mỗi ngày" (thẻ ở trang chủ ngay dưới lời chào, viền vàng khi hôm nay chưa làm). Bộ 10 câu trắc nghiệm theo nhóm: ≤ 4 câu ôn từ đã lưu đến hạn (WQ: hỏi nghĩa trong câu ví dụ; từ lưu theo họ thì lượt lẻ hỏi dạng khác trong họ) → 3 câu họ từ (WFX, ưu tiên họ của từ đã lưu / gặp trong bài đọc) → 3 câu từ mới bài đọc (VOCR, ưu tiên đoạn đã đọc); tối đa 1 câu khó mỗi nhóm. Chạy như bộ đề (SETST "TUVUNG", mode exam, set_cid) → máy chủ chấm và thưởng như bộ đề (+2, +1 nếu đúng ngay ≥ 80%), không cần migration. Không tính độ chắc/thạo cho câu trong bộ. Từ đã lưu: đúng → hẹn 1, 3, 7… ngày; sai/vội → mai hỏi lại. Sổ từ mới: nút ôn mở bộ này.
+- Họ từ và Từ mới không còn là mục kiến thức (bỏ khỏi activeKPs, không thẻ bài học, không thạo).
+- Từ điển: mọi từ thuộc một họ (kể cả từ chưa có nghĩa riêng) đều hiện cả họ, tô đúng từ em gặp, thêm "Vì sao có các từ này": từ gốc + phụ tố → từ mới, nghĩa của phụ tố (`wfLogic`, cha = dạng ngắn hơn cùng phần đầu, ưu tiên đúng loại từ phụ tố nhận vào). Cũng hiện sau mỗi câu họ từ.
+- A6-99: kịch bản v4.
