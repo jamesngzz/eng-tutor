@@ -4,7 +4,7 @@
    (bản lưu server được ghi đè khi đồng bộ) và dựng sẵn trạng thái để thử các phần mới. Trang chủ của A6-99 có thẻ
    "Kịch bản thử" với nút vào thẳng từng phần. Không đụng em nào khác; sổ sao trên server không bị sửa.
    Không dựng sẵn "ôn nhớ lâu": server chỉ thưởng khi dòng "thạo" trong sổ sao đã đủ 2 ngày, dữ liệu dựng tay sẽ bị từ chối. */
-const KICHBAN={v:1,
+const KICHBAN={v:2,
  hong:["STR","PRS","BE","LESS","DBL"],   // hổng: có thẻ bài học, độ chắc 15%
  au:["INT","ADV","COMP1"],                // ẩu: độ chắc 50%
 };
@@ -25,20 +25,40 @@ function testScenario(force){
  setTimeout(()=>toast("Đã dựng kịch bản thử cho A6-99. Xem thẻ “Kịch bản thử” ở trang chủ.",5000),300);
  return true;
 }
-const KB_STEPS=[
- ["STR","Trọng âm: thẻ bài học hiện trước câu đầu. Chọn sai ngay khi nút vừa mở → cú gõ búa. Làm chậm, đúng → độ chắc tăng.","practiceSkill('STR')"],
- ["PRS","Đuôi -s/-es: thẻ bài học có mẹo “Thời phong kiến phương Tây”. Sai lần 1 → gợi ý theo quy tắc.","practiceSkill('PRS')"],
- ["BE","Be hay do: câu “____ you often tired…?” gõ Do → gợi ý “Câu này có động từ thường không?”. Thử “Em không hiểu” khi chưa trả lời.","practiceSkill('BE')"],
- ["LESS","less / the least (chưa dạy kỹ): đọc thẻ bài học, xem sau bao nhiêu câu thì thạo.","practiceSkill('LESS')"],
- ["G_COMP","Mất thạo: bộ “So sánh hơn”, cố tình sai các câu so sánh tính từ ngắn → máy báo mục quay lại phần luyện.","startSet('G_COMP')","COMP1"]
+/* v2 (10/12, chị: "test algorithm thì phải làm xuyên suốt một chủ đề nhiều câu"): mỗi kịch bản là một vai học sinh,
+   làm liền nhiều câu trong một mục có kho lớn (So sánh hơn tính từ ngắn ~55 câu, Phát âm khác ~79 câu).
+   Nút "Bắt đầu" đặt lại riêng mục đó về Hổng (độ chắc 15%, xoá bài làm cũ của mục, chưa đọc bài, chưa rối), rồi vào luyện. */
+const KB_PERSONA=[
+ ["mumo","COMP1","Em mù mờ, đoán bừa",
+  "Chọn bừa, không nghĩ. Sau 3 câu liền chưa đúng → màn “Mục này em đang rối”: hiện 3 câu em vừa làm + bài học, nút làm tiếp khoá 10 giây. Đoán bừa tiếp 3 câu → “Chị Trúc sẽ giảng cho em”, mục tạm dừng 1 ngày. Trang chị: mục “Em đang rối” có 2 dòng (vàng rồi đỏ)."],
+ ["voi","PODD","Em biết, nhưng làm vội",
+  "Bấm Kiểm tra ngay khi nút vừa mở, kể cả khi đúng. Mỗi câu vội: cú gõ búa, độ chắc không lên. Sau 5 câu mà 4 câu vội → màn “Em đang làm vội đấy!”. Không bị tạm dừng; lần 2 gắn cờ “cần chị nhắc”."],
+ ["hocdan","COMP1","Em học dần",
+  "3–4 câu đầu làm sai thật (chọn đáp án em nghĩ là đúng), đọc lời giải; bị bắt đọc lại thì đọc kỹ; sau đó làm chậm và đúng. Xem độ chắc tụt rồi lên lại, khoảng 10–12 câu thì thạo."],
+ ["au","PODD","Em biết bài nhưng ẩu",
+  "Làm chậm, đúng; thỉnh thoảng (1 trong 3 câu) bấm vội và chọn bừa. Mỗi lần ẩu độ chắc tụt mạnh, thạo cần 13–15 câu thay vì 7–9."],
+ ["vung","COMP1","Em vững, cẩn thận",
+  "Đọc kỹ, làm đúng hết. Thạo sau khoảng 5–7 câu, không bị gõ búa, không có màn “rối”."]
 ];
+function kbReset(sk){
+ S.attempts=S.attempts.filter(a=>a.s!==sk);
+ S.mastery[sk]={streak:0,mastered:null,stage:0,due:0,conf:CONF.seed.HONG};
+ if(S.kd&&S.kd.res&&S.kd.res[sk])S.kd.res[sk].status="HONG";
+ [S.stuck,S.park,S.relearn,S.lessonSeen,S.cool].forEach(o=>{if(o)delete o[sk];});
+ S.flags=(S.flags||[]).filter(f=>f.sk!==sk&&f.s!==sk);
+ save();
+}
+function kbGo(id){const p=KB_PERSONA.find(x=>x[0]===id);if(!p)return;kbReset(p[1]);S.kbNow=id;save();practiceSkill(p[1]);}
 function kbCard(){
  if(!S||S.code!=="A6-99"||S.kichban!==KICHBAN.v)return;
  const host=document.getElementById("homeMain")||document.querySelector("#app .sky")||document.getElementById("app");if(!host||document.getElementById("kbCard"))return;
  const d=document.createElement("div");d.className="card";d.id="kbCard";d.style.border="2px dashed #8B7CF6";
- d.innerHTML=`<b>🧪 Kịch bản thử (chỉ tài khoản 99)</b><div class="mut small" style="margin:4px 0 8px">Bấm từng nút để vào thẳng phần cần thử.</div>`+
-  KB_STEPS.map(([k,txt,go,ck])=>`<div style="margin:8px 0"><button class="big" style="width:100%;text-align:left" onclick="${go}">${esc(SKILLS[k]?SKILLS[k].n:k)}</button><div class="small mut" style="margin-top:4px">${esc(txt)} · độ chắc ${esc(SKILLS[ck||k].n)}: ${confPct(confGet(ck||k))}%${(ck&&mas(ck).mastered)?" (đang thạo)":""}</div></div>`).join("")+
-  `<button class="link small" onclick="testScenario(true);home()">↺ Dựng lại kịch bản từ đầu</button>`;
+ const stat=sk=>{const m=mas(sk),n=S.attempts.filter(a=>a.s===sk&&a.mode!=="diag").length,st=S.stuck&&S.stuck[sk];
+  return`${esc(SKILLS[sk].n)}: ${n} câu · độ chắc ${confPct(confGet(sk))}%${m.mastered?" · đã thạo":""}${st&&st.lv?` · rối lần ${st.lv}`:""}${parked(sk)?" · đang tạm dừng":""}`;};
+ d.innerHTML=`<b>🧪 Thử thuật toán (chỉ tài khoản 99)</b><div class="mut small" style="margin:4px 0 8px">Mỗi nút: đóng vai một kiểu học sinh, làm liền 10–20 câu trong một mục. Bấm lại nút là mục đó làm lại từ đầu.</div>`+
+  KB_PERSONA.map(([id,sk,name,txt])=>`<div style="margin:10px 0"><button class="big" style="width:100%;text-align:left" onclick="kbGo('${id}')">${S.kbNow===id?"▶ ":""}${esc(name)} · ${esc(SKILLS[sk].n)}</button><div class="small mut" style="margin-top:4px">${esc(txt)}</div></div>`).join("")+
+  `<div class="small" style="margin:8px 0">${["COMP1","PODD"].map(stat).join("<br>")}</div>`+
+  `<button class="link small" onclick="testScenario(true);home()">↺ Dựng lại cả tài khoản</button>`;
  if(host.id==="homeMain")host.prepend(d);else host.insertAdjacentElement("afterend",d);
 }
 let KB_URL=/[?&]kichban=1/.test(location.search);

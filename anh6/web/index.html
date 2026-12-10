@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "5b62350", "cv": "7c1ec1aa63b3", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "8fd22b9", "cv": "7c1ec1aa63b3", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -2786,13 +2786,14 @@ function pickCount(sk,mode){return pickTiers(sk,mode).reduce((n,x)=>n+x.length,0
 function canPick(sk,mode){return pickTiers(sk,mode).some(x=>x.length);}
 function pickSkill(scope){
  const t=now();NOREP.note=null;NOREP.dry=[];
- if(force){const f=force;force=null;if(canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
+ if(force){const f=force;force=null;if(!parked(f)&&canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
  const list=scope==="kp"?activeKPs():EXAM_SK;
  for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG")&&canPick(sk,"review"))return{sk,mode:"review"};}
  let best=null,bp=-1;
  for(const sk of list){
   const m=mas(sk);if(m.mastered)continue;
   if(S.cool[sk]&&S.cool[sk]>sessionCount)continue;
+  if(parked(sk))continue;  // 10/12: mục em rối đã báo chị giảng, tạm dừng 1 ngày
   let p;
   if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
   else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
@@ -2800,7 +2801,7 @@ function pickSkill(scope){
   p+=Math.random()*0.02;
   if(p>bp){bp=p;best=sk;}
  }
- if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
+ if(!best&&scope==="kp"){const g=kpGaps().filter(k=>!parked(k)&&canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
 /* Hạn mức Unit 4 (10/12, chị: "unit 4 nhiều quá"): kho dạng đề lệch về Unit 4 (2 handout đều là Unit 4).
@@ -2813,6 +2814,7 @@ function u4Used(sk){
  if(SETST&&SETST.sk===sk)return at.filter(a=>a.s===sk&&a.ts>=SETST.t0&&isU4(BYID[a.id])).length;
  const t=now();return at.filter(a=>a.s===sk&&a.mode!=="diag"&&a.mode!=="review"&&t-a.ts<UNITQ.win).slice(-UNITQ.per).filter(a=>isU4(BYID[a.id])).length;
 }
+function parked(sk){return!!(S&&S.park&&S.park[sk]&&now()-S.park[sk]<DAY);}
 function pickItem(sk,mode){
  mode=mode||"prac";
  const q=mode!=="review"&&EXAM_SK.includes(sk)&&!UNITQ.skip[sk]&&u4Used(sk)>=UNITQ.cap;
@@ -3961,6 +3963,20 @@ const LESSONS={
   ex:["The city is noisier than the village. (much) → The city is <b>much noisier</b> than the village.","My phone is more expensive than yours. (considerably) → considerably <b>more expensive</b> (giữ more)."],
   pairs:[["much bigger","much more bigger","che much → more bigger: sai"],["considerably more expensive","considerably expensive","che considerably → expensive: không phải so sánh hơn"],["much worse","very worse","không dùng very với so sánh hơn"]],
   trap:"Bẫy: tưởng much / considerably thay cho more. Không thay, chỉ thêm vào."},
+ COMP1:{rule:[
+  "Tính từ ngắn (1 âm tiết, và tính từ 2 âm tiết tận cùng -y): <b>tính từ + -er + than</b>: tall → <b>taller than</b>. Không dùng more.",
+  "Chính tả: tận cùng -e chỉ thêm -r (nice → nicer, large → larger); 1 nguyên âm + 1 phụ âm → gấp đôi phụ âm (big → bigger, hot → hotter, thin → thinner); phụ âm + y → <b>-ier</b> (happy → happier, busy → busier).",
+  "Đặc biệt: good → <b>better</b>, bad → <b>worse</b>."],
+  steps:["Tìm tính từ trong ngoặc, đếm âm tiết: ngắn → -er; dài → more.","Xem chữ cuối của tính từ để viết đúng chính tả.","Có than phía sau → chắc chắn là so sánh hơn."],
+  pairs:[["bigger","biger","1 nguyên âm + 1 phụ âm: gấp đôi g"],["happier","happyer / more happy","phụ âm + y → -ier"],["nicer","niceer","đã có e: chỉ thêm -r"],["taller than","more tall than","tính từ ngắn: không dùng more"]],
+  trap:"Bẫy: viết cả more và -er (more bigger). Chỉ chọn một: ngắn → -er."},
+ PODD:{rule:[
+  "Đọc to từng từ, chỉ nghe <b>phần gạch chân</b>, không nhìn mặt chữ: cùng chữ cái vẫn có thể khác âm.",
+  "Các cặp âm hay ra trong đề: chữ a: /ɑː/ (garden, class) khác /æ/ (cat) và /eɪ/ (lake); chữ o, u: /ʌ/ (Monday, compass, sun) khác /ɒ/ (hot); /ɪ/ (busy, village) khác /iː/ (cheap, peaceful); /s/ (summer, sell) khác /ʃ/ (sugar, sure).",
+  "3 từ cùng âm, 1 từ khác: chọn từ khác."],
+  steps:["Đọc nhỏ cả 4 từ, viết phiên âm phần gạch chân ra nháp nếu nhớ.","Nhóm các từ cùng âm; từ còn lại là đáp án.","Không chắc cách đọc từ nào: bấm Em không hiểu để chị biết, đừng đoán bừa."],
+  pairs:[["Monday /ʌ/","Monday /ɒ/","o trong Monday đọc /ʌ/ như sun"],["sugar /ʃ/","sugar /s/","s trong sugar, sure đọc /ʃ/"],["busy /ɪ/","busy /ʌ/","u trong busy đọc /ɪ/"]],
+  trap:"Bẫy: nhìn chữ cái giống nhau rồi đoán là cùng âm. Phải đọc thành tiếng."},
  LESS:{rule:[
   "<b>less + tính từ + than</b> = ÍT … hơn, kém … hơn: Walking is <b>less dangerous than</b> riding a motorbike.",
   "<b>the least + tính từ</b> = ÍT … nhất, so với cả nhóm (không có than): the least expensive restaurant in our street.",
@@ -4161,7 +4177,58 @@ function confNote(){
  const old=fb.querySelector(".confnote,.owl:not([data-k])");if(old&&c.ok1&&c.rush)old.remove();
  fb.insertAdjacentHTML("beforeend",h);
 }
-hook("record",function(o,a){const r=o.apply(this,a);setTimeout(confNote,0);return r;});
+hook("record",function(o,a){const r=o.apply(this,a);try{stuckCheck();}catch(e){}setTimeout(confNote,0);return r;});
+
+/* ---- Em đang rối (10/12, chị: "lý thuyết trên web có thể không work, vẫn cần người giảng") ----
+   Trong một mục kiến thức: STUCK.run câu liền chưa đúng ngay →
+   lần 1: bắt đọc lại bài học (nút làm tiếp mở sau STUCK.readMs), ghi sự kiện "stuck" cho chị;
+   lần 2 (sau khi đã đọc lại vẫn sai liền, hoặc đã làm ≥ 8 câu mà độ chắc < 30%): nếu do rối (không phải vội) →
+   tạm dừng mục 1 ngày, gắn cờ "cần chị giảng", báo em là chị Trúc sẽ giảng trên lớp. Do vội → nhắc mạnh, không dừng. */
+const STUCK={run:3,readMs:10000,lowConf:.3,lowN:8,rushWin:5,rushN:4};
+function stuckCheck(){
+ if(!PR||SETST||PR.mode!=="prac"||pracScope!=="kp")return;
+ const sk=PR.it.s;S.stuck=S.stuck||{};const st=S.stuck[sk]||(S.stuck[sk]={lv:0,since:0,n:0});
+ const at=S.attempts.filter(x=>x.s===sk&&x.mode!=="diag"&&x.mode!=="review"&&x.ts>st.since);
+ const tail=[];for(let i=at.length-1;i>=0&&!at[i].first;i--)tail.unshift(at[i]);
+ const low=st.lv>=1&&at.length>=STUCK.lowN&&confGet(sk)<STUCK.lowConf;
+ const w=at.slice(-STUCK.rushWin),rushy=w.length>=STUCK.rushWin&&w.filter(x=>x.rush).length>=STUCK.rushN;  // vội liên tục (kể cả câu đúng)
+ if(tail.length<STUCK.run&&!low&&!rushy)return;
+ const last=(tail.length>=STUCK.run?tail:rushy?w:at).slice(-Math.max(STUCK.run,rushy?STUCK.rushWin:0));
+ const why=rushy||last.slice(-STUCK.run).filter(x=>x.rush).length>=2?"vội":"rối";
+ st.lv=Math.min(2,st.lv+1);st.since=now();st.at=now();st.why=why;st.n=(st.n||0)+1;
+ const ans=last.map(x=>{const it=BYID[x.id];return{id:x.id,q:it?(it.sent||it.q):"",resp:x.resp,key:it?answerText(it):"",rush:!!x.rush,sol:!!x.sol};});
+ const park=st.lv>=2&&why==="rối";
+ if(park){S.park=S.park||{};S.park[sk]=now();addFlag(sk,PR.it.id,"cần chị giảng: vẫn sai liền sau khi đã đọc lại bài");}
+ else if(st.lv>=2&&why==="vội")addFlag(sk,PR.it.id,"cần chị nhắc: làm vội liên tục dù đã bị nhắc");
+ S.relearn=S.relearn||{};S.relearn[sk]={lv:st.lv,why,park,ans};
+ PR.stuck={lv:st.lv,why,park};
+ save();
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)
+  emit("stuck",{kp:sk,kp_name:SKILLS[sk].n,level:st.lv,why,parked:park,conf:Math.round(100*confGet(sk)),n_wrong:tail.length,low_conf:low,answers:ans});
+}
+function relearnHTML(sk,r){
+ const rows=(r.ans||[]).map(a=>`<li><span class="small">${ul(a.q)}</span><br>Em viết: <b>${esc(a.resp||"(trống)")}</b>${a.rush?" <span class=\"mut small\">(làm vội)</span>":""} · Đúng: <b>${ul(a.key)}</b></li>`).join("");
+ const head=r.park?owlBox("Mục này chị Trúc sẽ giảng cho em",`Em đã đọc lại bài mà vẫn chưa làm được. Không sao cả: có những bài cần chị giảng trực tiếp. Chị đã báo chị Trúc. Mục <b style="display:inline;font-size:inherit">${esc(SKILLS[sk].n)}</b> tạm dừng đến mai, em sang mục khác nhé.`,false)
+  :r.why==="vội"?owlBox("Em đang làm vội đấy!",`Mấy câu vừa rồi em làm rất nhanh, chưa kịp đọc hết câu. Câu làm vội không được tính, dù đúng. Đọc lại bài học, rồi làm chậm lại: đọc hết câu, hiểu nghĩa rồi mới chọn.`,true)
+  :owlBox("Mục này em đang rối",`${STUCK.run} câu liền em chưa đúng. Mình dừng lại đọc kỹ bài học đã, rồi làm tiếp. Chị Trúc cũng sẽ biết để giảng thêm cho em.`,false);
+ const lesson=typeof LESSONS!=="undefined"&&LESSONS[sk]?lessonHTML(sk):`<div class="card"><b>${esc(SKILLS[sk].n)}</b><p>${esc(SKILLS[sk].hint)}</p></div>`;
+ return `${head}${rows?`<div class="card"><b>Các câu em vừa làm</b><ul>${rows}</ul></div>`:""}${r.park?"":lesson}`;
+}
+function relearnGate(sk){
+ const r=S.relearn&&S.relearn[sk];if(!r)return false;
+ render(`<div class="qtop"><button class="back" onclick="home()">Về trang chủ</button><div class="qtitle"><b>${r.park?"Tạm dừng mục này":"Đọc lại trước khi làm tiếp"}</b></div></div>${relearnHTML(sk,r)}
+ <button class="pri big" id="rlgo" ${r.park?"":"disabled"} onclick="relearnDone('${sk}')">${r.park?"Sang mục khác →":"Em đã đọc lại, làm tiếp →"}</button>`);
+ if(!r.park){const t0=now(),b=$("#rlgo");adaptStyle();b.classList.add("locked");
+  const iv=setInterval(()=>{const bb=$("#rlgo");if(!bb){clearInterval(iv);return;}const left=t0+STUCK.readMs-now();
+   if(left<=0){bb.disabled=false;bb.classList.remove("locked");bb.style.removeProperty("--lk");clearInterval(iv);}else bb.style.setProperty("--lk",Math.round(100*(1-left/STUCK.readMs))+"%");},200);}
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("lesson_view",{kp:sk,auto:true,relearn:r.lv});
+ return true;
+}
+hook("nextPrac",function(o,a){
+ if(!SETST&&pracScope==="kp"&&S&&S.relearn){const sk=Object.keys(S.relearn).find(k=>S.relearn[k].park);if(sk&&relearnGate(sk))return;}
+ return o.apply(this,a);
+});
+function relearnDone(sk){const r=S.relearn&&S.relearn[sk];if(S.relearn)delete S.relearn[sk];save();force=r&&r.park?null:sk;nextPrac();}
 
 /* ---- thẻ bài học (LESSONS, lessons.js): hiện trước câu luyện đầu tiên của mục, mở lại bằng "Xem lý thuyết" ---- */
 function lessonHTML(sk){
@@ -4175,7 +4242,9 @@ function lessonHTML(sk){
  ${L.trap?`<div class="fb hint small">${L.trap}</div>`:""}`;
 }
 function lessonGate(sk){
- if(typeof LESSONS==="undefined"||!LESSONS[sk]||pracScope!=="kp")return false;
+ if(pracScope!=="kp")return false;
+ if(relearnGate(sk))return true;
+ if(typeof LESSONS==="undefined"||!LESSONS[sk])return false;
  S.lessonSeen=S.lessonSeen||{};if(S.lessonSeen[sk])return false;
  render(`<div class="qtop"><button class="back" onclick="home()">Về trang chủ</button><div class="qtitle"><b>Học trước khi luyện</b><div class="mut small">Đọc kỹ thẻ này rồi mới vào câu luyện nhé.</div></div></div>
  ${lessonHTML(sk)}<button class="pri big" id="lsgo" onclick="lessonDone('${sk}')">Em đã đọc, bắt đầu luyện →</button>`);
@@ -4191,7 +4260,7 @@ hook("theory",function(o,a){const sk=a[0];if(typeof LESSONS==="undefined"||!LESS
    (bản lưu server được ghi đè khi đồng bộ) và dựng sẵn trạng thái để thử các phần mới. Trang chủ của A6-99 có thẻ
    "Kịch bản thử" với nút vào thẳng từng phần. Không đụng em nào khác; sổ sao trên server không bị sửa.
    Không dựng sẵn "ôn nhớ lâu": server chỉ thưởng khi dòng "thạo" trong sổ sao đã đủ 2 ngày, dữ liệu dựng tay sẽ bị từ chối. */
-const KICHBAN={v:1,
+const KICHBAN={v:2,
  hong:["STR","PRS","BE","LESS","DBL"],   // hổng: có thẻ bài học, độ chắc 15%
  au:["INT","ADV","COMP1"],                // ẩu: độ chắc 50%
 };
@@ -4212,20 +4281,40 @@ function testScenario(force){
  setTimeout(()=>toast("Đã dựng kịch bản thử cho A6-99. Xem thẻ “Kịch bản thử” ở trang chủ.",5000),300);
  return true;
 }
-const KB_STEPS=[
- ["STR","Trọng âm: thẻ bài học hiện trước câu đầu. Chọn sai ngay khi nút vừa mở → cú gõ búa. Làm chậm, đúng → độ chắc tăng.","practiceSkill('STR')"],
- ["PRS","Đuôi -s/-es: thẻ bài học có mẹo “Thời phong kiến phương Tây”. Sai lần 1 → gợi ý theo quy tắc.","practiceSkill('PRS')"],
- ["BE","Be hay do: câu “____ you often tired…?” gõ Do → gợi ý “Câu này có động từ thường không?”. Thử “Em không hiểu” khi chưa trả lời.","practiceSkill('BE')"],
- ["LESS","less / the least (chưa dạy kỹ): đọc thẻ bài học, xem sau bao nhiêu câu thì thạo.","practiceSkill('LESS')"],
- ["G_COMP","Mất thạo: bộ “So sánh hơn”, cố tình sai các câu so sánh tính từ ngắn → máy báo mục quay lại phần luyện.","startSet('G_COMP')","COMP1"]
+/* v2 (10/12, chị: "test algorithm thì phải làm xuyên suốt một chủ đề nhiều câu"): mỗi kịch bản là một vai học sinh,
+   làm liền nhiều câu trong một mục có kho lớn (So sánh hơn tính từ ngắn ~55 câu, Phát âm khác ~79 câu).
+   Nút "Bắt đầu" đặt lại riêng mục đó về Hổng (độ chắc 15%, xoá bài làm cũ của mục, chưa đọc bài, chưa rối), rồi vào luyện. */
+const KB_PERSONA=[
+ ["mumo","COMP1","Em mù mờ, đoán bừa",
+  "Chọn bừa, không nghĩ. Sau 3 câu liền chưa đúng → màn “Mục này em đang rối”: hiện 3 câu em vừa làm + bài học, nút làm tiếp khoá 10 giây. Đoán bừa tiếp 3 câu → “Chị Trúc sẽ giảng cho em”, mục tạm dừng 1 ngày. Trang chị: mục “Em đang rối” có 2 dòng (vàng rồi đỏ)."],
+ ["voi","PODD","Em biết, nhưng làm vội",
+  "Bấm Kiểm tra ngay khi nút vừa mở, kể cả khi đúng. Mỗi câu vội: cú gõ búa, độ chắc không lên. Sau 5 câu mà 4 câu vội → màn “Em đang làm vội đấy!”. Không bị tạm dừng; lần 2 gắn cờ “cần chị nhắc”."],
+ ["hocdan","COMP1","Em học dần",
+  "3–4 câu đầu làm sai thật (chọn đáp án em nghĩ là đúng), đọc lời giải; bị bắt đọc lại thì đọc kỹ; sau đó làm chậm và đúng. Xem độ chắc tụt rồi lên lại, khoảng 10–12 câu thì thạo."],
+ ["au","PODD","Em biết bài nhưng ẩu",
+  "Làm chậm, đúng; thỉnh thoảng (1 trong 3 câu) bấm vội và chọn bừa. Mỗi lần ẩu độ chắc tụt mạnh, thạo cần 13–15 câu thay vì 7–9."],
+ ["vung","COMP1","Em vững, cẩn thận",
+  "Đọc kỹ, làm đúng hết. Thạo sau khoảng 5–7 câu, không bị gõ búa, không có màn “rối”."]
 ];
+function kbReset(sk){
+ S.attempts=S.attempts.filter(a=>a.s!==sk);
+ S.mastery[sk]={streak:0,mastered:null,stage:0,due:0,conf:CONF.seed.HONG};
+ if(S.kd&&S.kd.res&&S.kd.res[sk])S.kd.res[sk].status="HONG";
+ [S.stuck,S.park,S.relearn,S.lessonSeen,S.cool].forEach(o=>{if(o)delete o[sk];});
+ S.flags=(S.flags||[]).filter(f=>f.sk!==sk&&f.s!==sk);
+ save();
+}
+function kbGo(id){const p=KB_PERSONA.find(x=>x[0]===id);if(!p)return;kbReset(p[1]);S.kbNow=id;save();practiceSkill(p[1]);}
 function kbCard(){
  if(!S||S.code!=="A6-99"||S.kichban!==KICHBAN.v)return;
  const host=document.getElementById("homeMain")||document.querySelector("#app .sky")||document.getElementById("app");if(!host||document.getElementById("kbCard"))return;
  const d=document.createElement("div");d.className="card";d.id="kbCard";d.style.border="2px dashed #8B7CF6";
- d.innerHTML=`<b>🧪 Kịch bản thử (chỉ tài khoản 99)</b><div class="mut small" style="margin:4px 0 8px">Bấm từng nút để vào thẳng phần cần thử.</div>`+
-  KB_STEPS.map(([k,txt,go,ck])=>`<div style="margin:8px 0"><button class="big" style="width:100%;text-align:left" onclick="${go}">${esc(SKILLS[k]?SKILLS[k].n:k)}</button><div class="small mut" style="margin-top:4px">${esc(txt)} · độ chắc ${esc(SKILLS[ck||k].n)}: ${confPct(confGet(ck||k))}%${(ck&&mas(ck).mastered)?" (đang thạo)":""}</div></div>`).join("")+
-  `<button class="link small" onclick="testScenario(true);home()">↺ Dựng lại kịch bản từ đầu</button>`;
+ const stat=sk=>{const m=mas(sk),n=S.attempts.filter(a=>a.s===sk&&a.mode!=="diag").length,st=S.stuck&&S.stuck[sk];
+  return`${esc(SKILLS[sk].n)}: ${n} câu · độ chắc ${confPct(confGet(sk))}%${m.mastered?" · đã thạo":""}${st&&st.lv?` · rối lần ${st.lv}`:""}${parked(sk)?" · đang tạm dừng":""}`;};
+ d.innerHTML=`<b>🧪 Thử thuật toán (chỉ tài khoản 99)</b><div class="mut small" style="margin:4px 0 8px">Mỗi nút: đóng vai một kiểu học sinh, làm liền 10–20 câu trong một mục. Bấm lại nút là mục đó làm lại từ đầu.</div>`+
+  KB_PERSONA.map(([id,sk,name,txt])=>`<div style="margin:10px 0"><button class="big" style="width:100%;text-align:left" onclick="kbGo('${id}')">${S.kbNow===id?"▶ ":""}${esc(name)} · ${esc(SKILLS[sk].n)}</button><div class="small mut" style="margin-top:4px">${esc(txt)}</div></div>`).join("")+
+  `<div class="small" style="margin:8px 0">${["COMP1","PODD"].map(stat).join("<br>")}</div>`+
+  `<button class="link small" onclick="testScenario(true);home()">↺ Dựng lại cả tài khoản</button>`;
  if(host.id==="homeMain")host.prepend(d);else host.insertAdjacentElement("afterend",d);
 }
 let KB_URL=/[?&]kichban=1/.test(location.search);

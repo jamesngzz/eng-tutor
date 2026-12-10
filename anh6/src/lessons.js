@@ -25,6 +25,20 @@ const LESSONS={
   ex:["The city is noisier than the village. (much) → The city is <b>much noisier</b> than the village.","My phone is more expensive than yours. (considerably) → considerably <b>more expensive</b> (giữ more)."],
   pairs:[["much bigger","much more bigger","che much → more bigger: sai"],["considerably more expensive","considerably expensive","che considerably → expensive: không phải so sánh hơn"],["much worse","very worse","không dùng very với so sánh hơn"]],
   trap:"Bẫy: tưởng much / considerably thay cho more. Không thay, chỉ thêm vào."},
+ COMP1:{rule:[
+  "Tính từ ngắn (1 âm tiết, và tính từ 2 âm tiết tận cùng -y): <b>tính từ + -er + than</b>: tall → <b>taller than</b>. Không dùng more.",
+  "Chính tả: tận cùng -e chỉ thêm -r (nice → nicer, large → larger); 1 nguyên âm + 1 phụ âm → gấp đôi phụ âm (big → bigger, hot → hotter, thin → thinner); phụ âm + y → <b>-ier</b> (happy → happier, busy → busier).",
+  "Đặc biệt: good → <b>better</b>, bad → <b>worse</b>."],
+  steps:["Tìm tính từ trong ngoặc, đếm âm tiết: ngắn → -er; dài → more.","Xem chữ cuối của tính từ để viết đúng chính tả.","Có than phía sau → chắc chắn là so sánh hơn."],
+  pairs:[["bigger","biger","1 nguyên âm + 1 phụ âm: gấp đôi g"],["happier","happyer / more happy","phụ âm + y → -ier"],["nicer","niceer","đã có e: chỉ thêm -r"],["taller than","more tall than","tính từ ngắn: không dùng more"]],
+  trap:"Bẫy: viết cả more và -er (more bigger). Chỉ chọn một: ngắn → -er."},
+ PODD:{rule:[
+  "Đọc to từng từ, chỉ nghe <b>phần gạch chân</b>, không nhìn mặt chữ: cùng chữ cái vẫn có thể khác âm.",
+  "Các cặp âm hay ra trong đề: chữ a: /ɑː/ (garden, class) khác /æ/ (cat) và /eɪ/ (lake); chữ o, u: /ʌ/ (Monday, compass, sun) khác /ɒ/ (hot); /ɪ/ (busy, village) khác /iː/ (cheap, peaceful); /s/ (summer, sell) khác /ʃ/ (sugar, sure).",
+  "3 từ cùng âm, 1 từ khác: chọn từ khác."],
+  steps:["Đọc nhỏ cả 4 từ, viết phiên âm phần gạch chân ra nháp nếu nhớ.","Nhóm các từ cùng âm; từ còn lại là đáp án.","Không chắc cách đọc từ nào: bấm Em không hiểu để chị biết, đừng đoán bừa."],
+  pairs:[["Monday /ʌ/","Monday /ɒ/","o trong Monday đọc /ʌ/ như sun"],["sugar /ʃ/","sugar /s/","s trong sugar, sure đọc /ʃ/"],["busy /ɪ/","busy /ʌ/","u trong busy đọc /ɪ/"]],
+  trap:"Bẫy: nhìn chữ cái giống nhau rồi đoán là cùng âm. Phải đọc thành tiếng."},
  LESS:{rule:[
   "<b>less + tính từ + than</b> = ÍT … hơn, kém … hơn: Walking is <b>less dangerous than</b> riding a motorbike.",
   "<b>the least + tính từ</b> = ÍT … nhất, so với cả nhóm (không có than): the least expensive restaurant in our street.",

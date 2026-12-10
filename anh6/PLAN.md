@@ -687,3 +687,11 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Test: `tests/test_adaptive.py` (luật độ chắc, số câu co giãn, thạo theo độ chắc, vội không thạo được, khoá nút + cú, "Em không hiểu", mất thạo qua bộ đề, thẻ bài học, gợi ý không lộ đáp án PHV). e2e sửa theo luật mới (`master()` giả lập 9 giây/câu, `give_up()`), chưa chạy được ở phiên này (không kéo được image Supabase).
 
 - **10/12 — kịch bản thử** (`src/testkit.js`): đăng nhập mã 99 rồi mở `/?kichban=1` → xoá bài làm của A6-99, dựng: hổng STR, PRS, BE, LESS, DBL (có thẻ bài học); ẩu INT, ADV, COMP1, SVA; COMP1 đã thạo nhưng độ chắc 68% (sai 2 câu so sánh trong bộ đề là mất thạo); SVA thạo từ 3 ngày trước, đến hạn ôn. Chỉ chạy với A6-99.
+
+## 10/12 (tối) · Em đang rối → bắt đọc lại → báo chị giảng
+- adaptive.js `stuckCheck` (chỉ luyện kiến thức): 3 câu liền chưa đúng ngay (hoặc 5 câu gần nhất có ≥ 4 câu vội) → lần 1: màn đọc lại (3 câu em vừa làm + thẻ bài học, nút làm tiếp mở sau 10 giây). Lần 2 sau khi đã đọc lại (hoặc ≥ 8 câu mà độ chắc < 30%): do rối → tạm dừng mục 1 ngày (`S.park`, engine `parked()`), cờ "cần chị giảng"; do vội → cờ "cần chị nhắc", không dừng.
+- Mỗi lần ghi sự kiện `stuck` {kp, kp_name, level, why, parked, conf, n_wrong, answers[q,resp,key,rush,sol]}. Không cần migration: `events` nhận kind tuỳ ý, chị đọc được qua policy t_events.
+- chi.html: mục "Em đang rối" (7 ngày, bấm xem câu em làm) + cảnh báo đỏ "Cần chị giảng" / vàng "Rối/Làm vội ở …" trên thẻ từng em.
+- Thẻ bài học thêm COMP1, PODD.
+- A6-99: thẻ "Thử thuật toán" v2: 5 vai (mù mờ, vội, học dần, ẩu, vững) × mục kho lớn (COMP1, PODD), nút đặt lại riêng mục đó về Hổng.
+- Mô phỏng 5 vai × 2 mục × 3 lần trên engine thật: vững thạo sau 4–14 câu; ẩu 8–20; học dần 10–17 (bị bắt đọc lại 1 lần); vội không thạo sau 20 câu, bị nhắc 3–4 lần; mù mờ bị dừng + báo chị sau 6–13 câu.

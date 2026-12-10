@@ -196,12 +196,18 @@ function alerts(r){
  else if(r.n_due>0)add("yel",`${r.n_due} mục đến hạn ôn lại`);
  if(r.n_error_24h>0)add("red",`Web báo lỗi ${r.n_error_24h} lần trong 24 giờ`);
  if(r.pending_count>0)add("yel",`${r.pending_count} yêu cầu đổi quà đang chờ chị`);
+ const rs=(st.stuck||[]).filter(x=>x.student_code===r.student_code&&Date.now()-new Date(x.ts)<3*86400000);
+ const pk=rs.filter(x=>x.payload&&x.payload.parked),l1=rs.filter(x=>!(x.payload&&x.payload.parked));
+ if(pk.length)add("red",`Cần chị giảng: ${[...new Set(pk.map(x=>x.payload.kp_name||x.payload.kp))].join(", ")}`);
+ else if(l1.length)add("yel",`${l1.some(x=>x.payload.why==="rối")?"Rối":"Làm vội"} ở ${[...new Set(l1.map(x=>x.payload.kp_name||x.payload.kp))].join(", ")} (máy đã bắt đọc lại bài)`);
  return a;
 }
 
 /* ---------- tải dữ liệu ---------- */
 async function loadOverview(){
- const [ov,set]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap)")]);
+ const [ov,set,stuck]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap)"),
+  get("events?kind=eq.stuck&select=student_code,ts,payload&order=ts.desc&limit=200").catch(()=>[])]);
+ st.stuck=stuck||[];
  st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.team_goal||null;
 }
 function members(){
@@ -273,12 +279,21 @@ function goalHTML(){
 function overviewHTML(){
  const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
  const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
- return goalHTML()+
+ return goalHTML()+stuckHTML(mem)+
  `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
  <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
  <div class="grid2">${mem.map(cardHTML).join("")}</div>
  ${legendHTML()}
  ${others.length?`<details class="test" ${st.showTest?"open":""}><summary>Tài khoản thử, không tính vào số liệu lớp (${others.length}): ${others.slice(0,6).map(r=>h(r.student_code)).join(", ")}${others.length>6?", …":""}</summary><div class="grid2">${others.map(cardHTML).join("")}</div></details>`:""}`;
+}
+/* em đang rối (sự kiện "stuck", 10/12): lần 1 = máy bắt đọc lại bài; lần 2 = máy tạm dừng mục, cần chị giảng */
+function stuckHTML(mem){
+ const codes=new Set(mem.map(r=>r.student_code)),list=(st.stuck||[]).filter(x=>codes.has(x.student_code)&&Date.now()-new Date(x.ts)<7*86400000);
+ if(!list.length)return"";
+ const row=x=>{const p=x.payload||{},lv=p.parked?"red":"yel";
+  const ans=(p.answers||[]).map(a=>`<li>${h(a.q||"")}<br>Em viết: <b>${h(a.resp||"(trống)")}</b>${a.rush?" (vội)":""}${a.sol?" (xem lời giải)":""} · Đúng: <b>${h(a.key||"")}</b></li>`).join("");
+  return`<details class="alert ${lv}" style="display:block"><summary><b>${p.parked?"● Cần chị giảng":p.why==="vội"?"● Làm vội":"● Rối"}</b> <a href="#em=${h(x.student_code)}" style="color:inherit;font-weight:800">${h(x.student_code)}</a> · ${h(p.kp_name||skName(p.kp))} · ${dt(x.ts)} · ${p.parked?"máy đã tạm dừng mục này 1 ngày":"máy đã bắt đọc lại bài"} · ${p.n_wrong||0} câu liền chưa đúng, độ chắc ${p.conf!=null?p.conf+"%":"—"}</summary><ul style="margin:8px 0 0">${ans}</ul></details>`;};
+ return`<h2>Em đang rối <span class="mut small" style="font-weight:500">· 7 ngày qua · bấm để xem các câu em vừa làm</span></h2><div class="alerts">${list.slice(0,30).map(row).join("")}</div>`;
 }
 function cardHTML(r){
  const al=alerts(r),red=al.some(a=>a.lv==="red"),yel=!red&&al.length;

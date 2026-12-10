@@ -279,13 +279,14 @@ function pickCount(sk,mode){return pickTiers(sk,mode).reduce((n,x)=>n+x.length,0
 function canPick(sk,mode){return pickTiers(sk,mode).some(x=>x.length);}
 function pickSkill(scope){
  const t=now();NOREP.note=null;NOREP.dry=[];
- if(force){const f=force;force=null;if(canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
+ if(force){const f=force;force=null;if(!parked(f)&&canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
  const list=scope==="kp"?activeKPs():EXAM_SK;
  for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG")&&canPick(sk,"review"))return{sk,mode:"review"};}
  let best=null,bp=-1;
  for(const sk of list){
   const m=mas(sk);if(m.mastered)continue;
   if(S.cool[sk]&&S.cool[sk]>sessionCount)continue;
+  if(parked(sk))continue;  // 10/12: mục em rối đã báo chị giảng, tạm dừng 1 ngày
   let p;
   if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
   else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
@@ -293,7 +294,7 @@ function pickSkill(scope){
   p+=Math.random()*0.02;
   if(p>bp){bp=p;best=sk;}
  }
- if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
+ if(!best&&scope==="kp"){const g=kpGaps().filter(k=>!parked(k)&&canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
 /* Hạn mức Unit 4 (10/12, chị: "unit 4 nhiều quá"): kho dạng đề lệch về Unit 4 (2 handout đều là Unit 4).
@@ -306,6 +307,7 @@ function u4Used(sk){
  if(SETST&&SETST.sk===sk)return at.filter(a=>a.s===sk&&a.ts>=SETST.t0&&isU4(BYID[a.id])).length;
  const t=now();return at.filter(a=>a.s===sk&&a.mode!=="diag"&&a.mode!=="review"&&t-a.ts<UNITQ.win).slice(-UNITQ.per).filter(a=>isU4(BYID[a.id])).length;
 }
+function parked(sk){return!!(S&&S.park&&S.park[sk]&&now()-S.park[sk]<DAY);}
 function pickItem(sk,mode){
  mode=mode||"prac";
  const q=mode!=="review"&&EXAM_SK.includes(sk)&&!UNITQ.skip[sk]&&u4Used(sk)>=UNITQ.cap;

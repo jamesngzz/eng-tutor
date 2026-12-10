@@ -95,7 +95,9 @@ def test_luyen_kien_thuc_khong_lap_trong_3_ngay(pg):
     d2_ok, d2_bad, d4 = ids[:3], ids[3:5], ids[5:6]   # 2 ngày trước đúng / sai, 4 ngày trước
     setup(pg, sk="COMP1", st={"COMP1": "HONG"}, at=[[i, 2, True] for i in d2_ok] + [[i, 2, False] for i in d2_bad] + [[i, 4, True] for i in d4])
     pg.evaluate("startPrac('kp')")
+    pg.evaluate("STUCK.run=999;STUCK.lowN=999")       # test này chỉ xem thứ tự câu: tắt phát hiện "em đang rối" (test riêng ở test_adaptive)
     r = pg.evaluate(RUN, {"ok": False})                # sai mãi → không thạo, xem máy còn ra câu gì
+    pg.evaluate("STUCK.run=3;STUCK.lowN=8")
     got = r["ids"]
     assert len(got) == len(set(got)), got             # không lặp trong buổi
     assert not set(got) & set(d2_ok)                  # câu đúng trong 3 ngày: không ra lại

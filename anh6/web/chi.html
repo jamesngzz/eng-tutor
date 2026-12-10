@@ -107,7 +107,7 @@ details.test summary{cursor:pointer;font-weight:700;color:var(--mut);margin:24px
 <div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
 <div id="tip" role="tooltip"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "5b62350", "cv": "7c1ec1aa63b3", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "8fd22b9", "cv": "7c1ec1aa63b3", "env": "prod"};
 
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
@@ -2492,13 +2492,14 @@ function pickCount(sk,mode){return pickTiers(sk,mode).reduce((n,x)=>n+x.length,0
 function canPick(sk,mode){return pickTiers(sk,mode).some(x=>x.length);}
 function pickSkill(scope){
  const t=now();NOREP.note=null;NOREP.dry=[];
- if(force){const f=force;force=null;if(canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
+ if(force){const f=force;force=null;if(!parked(f)&&canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
  const list=scope==="kp"?activeKPs():EXAM_SK;
  for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG")&&canPick(sk,"review"))return{sk,mode:"review"};}
  let best=null,bp=-1;
  for(const sk of list){
   const m=mas(sk);if(m.mastered)continue;
   if(S.cool[sk]&&S.cool[sk]>sessionCount)continue;
+  if(parked(sk))continue;  // 10/12: mục em rối đã báo chị giảng, tạm dừng 1 ngày
   let p;
   if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
   else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
@@ -2506,7 +2507,7 @@ function pickSkill(scope){
   p+=Math.random()*0.02;
   if(p>bp){bp=p;best=sk;}
  }
- if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
+ if(!best&&scope==="kp"){const g=kpGaps().filter(k=>!parked(k)&&canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
 /* Hạn mức Unit 4 (10/12, chị: "unit 4 nhiều quá"): kho dạng đề lệch về Unit 4 (2 handout đều là Unit 4).
@@ -2519,6 +2520,7 @@ function u4Used(sk){
  if(SETST&&SETST.sk===sk)return at.filter(a=>a.s===sk&&a.ts>=SETST.t0&&isU4(BYID[a.id])).length;
  const t=now();return at.filter(a=>a.s===sk&&a.mode!=="diag"&&a.mode!=="review"&&t-a.ts<UNITQ.win).slice(-UNITQ.per).filter(a=>isU4(BYID[a.id])).length;
 }
+function parked(sk){return!!(S&&S.park&&S.park[sk]&&now()-S.park[sk]<DAY);}
 function pickItem(sk,mode){
  mode=mode||"prac";
  const q=mode!=="review"&&EXAM_SK.includes(sk)&&!UNITQ.skip[sk]&&u4Used(sk)>=UNITQ.cap;
@@ -2613,12 +2615,18 @@ function alerts(r){
  else if(r.n_due>0)add("yel",`${r.n_due} mục đến hạn ôn lại`);
  if(r.n_error_24h>0)add("red",`Web báo lỗi ${r.n_error_24h} lần trong 24 giờ`);
  if(r.pending_count>0)add("yel",`${r.pending_count} yêu cầu đổi quà đang chờ chị`);
+ const rs=(st.stuck||[]).filter(x=>x.student_code===r.student_code&&Date.now()-new Date(x.ts)<3*86400000);
+ const pk=rs.filter(x=>x.payload&&x.payload.parked),l1=rs.filter(x=>!(x.payload&&x.payload.parked));
+ if(pk.length)add("red",`Cần chị giảng: ${[...new Set(pk.map(x=>x.payload.kp_name||x.payload.kp))].join(", ")}`);
+ else if(l1.length)add("yel",`${l1.some(x=>x.payload.why==="rối")?"Rối":"Làm vội"} ở ${[...new Set(l1.map(x=>x.payload.kp_name||x.payload.kp))].join(", ")} (máy đã bắt đọc lại bài)`);
  return a;
 }
 
 /* ---------- tải dữ liệu ---------- */
 async function loadOverview(){
- const [ov,set]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap)")]);
+ const [ov,set,stuck]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap)"),
+  get("events?kind=eq.stuck&select=student_code,ts,payload&order=ts.desc&limit=200").catch(()=>[])]);
+ st.stuck=stuck||[];
  st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.team_goal||null;
 }
 function members(){
@@ -2690,12 +2698,21 @@ function goalHTML(){
 function overviewHTML(){
  const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
  const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
- return goalHTML()+
+ return goalHTML()+stuckHTML(mem)+
  `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
  <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
  <div class="grid2">${mem.map(cardHTML).join("")}</div>
  ${legendHTML()}
  ${others.length?`<details class="test" ${st.showTest?"open":""}><summary>Tài khoản thử, không tính vào số liệu lớp (${others.length}): ${others.slice(0,6).map(r=>h(r.student_code)).join(", ")}${others.length>6?", …":""}</summary><div class="grid2">${others.map(cardHTML).join("")}</div></details>`:""}`;
+}
+/* em đang rối (sự kiện "stuck", 10/12): lần 1 = máy bắt đọc lại bài; lần 2 = máy tạm dừng mục, cần chị giảng */
+function stuckHTML(mem){
+ const codes=new Set(mem.map(r=>r.student_code)),list=(st.stuck||[]).filter(x=>codes.has(x.student_code)&&Date.now()-new Date(x.ts)<7*86400000);
+ if(!list.length)return"";
+ const row=x=>{const p=x.payload||{},lv=p.parked?"red":"yel";
+  const ans=(p.answers||[]).map(a=>`<li>${h(a.q||"")}<br>Em viết: <b>${h(a.resp||"(trống)")}</b>${a.rush?" (vội)":""}${a.sol?" (xem lời giải)":""} · Đúng: <b>${h(a.key||"")}</b></li>`).join("");
+  return`<details class="alert ${lv}" style="display:block"><summary><b>${p.parked?"● Cần chị giảng":p.why==="vội"?"● Làm vội":"● Rối"}</b> <a href="#em=${h(x.student_code)}" style="color:inherit;font-weight:800">${h(x.student_code)}</a> · ${h(p.kp_name||skName(p.kp))} · ${dt(x.ts)} · ${p.parked?"máy đã tạm dừng mục này 1 ngày":"máy đã bắt đọc lại bài"} · ${p.n_wrong||0} câu liền chưa đúng, độ chắc ${p.conf!=null?p.conf+"%":"—"}</summary><ul style="margin:8px 0 0">${ans}</ul></details>`;};
+ return`<h2>Em đang rối <span class="mut small" style="font-weight:500">· 7 ngày qua · bấm để xem các câu em vừa làm</span></h2><div class="alerts">${list.slice(0,30).map(row).join("")}</div>`;
 }
 function cardHTML(r){
  const al=alerts(r),red=al.some(a=>a.lv==="red"),yel=!red&&al.length;

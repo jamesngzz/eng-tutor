@@ -74,7 +74,9 @@ def test_thao_theo_do_chac_khong_theo_chuoi_3(pg):
     pg.evaluate(SETUP, {"st": {"SVA": "HONG"}})
     pg.evaluate("practiceSkill('SVA')")
     for _ in range(6):
+        if pg.locator("#rlgo").count(): break                                    # 5 câu vội liền: bị bắt đọc lại
         pg.evaluate(ANS, {"ok": True, "ms": 800}); pg.evaluate("nextPrac()")
+    assert pg.locator("#rlgo").count()
     assert not pg.evaluate("!!mas('SVA').mastered") and abs(pg.evaluate("mas('SVA').conf") - 0.15) < 1e-9
 
 
@@ -134,3 +136,57 @@ def test_bai_hoc_va_goi_y_khong_lo_dap_an(pg):
       if(it.s==='PHV'&&it.ans&&new RegExp('\\\\b'+String(it.ans[0]).replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'\\\\b','i').test(h.split('(')[0]))out.push('lộ '+it.id);}
      return out;}""")
     assert bad == []
+
+
+def _wrong(pg, ms=9000):
+    pg.evaluate(ANS, {"ok": False, "ms": ms})
+    if not pg.evaluate("PR.done"):
+        pg.evaluate(ANS, {"ok": False, "ms": ms})
+    if not pg.evaluate("PR.done"):
+        pg.evaluate("selfCode('K')")
+
+
+def _start(pg, sk="COMP1"):
+    pg.evaluate(SETUP, {"st": {sk: "HONG"}})
+    pg.evaluate("S.stuck={};S.park={};S.relearn={};emitted=[];window.emit=(k,p)=>emitted.push([k,p]);SYNC.on=true")
+    pg.evaluate(f"practiceSkill('{sk}')")
+
+
+def test_roi_3_cau_lien_bat_doc_lai_roi_bao_chi(pg):
+    _start(pg)
+    for _ in range(3):
+        _wrong(pg); pg.evaluate("nextPrac()")
+    assert pg.locator("#rlgo").count() and pg.evaluate("document.getElementById('rlgo').disabled")   # nút mở sau 10 giây
+    ev = pg.evaluate("emitted.filter(e=>e[0]==='stuck').map(e=>e[1])")
+    assert len(ev) == 1 and ev[0]["level"] == 1 and ev[0]["why"] == "rối" and not ev[0]["parked"] and len(ev[0]["answers"]) == 3
+    pg.evaluate("relearnDone('COMP1')")
+    for _ in range(3):
+        if pg.locator("#rlgo").count(): break
+        _wrong(pg); pg.evaluate("nextPrac()")
+    ev = pg.evaluate("emitted.filter(e=>e[0]==='stuck').map(e=>e[1])")
+    assert ev[-1]["level"] == 2 and ev[-1]["parked"]
+    assert pg.evaluate("parked('COMP1')") and pg.evaluate("S.flags.some(f=>/cần chị giảng/.test(f.note||f.t||JSON.stringify(f)))")
+    assert "chị Trúc" in pg.inner_text("body")
+    pk = pg.evaluate("(pickSkill('kp')||{}).sk")
+    assert pk != "COMP1"                                                          # mục đã tạm dừng: máy cho sang mục khác
+
+
+def test_voi_lien_tuc_bi_nhac_du_dung(pg):
+    _start(pg)
+    for _ in range(5):
+        if pg.locator("#rlgo").count(): break
+        pg.evaluate(ANS, {"ok": True, "ms": 600})
+        pg.evaluate("nextPrac()")
+    ev = pg.evaluate("emitted.filter(e=>e[0]==='stuck').map(e=>e[1])")
+    assert ev and ev[0]["why"] == "vội" and not ev[0]["parked"]
+
+
+def test_the_thu_tai_khoan_99_di_sau_mot_muc(pg):
+    pg.evaluate(SETUP, {"st": {"COMP1": "VUNG"}})
+    pg.evaluate("S.code='A6-99';S.kichban=0;home()")
+    assert pg.locator("#kbCard").count() and "Em mù mờ" in pg.inner_text("#kbCard")
+    pg.evaluate("kbGo('mumo')")
+    assert pg.evaluate("Math.round(100*mas('COMP1').conf)") == 15 and pg.locator("#lsgo").count()   # về Hổng, thẻ bài học trước
+    pg.evaluate("lessonDone('COMP1')")
+    assert pg.evaluate("PR.it.s") == "COMP1"
+    pg.evaluate("S.code='A6-01'")

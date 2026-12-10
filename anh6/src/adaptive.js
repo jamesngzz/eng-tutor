@@ -135,7 +135,58 @@ function confNote(){
  const old=fb.querySelector(".confnote,.owl:not([data-k])");if(old&&c.ok1&&c.rush)old.remove();
  fb.insertAdjacentHTML("beforeend",h);
 }
-hook("record",function(o,a){const r=o.apply(this,a);setTimeout(confNote,0);return r;});
+hook("record",function(o,a){const r=o.apply(this,a);try{stuckCheck();}catch(e){}setTimeout(confNote,0);return r;});
+
+/* ---- Em đang rối (10/12, chị: "lý thuyết trên web có thể không work, vẫn cần người giảng") ----
+   Trong một mục kiến thức: STUCK.run câu liền chưa đúng ngay →
+   lần 1: bắt đọc lại bài học (nút làm tiếp mở sau STUCK.readMs), ghi sự kiện "stuck" cho chị;
+   lần 2 (sau khi đã đọc lại vẫn sai liền, hoặc đã làm ≥ 8 câu mà độ chắc < 30%): nếu do rối (không phải vội) →
+   tạm dừng mục 1 ngày, gắn cờ "cần chị giảng", báo em là chị Trúc sẽ giảng trên lớp. Do vội → nhắc mạnh, không dừng. */
+const STUCK={run:3,readMs:10000,lowConf:.3,lowN:8,rushWin:5,rushN:4};
+function stuckCheck(){
+ if(!PR||SETST||PR.mode!=="prac"||pracScope!=="kp")return;
+ const sk=PR.it.s;S.stuck=S.stuck||{};const st=S.stuck[sk]||(S.stuck[sk]={lv:0,since:0,n:0});
+ const at=S.attempts.filter(x=>x.s===sk&&x.mode!=="diag"&&x.mode!=="review"&&x.ts>st.since);
+ const tail=[];for(let i=at.length-1;i>=0&&!at[i].first;i--)tail.unshift(at[i]);
+ const low=st.lv>=1&&at.length>=STUCK.lowN&&confGet(sk)<STUCK.lowConf;
+ const w=at.slice(-STUCK.rushWin),rushy=w.length>=STUCK.rushWin&&w.filter(x=>x.rush).length>=STUCK.rushN;  // vội liên tục (kể cả câu đúng)
+ if(tail.length<STUCK.run&&!low&&!rushy)return;
+ const last=(tail.length>=STUCK.run?tail:rushy?w:at).slice(-Math.max(STUCK.run,rushy?STUCK.rushWin:0));
+ const why=rushy||last.slice(-STUCK.run).filter(x=>x.rush).length>=2?"vội":"rối";
+ st.lv=Math.min(2,st.lv+1);st.since=now();st.at=now();st.why=why;st.n=(st.n||0)+1;
+ const ans=last.map(x=>{const it=BYID[x.id];return{id:x.id,q:it?(it.sent||it.q):"",resp:x.resp,key:it?answerText(it):"",rush:!!x.rush,sol:!!x.sol};});
+ const park=st.lv>=2&&why==="rối";
+ if(park){S.park=S.park||{};S.park[sk]=now();addFlag(sk,PR.it.id,"cần chị giảng: vẫn sai liền sau khi đã đọc lại bài");}
+ else if(st.lv>=2&&why==="vội")addFlag(sk,PR.it.id,"cần chị nhắc: làm vội liên tục dù đã bị nhắc");
+ S.relearn=S.relearn||{};S.relearn[sk]={lv:st.lv,why,park,ans};
+ PR.stuck={lv:st.lv,why,park};
+ save();
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)
+  emit("stuck",{kp:sk,kp_name:SKILLS[sk].n,level:st.lv,why,parked:park,conf:Math.round(100*confGet(sk)),n_wrong:tail.length,low_conf:low,answers:ans});
+}
+function relearnHTML(sk,r){
+ const rows=(r.ans||[]).map(a=>`<li><span class="small">${ul(a.q)}</span><br>Em viết: <b>${esc(a.resp||"(trống)")}</b>${a.rush?" <span class=\"mut small\">(làm vội)</span>":""} · Đúng: <b>${ul(a.key)}</b></li>`).join("");
+ const head=r.park?owlBox("Mục này chị Trúc sẽ giảng cho em",`Em đã đọc lại bài mà vẫn chưa làm được. Không sao cả: có những bài cần chị giảng trực tiếp. Chị đã báo chị Trúc. Mục <b style="display:inline;font-size:inherit">${esc(SKILLS[sk].n)}</b> tạm dừng đến mai, em sang mục khác nhé.`,false)
+  :r.why==="vội"?owlBox("Em đang làm vội đấy!",`Mấy câu vừa rồi em làm rất nhanh, chưa kịp đọc hết câu. Câu làm vội không được tính, dù đúng. Đọc lại bài học, rồi làm chậm lại: đọc hết câu, hiểu nghĩa rồi mới chọn.`,true)
+  :owlBox("Mục này em đang rối",`${STUCK.run} câu liền em chưa đúng. Mình dừng lại đọc kỹ bài học đã, rồi làm tiếp. Chị Trúc cũng sẽ biết để giảng thêm cho em.`,false);
+ const lesson=typeof LESSONS!=="undefined"&&LESSONS[sk]?lessonHTML(sk):`<div class="card"><b>${esc(SKILLS[sk].n)}</b><p>${esc(SKILLS[sk].hint)}</p></div>`;
+ return `${head}${rows?`<div class="card"><b>Các câu em vừa làm</b><ul>${rows}</ul></div>`:""}${r.park?"":lesson}`;
+}
+function relearnGate(sk){
+ const r=S.relearn&&S.relearn[sk];if(!r)return false;
+ render(`<div class="qtop"><button class="back" onclick="home()">Về trang chủ</button><div class="qtitle"><b>${r.park?"Tạm dừng mục này":"Đọc lại trước khi làm tiếp"}</b></div></div>${relearnHTML(sk,r)}
+ <button class="pri big" id="rlgo" ${r.park?"":"disabled"} onclick="relearnDone('${sk}')">${r.park?"Sang mục khác →":"Em đã đọc lại, làm tiếp →"}</button>`);
+ if(!r.park){const t0=now(),b=$("#rlgo");adaptStyle();b.classList.add("locked");
+  const iv=setInterval(()=>{const bb=$("#rlgo");if(!bb){clearInterval(iv);return;}const left=t0+STUCK.readMs-now();
+   if(left<=0){bb.disabled=false;bb.classList.remove("locked");bb.style.removeProperty("--lk");clearInterval(iv);}else bb.style.setProperty("--lk",Math.round(100*(1-left/STUCK.readMs))+"%");},200);}
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("lesson_view",{kp:sk,auto:true,relearn:r.lv});
+ return true;
+}
+hook("nextPrac",function(o,a){
+ if(!SETST&&pracScope==="kp"&&S&&S.relearn){const sk=Object.keys(S.relearn).find(k=>S.relearn[k].park);if(sk&&relearnGate(sk))return;}
+ return o.apply(this,a);
+});
+function relearnDone(sk){const r=S.relearn&&S.relearn[sk];if(S.relearn)delete S.relearn[sk];save();force=r&&r.park?null:sk;nextPrac();}
 
 /* ---- thẻ bài học (LESSONS, lessons.js): hiện trước câu luyện đầu tiên của mục, mở lại bằng "Xem lý thuyết" ---- */
 function lessonHTML(sk){
@@ -149,7 +200,9 @@ function lessonHTML(sk){
  ${L.trap?`<div class="fb hint small">${L.trap}</div>`:""}`;
 }
 function lessonGate(sk){
- if(typeof LESSONS==="undefined"||!LESSONS[sk]||pracScope!=="kp")return false;
+ if(pracScope!=="kp")return false;
+ if(relearnGate(sk))return true;
+ if(typeof LESSONS==="undefined"||!LESSONS[sk])return false;
  S.lessonSeen=S.lessonSeen||{};if(S.lessonSeen[sk])return false;
  render(`<div class="qtop"><button class="back" onclick="home()">Về trang chủ</button><div class="qtitle"><b>Học trước khi luyện</b><div class="mut small">Đọc kỹ thẻ này rồi mới vào câu luyện nhé.</div></div></div>
  ${lessonHTML(sk)}<button class="pri big" id="lsgo" onclick="lessonDone('${sk}')">Em đã đọc, bắt đầu luyện →</button>`);
