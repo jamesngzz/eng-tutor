@@ -184,7 +184,7 @@ def test_voi_lien_tuc_bi_nhac_du_dung(pg):
 def test_the_thu_tai_khoan_99_di_sau_mot_muc(pg):
     pg.evaluate(SETUP, {"st": {"COMP1": "VUNG"}})
     pg.evaluate("S.code='A6-99';S.kichban=0;home()")
-    assert pg.locator("#kbCard").count() and "Em mù mờ" in pg.inner_text("#kbCard")
+    assert pg.locator("#kbCard").count() and "Em mù mờ" in pg.text_content("#kbCard")
     pg.evaluate("kbGo('mumo')")
     assert pg.evaluate("Math.round(100*mas('COMP1').conf)") == 15 and pg.locator("#lsgo").count()   # về Hổng, thẻ bài học trước
     pg.evaluate("lessonDone('COMP1')")

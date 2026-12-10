@@ -86,3 +86,31 @@ def test_khong_bat_chon_vi_sao_sai(pg):
     pg.click("#notYet")
     assert pg.evaluate("S.attempts.at(-1).self") == "K" and pg.evaluate("S.flags.length") == n + 1
     assert "giảng cho em" in pg.inner_text("#act")
+
+
+def test_kich_ban_tai_khoan_99(pg):
+    pg.evaluate(SETUP, {"st": {}})
+    pg.evaluate("S.code='A6-99';S.kichban=0;home()")
+    card = pg.inner_text("#kbCard")
+    assert "Em gặp từ mới khi đọc" in card and "Ôn nhanh từ mới" in card and "Họ từ" in card
+    pg.click("#kbCard >> text=Ôn nhanh từ mới giữa giờ")
+    assert "Ôn nhanh 5 từ mới" in pg.inner_text("#app")
+    pg.click("#wqGo")
+    for _ in range(5):
+        pg.click("#wrvFlip"); pg.click("#wrvYes")
+    pg.click("text=Làm tiếp bài luyện")
+    if pg.locator("#lsgo").count():                      # thẻ bài học lần đầu vào mục
+        pg.evaluate("lessonDone('COMP1')")
+    assert pg.evaluate("PR.it.s") == "COMP1"
+    pg.evaluate("home()")
+    pg.click("#kbCard >> text=Em gặp từ mới khi đọc")
+    assert pg.evaluate("SETST&&SETST.sk") == "R_COMP" and pg.locator("#dictTg").count() == 1
+    pg.evaluate("SETST=null;home()")
+    pg.click("#kbCard >> text=Sai lần 2")
+    if pg.locator("#lsgo").count():
+        pg.evaluate("lessonDone('BE')")
+    assert pg.evaluate("PR.it.s") == "BE"
+    pg.evaluate("home()")
+    pg.locator("#kbCard input[type=checkbox]").first.check()
+    assert pg.evaluate("S.kbDone.doc") is True
+    pg.evaluate("S.code='A6-01'")
