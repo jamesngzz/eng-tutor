@@ -11,7 +11,7 @@ ANH6 = pathlib.Path(__file__).resolve().parent.parent
 
 # Dựng em A6-99 đã dò xong: mọi mục "Vững" trừ các mục truyền vào. Tạo attempt giả: at(id, ngày trước, đúng?, mode)
 SETUP = """(o)=>{
- S=fresh("A6-99");S.onboarded=true;ensure();SETST=null;force=null;PR=null;
+ S=fresh("A6-99");S.onboarded=true;ensure();SETST=null;force=null;PR=null;S.lessonSeen=Object.fromEntries(Object.keys(typeof LESSONS!=="undefined"?LESSONS:{}).map(k=>[k,1]));
  const res={};activeKPs().forEach(k=>res[k]={probes:[],status:(o.st||{})[k]||"VUNG"});
  S.kd={queue:[],pos:0,res,used:{},cur:null,done:true,started:0,mainAt:1};
  const t=Date.now();

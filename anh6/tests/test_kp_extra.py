@@ -59,8 +59,9 @@ def test_bai_do_khong_dung_cau_gan_them(pg):
 
 def test_luyen_muc_ghi_theo_muc_va_bo_de_khong_ra_lai(pg):
     own = pg.evaluate("ITEMS.filter(i=>i.s==='THERE').map(i=>i.id)")
-    # mọi câu kp của THERE đã làm 4 ngày trước → câu chưa làm còn lại chỉ là câu dạng đề gắn thêm
-    pg.evaluate(SETUP, {"sk": "THERE", "st": {"THERE": "HONG"}, "at": [[i, 4, True] for i in own]})
+    # mọi câu kp của THERE đã làm (sai) 4 ngày trước → câu chưa làm còn lại chỉ là câu dạng đề gắn thêm;
+    # làm sai để độ chắc còn thấp (đúng hết thì độ chắc tính lại từ lịch sử đã đủ thạo)
+    pg.evaluate(SETUP, {"sk": "THERE", "st": {"THERE": "HONG"}, "at": [[i, 4, False] for i in own]})
     pg.evaluate("practiceSkill('THERE')")
     r = pg.evaluate(RUN, {"ok": True, "max": 2})
     ids = r["ids"]

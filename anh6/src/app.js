@@ -362,6 +362,7 @@ function nextPrac(){
  if(!pk&&NOREP.dry.length){const kp=pracScope==="kp";render(`<div class="onb done"><div class="emo">🌙</div><h1>${kp?"Hôm nay em đã làm hết câu mới của các mục cần luyện":"Hết câu mới cần luyện hôm nay"}</h1><p>Chị không cho làm lại câu em vừa làm: làm lại ngay thì em nhớ đáp án chứ không phải nhớ cách làm.</p><p class="mut">Mai em quay lại nhé: câu em làm sai sẽ quay lại để em thử lần nữa.${kp?" Bây giờ em sang luyện dạng đề.":""}</p><button class="pri big" onclick="${kp?"examMenu()":"home()"}">${kp?"Sang luyện dạng đề":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  if(!pk){render(`<div class="onb done"><div class="emo">${pracScope==="kp"?"🎉":"🌙"}</div><h1>${pracScope==="kp"?"Xong phần luyện kiến thức!":"Hết câu cần luyện hôm nay"}</h1><p class="mut">${pracScope==="kp"?"Em đã luyện hết các mục kiến thức cần luyện. Sang Bước 3: luyện theo dạng đề thi.":"Em quay lại vào ngày mai để ôn lại nhé."}</p><button class="pri big" onclick="${pracScope==="kp"?"startPrac('exam')":"home()"}">${pracScope==="kp"?"Sang Bước 3":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  const {sk,mode}=pk;lastSkill=sk;
+ if(!SETST&&mode==="prac"&&lessonGate(sk))return;  // 10/12: thẻ bài học trước câu luyện đầu tiên của mục
  const it=pickItem(sk,SETST?"set":mode);
  if(!it){if(SETST){SETST.n=SETST.done;return SETST.done?finishSet():setDry(sk);}force=null;return home();}  // không còn câu chưa lặp (máy khác vừa làm): không ra câu cũ
  if(NOREP.note&&NOREP.note!==sk)toast(`Mục ${esc(SKILLS[NOREP.note].n)} em đã làm hết câu mới hôm nay. Chị chuyển sang mục khác.`,4000);
@@ -369,7 +370,7 @@ function nextPrac(){
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
- render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
+ render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":confLine(sk,mode)}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
  ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
@@ -378,17 +379,19 @@ function nextPrac(){
  <div id="act"><button class="pri big" id="chk" onclick="pracCheck()">Kiểm tra</button>
  <div class="row"><button class="link small" onclick="dontUnderstand()">Em không hiểu</button><button class="link small" style="text-align:right" onclick="theory('${sk}')">Xem lý thuyết</button></div></div></div>
  <div class="qfoot"><span></span><span class="mut small">Hôm nay: ${sessionCount} câu</span></div>`);
- bindItem(it);dock();
+ bindItem(it);dock();lockStart(it);
 }
 function focusNext(){setTimeout(()=>{const b=$("#nxt");if(b)try{b.focus({preventScroll:true});}catch(e){}},30);}
 function lockItem(){document.querySelectorAll(".opt,.tile").forEach(b=>b.disabled=true);const ti=$("#ti");if(ti)ti.disabled=true;}
 function markOpts(it,resp){document.querySelectorAll(".opt").forEach(b=>{if(b.dataset.v===it.ans)b.classList.add("right");else if(b.dataset.v===resp)b.classList.add("wrong");});}
 function record(ok1,sol,selfc){
  const it=PR.it;
- S.attempts.push({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"});
+ const cf=confRecord(it,ok1,sol);  // 10/12: độ chắc (adaptive.js), tính trước khi ghi câu này vào lịch sử
+ S.attempts.push({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"});
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
- else{if(ok1){m.streak++;if(m.streak>=3&&!m.mastered){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}else m.streak=0;}
+ else{if(ok1)m.streak++;else m.streak=0;
+  if(!m.mastered&&m.conf>=CONF.pass){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}
  if(SETST&&it.s===SETST.sk){SETST.done++;if(ok1)SETST.first++;}
  const last2=S.attempts.filter(a=>a.s===it.s&&a.mode!=="diag").slice(-2);
  if(last2.length===2&&last2.every(a=>!a.first)){addFlag(it.s,it.id,"sai 2 câu liên tiếp");S.cool[it.s]=sessionCount+6;}
@@ -399,7 +402,9 @@ function record(ok1,sol,selfc){
 }
 function addFlag(s,id,reason){S.flags.push({s,id,reason,ts:now(),res:false});}
 function pracCheck(){
+ if(lockBlocks())return;
  if(!respOK())return;
+ if(PR.t1==null)PR.t1=now();
  const it=PR.it;PR.resps.push(String(sel));
  const g=grade(it,sel);
  if(g.ok){
@@ -415,7 +420,8 @@ function pracCheck(){
  if(PR.tries===1){
   PR.hints=1;
   if(it.t==="mcq"||it.t==="err"){document.querySelectorAll(".opt").forEach(b=>{if(b.dataset.v===sel){b.classList.add("wrong");b.disabled=true;}});}
-  $("#fb").innerHTML=`<div class="fb hint"><b>Chưa đúng. Gợi ý:</b> ${esc(SKILLS[it.s].hint)}<div class="small" style="margin-top:4px">Em làm lại một lần nữa nhé.</div></div>`;
+  $("#fb").innerHTML=`<div class="fb hint"><b>Chưa đúng. Gợi ý:</b> ${esc(hintFor(it,sel))}<div class="small" style="margin-top:4px">Em làm lại một lần nữa nhé.</div></div>`;
+  rushOnWrong();
   saveNote(it.s,{q:it.sent||it.q,resp:PR.resps[PR.resps.length-1],ans:answerText(it)},$("#fb"));
   if(it.t==="ord")ordReset();
   sel=(it.t==="txt"&&$("#ti"))?$("#ti").value:null;document.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));
@@ -423,7 +429,13 @@ function pracCheck(){
  }
  PR.finalOK=false;showSolution();
 }
-function dontUnderstand(){if(PR.done)return;addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");if(PR.tries===0)saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));save();PR.finalOK=false;showSolution();}
+function dontUnderstand(){if(PR.done)return;
+ // 10/12 (chị): chưa thử trả lời thì không hiện đáp án. Hiện gợi ý / bài học, tính như một lần sai, em phải thử trước.
+ if(PR.tries===0){addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));
+  PR.tries=1;PR.hints=1;PR.asked=true;if(PR.t1==null)PR.t1=now();PR.t1=Math.max(PR.t1,cur.t0+rushMs(PR.it));save();
+  const sk=PR.it.s,has=typeof LESSONS!=="undefined"&&LESSONS[sk];
+  $("#fb").innerHTML=`<div class="fb hint"><b>Chị chưa cho xem đáp án ngay đâu.</b> Em đọc gợi ý rồi thử trả lời một lần. Sai thì chị mới hiện đáp án và giải thích.<div style="margin-top:6px">${esc(hintFor(PR.it,null))}</div>${has?`<button class="link small" style="margin-top:6px" onclick="theory('${sk}')">📘 Mở bài học của mục này</button>`:""}</div>`;
+  return;}addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");if(PR.tries===0)saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));save();PR.finalOK=false;showSolution();}
 function showSolution(){
  const it=PR.it;lockItem();if(it.t==="mcq"||it.t==="err")markOpts(it,sel);
  $("#fb").innerHTML=`<div class="fb bad"><b>Đáp án: ${ul(answerText(it))}</b><div style="margin-top:4px">${esc(it.ex)}</div></div>
