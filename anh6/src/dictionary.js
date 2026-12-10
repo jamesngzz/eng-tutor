@@ -17,7 +17,7 @@ const DOFF_SK={PRON:"phát âm",STRESS:"trọng âm",PRS:"phát âm",PODD:"phát
 const DVI=/[À-ỹĐđ]/;
 const DINT=[10*60*1000,1*DAY,3*DAY,7*DAY,14*DAY,30*DAY];  // ôn cách quãng: hộp 0 → 10 phút; nhớ rồi → 1, 3, 7, 14, 30 ngày
 const DX={on:true,pol:null,toks:null,pop:null,ctx:null,rev:null};
-try{DX.on=localStorage.getItem("anh6_dict")!=="0";}catch(e){}
+DX.on=false;try{DX.on=localStorage.getItem("anh6_dict2")==="1";}catch(e){}  // 10/12: nút "Em gặp từ mới", mặc định tắt
 
 function dLow(s){return String(s||"").toLowerCase().replace(/[’]/g,"'").replace(/\s+/g," ").trim();}
 function dWords(s){return(dLow(s).replace(/\[|\]/g,"").match(/[a-z]+(?:['-][a-z]+)*/g)||[]);}
@@ -144,22 +144,29 @@ function dictDecorate(){
  const bar=document.createElement("div");bar.className="dictbar";
  if(pol.off){bar.innerHTML=`<span class="dict-off">🔍 ${esc(pol.off)}</span>`;}
  else{
-  bar.innerHTML=`<button type="button" class="dict-tg" id="dictTg" aria-pressed="${DX.on}" title="Bật/tắt tra từ"><span class="i">🔍</span> Tra từ: <b>${DX.on?"Bật":"Tắt"}</b></button>${DX.on?`<span class="dict-tip">Chạm vào từ em chưa biết</span>`:""}`;
+  bar.innerHTML=dictBtnHTML();
   dictTargets().forEach(({el,pas})=>dictWrap(el,{id:it.id,pas},pol));
   // nút tra nghĩa cũ của bài đọc (GLOSS): ẩn từ trùng đáp án / từ đang được hỏi nghĩa
   ic.querySelectorAll("#gl .wchip").forEach(b=>{const w=dWords(b.textContent);if(w.some(x=>pol.block.has(x))||pol.phr.some(p=>p.join(" ")===w.join(" ")))b.remove();});
  }
  const chips=ic.querySelector(".chips");if(chips)chips.appendChild(bar);else ic.insertBefore(bar,ic.firstChild);
- const tg=document.getElementById("dictTg");if(tg)tg.onclick=()=>{DX.on=!DX.on;try{localStorage.setItem("anh6_dict",DX.on?"1":"0");}catch(e){}emit("dict_toggle",{on:DX.on,item:it.id});dictClose();dictRefreshBar();};
+ const tg=document.getElementById("dictTg");if(tg)tg.onclick=()=>{DX.on=!DX.on;try{localStorage.setItem("anh6_dict2",DX.on?"1":"0");}catch(e){}emit("dict_toggle",{on:DX.on,item:it.id});dictClose();dictRefreshBar();};
  document.body.classList.toggle("dict-on",DX.on&&!pol.off);
+}
+function dictBtnHTML(){
+ return DX.on?`<button type="button" class="dict-tg on" id="dictTg" aria-pressed="true" title="Tắt chế độ chọn từ"><span class="i">📖</span> Đang chọn từ mới · <b>Xong</b></button><span class="dict-tip">Chạm vào từ em chưa biết</span>`
+  :`<button type="button" class="dict-tg" id="dictTg" aria-pressed="false" title="Chạm vào từ em chưa biết để xem nghĩa"><span class="i">📖</span> <b>Em gặp từ mới</b></button>`;
 }
 function dictRefreshBar(){
  document.body.classList.toggle("dict-on",DX.on);
  const tg=document.getElementById("dictTg");if(!tg)return;
- tg.setAttribute("aria-pressed",DX.on);tg.querySelector("b").textContent=DX.on?"Bật":"Tắt";
- const tip=tg.parentNode.querySelector(".dict-tip");
- if(DX.on&&!tip)tg.insertAdjacentHTML("afterend",`<span class="dict-tip">Chạm vào từ em chưa biết</span>`);
- if(!DX.on&&tip)tip.remove();
+ const bar=tg.parentNode;bar.innerHTML=dictBtnHTML();
+ document.getElementById("dictTg").onclick=()=>{DX.on=!DX.on;try{localStorage.setItem("anh6_dict2",DX.on?"1":"0");}catch(e){}emit("dict_toggle",{on:DX.on,item:PR&&PR.it?PR.it.id:null});dictClose();dictRefreshBar();};
+}
+// khung từ mới: cột bên phải (máy tính) / tấm dưới đáy (điện thoại); ở yên khi em làm bài, đóng bằng ×
+function dictPanelFoot(){
+ const n=(S.words||[]).length,d=wDueList().length;
+ return`<div class="dp-foot">Sổ từ mới: <b>${n}</b> từ${d?` · <b>${d}</b> từ đến lượt ôn`:""}</div>`;
 }
 
 /* ---- popup nghĩa ---- */
@@ -200,8 +207,9 @@ function dictOpen(span){
  const showWord=!t.ph?t.cls==="w":(wordHit&&t.ph.hit.p!=="name"&&wordHit.p!=="name"&&(wordHit.ctx||["n","v","adj","adv"].includes(wordHit.p)));
  if(showWord)entries.push({label:t.w,hit:wordHit});
  const p=document.createElement("div");p.id="dpop";p.setAttribute("role","dialog");p.setAttribute("aria-label","Nghĩa của từ");
- p.innerHTML=`<button type="button" class="dp-x" aria-label="Đóng">×</button>${entries.map((e,j)=>`<div class="dp-e">${dictEntryHTML(e.label,e.hit,j)}</div>`).join("")}`;
- document.body.appendChild(p);
+ p.className="side";
+ p.innerHTML=`<button type="button" class="dp-x" aria-label="Đóng">×</button><div class="dp-top">📖 Từ mới</div>${entries.map((e,j)=>`<div class="dp-e">${dictEntryHTML(e.label,e.hit,j)}</div>`).join("")}${ex?`<div class="dp-ex">“${wHi(ex,t.ph?t.ph.text:t.w)}”</div>`:""}${dictPanelFoot()}`;
+ document.body.appendChild(p);document.body.classList.add("dp-open");
  DX.pop={p,entries,ctx,ex,span};
  p.querySelector(".dp-x").onclick=dictClose;
  p.querySelectorAll(".dp-save").forEach(b=>b.onclick=ev=>{ev.stopPropagation();dictSave(+b.dataset.which,b);});
@@ -212,6 +220,7 @@ function dictOpen(span){
   ctx:main.hit?main.hit.ctx:false,miss:!main.hit,item:ctx.id||null,passage:ctx.pas||null});
 }
 function dictPlace(p,span){
+ if(p.classList.contains("side"))return;
  const r=span.getBoundingClientRect(),vw=document.documentElement.clientWidth,pw=Math.min(340,vw-24);
  p.style.width=pw+"px";
  let left=r.left+window.scrollX+r.width/2-pw/2;left=Math.max(12+window.scrollX,Math.min(left,window.scrollX+vw-pw-12));
@@ -220,7 +229,7 @@ function dictPlace(p,span){
  const top=(below<h+16&&r.top>h+16)?r.top+window.scrollY-h-10:r.bottom+window.scrollY+10;
  p.style.top=top+"px";p.classList.toggle("up",top<r.top+window.scrollY);
 }
-function dictClose(){const p=document.getElementById("dpop");if(p)p.remove();DX.pop=null;document.querySelectorAll(".dw.on").forEach(x=>x.classList.remove("on"));}
+function dictClose(){const p=document.getElementById("dpop");if(p)p.remove();DX.pop=null;document.body.classList.remove("dp-open");document.querySelectorAll(".dw.on").forEach(x=>x.classList.remove("on"));}
 function dictSave(which,btn){
  const P=DX.pop;if(!P)return;const e=P.entries[which];if(!e||!e.hit||e.hit.p==="name")return;
  ensure();const w=dictSaveW(e.label,e.hit),m=e.hit.m;
@@ -230,11 +239,12 @@ function dictSave(which,btn){
   emit("word_saved",{src:"dict",word:w,gloss:m,pos:e.hit.p,item:P.ctx.id||null,passage:P.ctx.pas||null});
  }
  btn.outerHTML=`<button type="button" class="dp-save done" disabled>✓ Đã lưu vào Sổ từ mới</button>`;
+ const f=P.p.querySelector(".dp-foot");if(f)f.outerHTML=dictPanelFoot();
 }
 document.addEventListener("click",e=>{
  const sp=e.target.closest&&e.target.closest(".dw");
  if(sp&&document.body.classList.contains("dict-on")&&sp.closest("#ic")){e.preventDefault();dictOpen(sp);return;}
- if(DX.pop&&!(e.target.closest&&e.target.closest("#dpop")))dictClose();
+ if(DX.pop&&!DX.pop.p.classList.contains("side")&&!(e.target.closest&&e.target.closest("#dpop")))dictClose();
 });
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&DX.pop){dictClose();return;}
@@ -272,7 +282,7 @@ function dictWordsExtra(){
  if(intro)intro.textContent="Những từ em đã tra khi làm bài. Nghĩa ghi theo đúng câu em gặp. Ôn mỗi ngày một chút để nhớ lâu.";
  const due=wDueList(),n=(S.words||[]).length;
  const card=document.createElement("div");card.className="card goal-card wrv-card";card.id="wrvCard";
- if(!n)card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div class="mut">Khi luyện tập, bật <b>🔍 Tra từ</b> rồi chạm vào từ em chưa biết, bấm <b>Lưu vào Sổ từ mới</b>. Từ đã lưu sẽ hiện ở đây để em ôn lại.</div>`;
+ if(!n)card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div class="mut">Khi luyện tập, bấm <b>📖 Em gặp từ mới</b> rồi chạm vào từ em chưa biết, bấm <b>Lưu vào Sổ từ mới</b>. Từ đã lưu sẽ hiện ở đây để em ôn lại.</div>`;
  else if(due.length)card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div><b>${due.length} từ</b> đến lượt ôn. Em nhìn từ và câu ví dụ, tự nhớ nghĩa, rồi lật thẻ xem em nhớ đúng không.</div><button class="gold big" id="wrvGo" style="margin-top:10px">Ôn ${Math.min(due.length,15)} từ ngay</button>`;
  else{const nx=Math.min(...S.words.map(wDue));card.innerHTML=`<div class="card-h">🃏 Ôn từ</div><div class="mut">Em đã ôn hết các từ đến hạn. Lượt ôn tới: <b>${esc(wNext({rv:{due:nx}}).replace(/^Ôn lại: /,"").replace(/^Ôn lại sau /,"sau "))}</b>.</div>`;}
  const top=app.querySelector(".top");if(top&&intro)intro.after(card);else if(top)top.after(card);else app.prepend(card);
@@ -283,13 +293,13 @@ function dictWordsExtra(){
    return`<div class="wcard"><b>${esc(w.w)}</b>${w.pos&&DPOS[w.pos]?`<i class="wpos">${esc(DPOS[w.pos])}</i>`:""}<span>${esc(w.m)}</span>${ex?`<div class="wex">${wHi(ex,w.w)}</div>`:""}<div class="wst ${wDue(w)<=now()?"due":""}">${box>=3?"⭐ ":""}${esc(wNext(w))}</div></div>`;}).join("");
  }else{
   const empty=[...app.querySelectorAll(".card .mut")].find(x=>/Chưa có từ nào/.test(x.textContent));
-  if(empty)empty.textContent="Chưa có từ nào. Khi luyện tập, bật 🔍 Tra từ rồi chạm vào từ em chưa biết để xem nghĩa và lưu vào đây.";
+  if(empty)empty.textContent="Chưa có từ nào. Khi luyện tập, bấm 📖 Em gặp từ mới rồi chạm vào từ em chưa biết để xem nghĩa và lưu vào đây.";
  }
 }
-function wordReview(){
- const due=wDueList().slice(0,15);
- if(!due.length)return wordsPage();
- DX.rev={q:due.map(x=>x.i),seen:{},yes:0,no:0,done:0,flipped:false,total:due.length};
+function wordReview(limit,ret){
+ const due=wDueList().slice(0,limit||15);
+ if(!due.length)return ret==="prac"?nextPrac():wordsPage();
+ DX.rev={q:due.map(x=>x.i),seen:{},yes:0,no:0,done:0,flipped:false,total:due.length,ret:ret||null};
  emit("word_review_start",{n:due.length});
  wrvShow();
 }
@@ -298,7 +308,7 @@ function wrvShow(){
  if(!R.q.length)return wrvEnd();
  const i=R.q[0],w=S.words[i];R.flipped=false;
  const ex=wExample(w);
- render(`<div class="top"><h1>🃏 Ôn từ</h1><button class="link" onclick="DX.rev=null;wordsPage()">Về Sổ từ mới</button></div>
+ render(`<div class="top"><h1>🃏 Ôn từ</h1>${R.ret==="prac"?`<button class="link" onclick="DX.rev=null;nextPrac()">Làm tiếp bài luyện</button>`:`<button class="link" onclick="DX.rev=null;wordsPage()">Về Sổ từ mới</button>`}</div>
  <div class="bar wrv-bar"><i style="width:${Math.round(100*R.done/Math.max(1,R.done+R.q.length))}%"></i></div>
  <div class="mut small">Còn ${R.q.length} thẻ · đã nhớ ${R.yes}</div>
  <div class="card wrv" id="wrv">
@@ -339,8 +349,29 @@ function wrvEnd(){
  emit("word_review_end",{n:R.total,yes:R.yes,no:R.no});
  render(`<div class="onb done"><div class="emo">🃏</div><h1>Xong lượt ôn từ!</h1><p>Em ôn <b>${R.total}</b> từ, bấm "Nhớ rồi" <b>${R.yes}</b> lần${R.no?`, "Chưa nhớ" ${R.no} lần`:""}.</p>
  <p class="mut">${nx?"Từ em nhớ sẽ quay lại sau 1, 3, 7… ngày; từ chưa nhớ quay lại sớm hơn. "+esc(wNext({rv:{due:nx}}))+".":"Từ em nhớ sẽ quay lại sau 1, 3, 7… ngày để em nhớ lâu."}</p>
- <button class="pri big" onclick="wordsPage()">Về Sổ từ mới</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
+ ${R.ret==="prac"?`<button class="pri big" onclick="nextPrac()">Làm tiếp bài luyện →</button>`:`<button class="pri big" onclick="wordsPage()">Về Sổ từ mới</button><button class="link" onclick="home()">Về trang chủ</button>`}</div>`);
 }
+
+/* ---- Ôn nhanh từ mới giữa giờ luyện (10/12, chị: "bao nhiêu từ mới hoặc cách bao nhiêu thời gian thì pop up luyện từ mới") ----
+   Chỉ giữa hai câu luyện kiến thức / dạng đề lẻ (không chen vào giữa bộ đề). Mời ôn nhanh WQ.n từ khi:
+   có ≥ WQ.due từ đến lượt ôn, hoặc có từ đến lượt và đã WQ.gap từ lần ôn nhanh trước (hoặc từ lúc mở web).
+   "Để sau" hoãn WQ.snooze. Không cộng/trừ sao. */
+const WQ={due:5,gap:20*60*1000,snooze:15*60*1000,n:5,t0:Date.now()};
+function wqDue(){
+ if(!S||SETST||DX.rev||!(S.words||[]).length)return 0;
+ if(S.wqSnooze&&now()<S.wqSnooze)return 0;
+ const d=wDueList().length;if(!d)return 0;
+ return(d>=WQ.due||now()-Math.max(S.wqLast||0,WQ.t0)>=WQ.gap)?d:0;
+}
+hook("nextPrac",function(o,a){
+ const d=wqDue();if(!d)return o.apply(this,a);
+ const go=()=>o.apply(this,a),k=Math.min(d,WQ.n);
+ emit("word_quiz_prompt",{due:d});
+ render(`<div class="onb"><div class="emo">🃏</div><h1>Ôn nhanh ${k} từ mới</h1><p>Em có <b>${d}</b> từ trong Sổ từ mới đến lượt ôn. Ôn ngay khoảng một phút cho nhớ lâu, rồi làm tiếp bài.</p>
+ <button class="pri big" id="wqGo">Ôn ngay</button><button class="link" id="wqLater">Để sau 15 phút</button></div>`);
+ document.getElementById("wqGo").onclick=()=>{S.wqLast=now();save();wordReview(WQ.n,"prac");};
+ document.getElementById("wqLater").onclick=()=>{S.wqSnooze=now()+WQ.snooze;save();emit("word_quiz_later",{due:d});go();};
+});
 
 /* ---- CSS (một lần) ---- */
 function dictStyle(){
@@ -356,6 +387,13 @@ function dictStyle(){
 body.dict-on #ic .dw{cursor:pointer;text-decoration:underline dotted #C3C9EA;text-decoration-thickness:1.5px;text-underline-offset:4px;border-radius:4px;transition:background .12s}
 body.dict-on #ic .dw:hover{background:var(--acc-soft);text-decoration-color:var(--acc)}
 body.dict-on #ic .dw.on{background:var(--star-soft);text-decoration-color:#E09B00;box-shadow:0 0 0 2px var(--star-soft)}
+#dpop.side{position:fixed;right:16px;top:96px;width:320px;max-height:calc(100vh - 120px);overflow:auto;z-index:60}
+@media (min-width:980px){body.dp-open #app{margin-right:352px!important;max-width:calc(100vw - 384px)!important}}
+@media (max-width:979px){#dpop.side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:45vh}body.dp-open #app{padding-bottom:46vh}}
+#dpop .dp-top{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+#dpop .dp-ex{font-size:13px;color:var(--mut);margin-top:10px;font-style:italic}
+#dpop .dp-foot{font-size:12px;color:var(--mut);margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px}
+.dict-tg.on{background:var(--acc-soft)}
 #dpop{position:absolute;z-index:35;background:#fff;border:1.5px solid var(--line2);border-radius:16px;padding:12px 14px 12px;box-shadow:0 10px 30px #1B214733;font-size:15px;animation:fade .15s ease-out}
 #dpop .dp-x{position:absolute;top:4px;right:6px;border:0;box-shadow:none;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--mut)}
 #dpop .dp-e+.dp-e{border-top:1px dashed var(--line2);margin-top:10px;padding-top:10px}

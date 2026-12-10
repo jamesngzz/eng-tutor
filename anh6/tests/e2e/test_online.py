@@ -174,9 +174,9 @@ def slow_clock(pg):
 def give_up(pg):
     """10/12: "Em không hiểu" khi chưa thử thì chưa cho đáp án → thử sai một lần rồi mới có lời giải."""
     pg.click("text=Em không hiểu")
-    if not pg.locator(".codes button").count():
+    if not pg.evaluate("PR.done"):   # 10/12: không còn bước "Em sai vì sao?": sai lần 2 là ghi bài, hiện lời giải
         answer(pg, pg.evaluate("PR.it"), False); pg.click("#chk")
-    pg.locator(".codes button").first.click()
+    assert pg.evaluate("PR.done")
 
 
 def do_set(pg, sk, skip_ms=0, correct=True):

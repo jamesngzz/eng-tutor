@@ -34,7 +34,8 @@ def test_lookup_save_wordbook_review(page, site, chi):
     code, pg = start(page, site, chi)
     stars0 = pg.evaluate("stars()")
     force_item(pg, "VOC-01")  # We use a ____ to find the right direction when we go hiking.
-    assert pg.locator("#dictTg").get_attribute("aria-pressed") == "true"
+    assert pg.locator("#dictTg").get_attribute("aria-pressed") == "false"   # 10/12: nút "Em gặp từ mới", mặc định tắt
+    pg.click("#dictTg")
     # lựa chọn A–D không chạm được
     assert pg.locator("#ic .opts .dw").count() == 0
     assert not {"compass", "calculator", "sleeping", "cream"} & set(tappable(pg))
@@ -53,7 +54,9 @@ def test_lookup_save_wordbook_review(page, site, chi):
     assert pg.locator("#dpop").count() == 0
     word(pg, "find").click()
     assert pg.locator("#dpop .dp-save.done").count() == 1
-    pg.mouse.click(5, 5)  # chạm ngoài để đóng
+    pg.mouse.click(5, 5)  # 10/12: khung từ mới bên phải không đóng khi chạm ngoài; đóng bằng ×
+    assert pg.locator("#dpop").count() == 1
+    pg.click("#dpop .dp-x")
     assert pg.locator("#dpop").count() == 0
 
     # cụm theo ngữ cảnh: "the right direction" = đúng hướng (không phải "bên phải")

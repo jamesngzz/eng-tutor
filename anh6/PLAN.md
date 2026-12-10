@@ -707,3 +707,9 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Câu khó: `it.hard`. engine.js `HARDQ={cap:1,per:5}`: 5 câu gần nhất của mục đã có 1 câu khó → ưu tiên câu không khó cùng tầng. Chip "⭐ Câu khó" trên câu. Danh sách khó của Họ từ và chỉnh nhãn khó của từ mới ở `items_tail.js` (chị duyệt).
 - Mục VOCR (`vocab_kp.js` + `vocab_pas_a/b.js`, 2 agent): 279 câu, 67 đoạn, mỗi đoạn 2–5 từ không thuộc họ từ; dạng chọn nghĩa trong câu trích (VRM) và dùng từ trong câu mới (VRU); 53 câu khó. Ưu tiên từ của đoạn em đã đọc. Trạng thái xuất phát "Chưa chắc" sau bài dò. Không tra từ trong câu (lộ nghĩa). Sau câu có nút lưu từ vào Sổ từ mới.
 - `items_tail.js` thêm câu mới vào BYID (sau dòng dựng BYID của content2.js).
+
+## 10/12 (tối) · Nút "Em gặp từ mới", ôn nhanh từ mới, bỏ "Em sai vì sao?"
+- Từ điển: nút "📖 Em gặp từ mới" (mặc định tắt, khoá localStorage mới `anh6_dict2`); bật thì gạch chân từ, chạm từ → khung bên phải (máy tính, nội dung bài lùi sang trái) / tấm dưới đáy (điện thoại): nghĩa theo ngữ cảnh, họ từ, câu ví dụ, nút lưu, số từ trong Sổ từ mới và số từ đến lượt ôn. Khung không đóng khi em chọn đáp án; đóng bằng ×, đổi câu thì đóng.
+- Ôn nhanh giữa giờ (`WQ` trong dictionary.js): giữa hai câu (không chen vào bộ đề), có ≥ 5 từ đến lượt ôn, hoặc có từ đến lượt và đã 20 phút từ lần ôn nhanh trước / lúc mở web → màn "Ôn nhanh 5 từ mới" (Ôn ngay / Để sau 15 phút); ôn xong "Làm tiếp bài luyện". Sự kiện word_quiz_prompt, word_quiz_later.
+- Bỏ bước bắt chọn "Em sai vì sao?" (chị: em chọn bừa, gây vướng). Sai lần 2: hiện đáp án + giải thích + "Lỗi em vừa mắc" (khi đáp án sai khớp lỗi hay gặp), ghi bài ngay, "Câu tiếp" bấm được luôn; nút phụ "🤔 Em đọc lời giải rồi mà vẫn chưa hiểu" → self "K", cờ cho chị, sự kiện still_confused, mở bài học. e2e đã sửa theo (chưa chạy được ở đây).
+- Mục Từ mới: bỏ 21 từ chị gạch (items_tail.js VOCR_DROP) → 258 câu.

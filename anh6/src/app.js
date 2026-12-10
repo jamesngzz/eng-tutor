@@ -438,21 +438,25 @@ function dontUnderstand(){if(PR.done)return;
   return;}addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");if(PR.tries===0)saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));save();PR.finalOK=false;showSolution();}
 function showSolution(){
  const it=PR.it;lockItem();if(it.t==="mcq"||it.t==="err")markOpts(it,sel);
- $("#fb").innerHTML=`<div class="fb bad"><b>Đáp án: ${ul(answerText(it))}</b><div style="margin-top:4px">${esc(it.ex)}</div></div>
- <div style="margin-top:8px"><b>Em sai vì sao?</b> (chọn một)</div>
- <div class="row codes" style="margin-top:6px">
- <button onclick="selfCode('K')">Chưa biết quy tắc / từ này</button>
- <button onclick="selfCode('B')">Bị bẫy, đọc sót dấu hiệu</button>
- <button onclick="selfCode('A')">Ẩu, sai chính tả</button>
- <button onclick="selfCode('D')">Em đoán</button></div>`;
- $("#act").innerHTML="";
+ // 10/12 (chị): bỏ bước bắt em chọn "Em sai vì sao?" (câu nào sai cũng phải chọn, em hay chọn bừa). Lỗi lấy từ cách chấm
+ // (đáp án sai hay gặp) và từ thời gian làm (vội); em chỉ bấm khi đọc lời giải rồi vẫn chưa hiểu.
+ const why=PR.cause?`<div class="small" style="margin-top:6px">Lỗi em vừa mắc: <b>${esc(PR.cause)}</b></div>`:"";
+ $("#fb").innerHTML=`<div class="fb bad"><b>Đáp án: ${ul(answerText(it))}</b><div style="margin-top:4px">${esc(it.ex)}</div>${why}</div>`;
+ selfCode(null);
 }
 function selfCode(c){
  if(PR.done)return;PR.done=true;
  record(false,true,c);force=PR.it.s;
  const same=SETST||canPick(PR.it.s,"prac");
- $("#act").innerHTML=same?`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`:`<div class="mut small">${NOREP_DRY}</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
- document.querySelectorAll(".codes button").forEach(b=>b.disabled=true);
+ $("#act").innerHTML=(same?`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`:`<div class="mut small">${NOREP_DRY}</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`)+
+  `<button class="link small" id="notYet" style="margin-top:8px" onclick="stillConfused()">🤔 Em đọc lời giải rồi mà vẫn chưa hiểu</button>`;focusNext();
+}
+function stillConfused(){
+ const it=PR.it,a=S.attempts[S.attempts.length-1];if(a&&a.id===it.id)a.self="K";
+ addFlag(it.s,it.id,"đọc lời giải vẫn chưa hiểu");save();
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("still_confused",{item:it.id,kp:it.s});
+ const has=typeof LESSONS!=="undefined"&&LESSONS[it.s];
+ const b=document.getElementById("notYet");if(b)b.outerHTML=`<div class="small mut" style="margin-top:8px">Chị đã ghi lại câu này để giảng cho em.${has?` <button class="link small" onclick="theory('${it.s}')">📘 Mở bài học của mục này</button>`:""}</div>`;
 }
 
 /* ---- Kết quả luyện tập ---- */
