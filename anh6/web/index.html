@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "d831740", "cv": "341ef827a165", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "1bacb34", "cv": "341ef827a165", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -6857,7 +6857,9 @@ hook("dictWordsExtra",function(o,a){
   const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Em ôn bằng câu trắc nghiệm trong bộ Từ vựng mỗi ngày.`;}
  return r;
 });
-(function(){const s=document.createElement("style");s.textContent=`.vd-card .vd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:17px}
+(function(){const s=document.createElement("style");s.textContent=`#vdCard{display:block!important;padding:18px 22px}
+#vdCard button{width:100%}
+.vd-card .vd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:17px}
 .vd-card .vd-st{font-size:13px;font-weight:800;color:#B7791F}
 .vd-card .vd-sub{margin:6px 0 10px;color:var(--mut);font-size:14px}
 .vd-card.todo{border:2px solid #F0B429;box-shadow:0 4px 0 #F6D58A}`;document.head.appendChild(s);})();
