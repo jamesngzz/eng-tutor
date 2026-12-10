@@ -250,9 +250,9 @@ P("WFX","Grandma says my brother is a good ____ (help) in the kitchen.",["helper
 
 /* -or */
 P("WFX","Thousands of ____ (visit) come to Hoi An every year.",["visitors"],"Sau Thousands of cần danh từ số nhiều. visit + -or + s → visitors.",[["visitor",_PL],["visiters",_SP],["visits",_V2N]]);
-P("WFX","Tom Hanks is my favourite ____ (act).",["actor"],"Sau my favourite cần danh từ chỉ người. act + -or → actor (diễn viên).",[["acter",_SP],["act",_V2N]]);
+P("WFX","My uncle is an ____ (act). He is in many films.",["actor"],"Sau an cần danh từ chỉ người. act + -or → actor (diễn viên).",[["acter",_SP],["act",_V2N]]);
 P("WFX","Thomas Edison is a famous ____ (invent).",["inventor"],"Sau a famous cần danh từ chỉ người. invent + -or → inventor.",[["inventer",_SP],["invention",_V2N]]);
-P("WFX","Walt Disney is the ____ (create) of Mickey Mouse.",["creator"],"Sau the cần danh từ chỉ người. create → creator (bỏ e, thêm -or).",[["creater",_SP],["create",_V2N]]);
+P("WFX","Who is the ____ (create) of this computer game?",["creator"],"Sau the cần danh từ chỉ người. create → creator (bỏ e, thêm -or).",[["creater",_SP],["create",_V2N]]);
 
 /* -y */
 P("WFX","My street is very ____ (noise) because of the traffic.",["noisy"],"Sau very cần tính từ. noise → noisy (bỏ e, thêm -y).",[["noise",_N2A],["noisey",_SP]]);
