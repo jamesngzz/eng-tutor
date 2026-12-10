@@ -113,3 +113,15 @@ def test_cham_nhieu_cho_trong_dau_gach_khong_can_cach(pg):
        if(!grade(it,v).ok)out.push(it.id+": "+v);}}return out;}""")
     assert bad == []
     assert pg.evaluate("grade({t:'txt',ans:['go / read']},'goes/read').ok") is False
+
+
+def test_cach_go_khac_van_dung(pg):
+    # 10/12 rà sau lỗi "go/read": chép thêm chữ quanh chỗ trống, viết cả câu, chính tả Mỹ, số bằng chữ số, viết tắt
+    audit = (ANH6 / "tests" / "grade_variants_audit.js").read_text(encoding="utf-8")
+    out = pg.evaluate(audit)["out"]
+    left = {k: v["ex"] for k, v in out.items() if not (k == "viet_ca_cau" and v["n"] == 1 and v["ex"][0].startswith("PHV-01"))}
+    assert left == {}, left   # PHV-01: câu có 2 chỗ trống không đánh dấu, script tự ghép sai
+    t = lambda i, v: pg.evaluate(f"grade(BYID['{i}'],{v!r}).ok")
+    assert t("G_PS-07", "watches TV") and not t("G_PS-07", "watch TV")
+    assert t("G_PC-06", "My mum is making banh chung at the moment.") and not t("G_PC-06", "My mum makes banh chung at the moment.")
+    assert t("W_CUE-04", "There are 3 bedrooms and a kitchen in my house")

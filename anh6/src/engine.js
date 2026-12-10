@@ -31,6 +31,30 @@ function stripCtx(q,r){
 }
 /* Mọi cách đọc "X's" (sau danh từ/tên) thành "X is" — tối đa 4 chỗ "'s" trong câu */
 function sIsAlts(s){const w=s.split(" ");const idx=w.map((t,i)=>/^[a-z0-9]+'s$/.test(t)?i:-1).filter(i=>i>=0).slice(0,4);const out=[];for(let m=1;m<(1<<idx.length);m++){const v=w.slice();idx.forEach((i,j)=>{if(m>>j&1)v[i]=v[i].slice(0,-2)+" is";});out.push(v.join(" "));}return out;}
+/* ---- Cách gõ khác mà vẫn đúng (10/12) ---- */
+const US_UK=[["color","colour"],["neighbor","neighbour"],["favorite","favourite"],["center","centre"],["theater","theatre"],["traveling","travelling"],["traveled","travelled"],["gray","grey"],["meter","metre"],["liter","litre"],["realize","realise"],["organize","organise"],["behavior","behaviour"],["canceled","cancelled"],["jewelry","jewellery"]];
+const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+function toUK(x){US_UK.forEach(([u,k])=>{x=x.replace(new RegExp("\\b"+u,"g"),k);});return x;}
+function toWords(x){return x.replace(/\b(\d{1,2})\b/g,(m,d)=>+d<=20?NUMW[+d]:m);}
+const SL=x=>x.replace(/\s*\/\s*/g," / ");
+const FULLQ={};
+function fullAns(it){ // câu đầy đủ: điền đáp án vào chỗ trống (bỏ gợi ý trong ngoặc, bỏ lệnh trước dấu ":")
+ if(FULLQ[it.id])return FULLQ[it.id];
+ const q=String(it.q).split("\n")[0].replace(/^[^:]*:\s/,""),n=q.split("____").length-1,out=[];
+ if(n>=1)it.ans.forEach(a=>{const parts=n>1?a.split(/\s*\/\s*/):[a];if(parts.length!==n)return;let k=0;out.push(norm(q.replace(/____/g,()=>parts[k++]).replace(/\([^)]*\)/g," ")));});
+ return FULLQ[it.id]=out;
+}
+function altOK(it,resp,A){
+ const fix=x=>SL(toUK(x));
+ const AA=A.map(fix).concat(fullAns(it).map(fix));
+ const base=norm(resp),vs=[base,toWords(base)];
+ for(const v0 of vs){
+  const c=[v0];if(it.pre&&v0.indexOf(norm(it.pre))!==0)c.push(norm(it.pre+" "+v0));
+  if(String(it.q).indexOf("____")>=0){const q2=String(it.q).replace(/\([^)]*\)\s*/g,"");c.slice().forEach(x=>{c.push(stripCtx(it.q,x));c.push(stripCtx(q2,x));});}
+  if(c.some(x=>AA.includes(fix(x))))return true;
+ }
+ return false;
+}
 function grade(it,resp){
  if(resp==null)return{ok:false};
  if(it.t==="mcq"||it.t==="err")return{ok:resp===it.ans};
@@ -44,6 +68,9 @@ function grade(it,resp){
  // Câu nhiều chỗ trống "a / b" (10/12, em gõ "go/read" bị chấm sai): khoảng trắng quanh dấu / không tính
  const sl=x=>x.replace(/\s*\/\s*/g," / ");
  if(r.indexOf("/")>=0&&A.map(sl).includes(sl(r)))return{ok:true};
+ // Cách gõ khác mà vẫn đúng (10/12, rà sau lỗi "go/read"): chép thêm chữ quanh chỗ trống (câu dạng đề),
+ // viết cả câu, chính tả Mỹ (color, neighbor, center…), số bằng chữ số (3 = three). Chỉ thêm đường "đúng".
+ if(altOK(it,resp,A))return{ok:true};
  // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
  if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
