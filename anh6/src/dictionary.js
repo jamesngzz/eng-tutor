@@ -419,3 +419,6 @@ hook("home",function(o,a){
  try{const b=document.querySelector('#app .shelf button[onclick="wordsPage()"]');const n=S?wDueList().length:0;if(b&&n){dictStyle();b.insertAdjacentHTML("beforeend",`<span class="wdue">${n} từ cần ôn</span>`);}}catch(e){}
  return r;
 });
+// 10/12 tối: bỏ nút cũ "Em không biết nghĩa 1 từ" (danh sách GLOSS của 3 đoạn đọc) — trùng với nút "📖 Em gặp từ mới";
+// mọi đoạn đọc giờ có nghĩa theo ngữ cảnh trong DICT.passages.
+hook("glossBox",function(){return"";});

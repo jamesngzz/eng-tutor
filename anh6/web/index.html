@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "1bacb34", "cv": "341ef827a165", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "18f331e", "cv": "341ef827a165", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -6532,6 +6532,9 @@ hook("home",function(o,a){
  try{const b=document.querySelector('#app .shelf button[onclick="wordsPage()"]');const n=S?wDueList().length:0;if(b&&n){dictStyle();b.insertAdjacentHTML("beforeend",`<span class="wdue">${n} từ cần ôn</span>`);}}catch(e){}
  return r;
 });
+// 10/12 tối: bỏ nút cũ "Em không biết nghĩa 1 từ" (danh sách GLOSS của 3 đoạn đọc) — trùng với nút "📖 Em gặp từ mới";
+// mọi đoạn đọc giờ có nghĩa theo ngữ cảnh trong DICT.passages.
+hook("glossBox",function(){return"";});
 /* ============ HỌ TỪ: tra, lưu, ôn và luyện theo họ (10/12) ============
    Chị: "vẫn phải học những từ mới để biết một từ muốn thành tính từ thì thêm tiền tố / hậu tố nào và nghĩa là gì".
    Dữ liệu ở wordfam.js (WFAM: họ từ, AFFIX: phụ tố, câu luyện mục WFX). File này nạp sau dictionary.js.
