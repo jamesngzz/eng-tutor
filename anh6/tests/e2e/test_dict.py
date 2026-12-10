@@ -117,8 +117,7 @@ def test_no_lookup_in_diag_and_no_answer_leak(page, site, chi):
     force_item(pg, "R_COMP-04")
     t = tappable(pg)
     assert "gatherings" not in t and "fireworks" in t
-    pg.click("text=Em không biết nghĩa 1 từ")
-    assert pg.locator("#gl .wchip", has_text="gatherings").count() == 0
+    assert pg.locator("text=Em không biết nghĩa 1 từ").count() == 0   # 10/12: nút GLOSS cũ đã bỏ, chỉ còn "Em gặp từ mới"
     # lựa chọn (meetings, presents…) không chạm được
     assert pg.locator("#ic .opts .dw").count() == 0
 
