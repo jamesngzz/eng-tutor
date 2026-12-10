@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "0fbf6e0", "cv": "7c1ec1aa63b3", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "5b62350", "cv": "7c1ec1aa63b3", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -4130,8 +4130,10 @@ function lockStart(it){
  adaptStyle();if(LOCK)clearInterval(LOCK);
  const ms=lockMs(it);PR.unlockAt=cur.t0+ms;
  const b=$("#chk");if(!b)return;b.classList.add("locked");b.disabled=true;b.title="Em đọc hết câu đã nhé";
- LOCK=setInterval(()=>{const left=PR.unlockAt-now(),bb=$("#chk");
-  if(!bb||!PR||PR.done){clearInterval(LOCK);return;}
+ const mine=PR;
+ LOCK=setInterval(()=>{const bb=$("#chk");
+  if(!bb||!PR||PR!==mine||PR.done){clearInterval(LOCK);return;}
+  const left=PR.unlockAt-now();
   if(left<=0){bb.classList.remove("locked");bb.disabled=false;bb.removeAttribute("title");bb.style.removeProperty("--lk");clearInterval(LOCK);}
   else bb.style.setProperty("--lk",Math.round(100*(1-left/ms))+"%");},100);
 }

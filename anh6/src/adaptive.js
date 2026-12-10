@@ -104,8 +104,10 @@ function lockStart(it){
  adaptStyle();if(LOCK)clearInterval(LOCK);
  const ms=lockMs(it);PR.unlockAt=cur.t0+ms;
  const b=$("#chk");if(!b)return;b.classList.add("locked");b.disabled=true;b.title="Em đọc hết câu đã nhé";
- LOCK=setInterval(()=>{const left=PR.unlockAt-now(),bb=$("#chk");
-  if(!bb||!PR||PR.done){clearInterval(LOCK);return;}
+ const mine=PR;
+ LOCK=setInterval(()=>{const bb=$("#chk");
+  if(!bb||!PR||PR!==mine||PR.done){clearInterval(LOCK);return;}
+  const left=PR.unlockAt-now();
   if(left<=0){bb.classList.remove("locked");bb.disabled=false;bb.removeAttribute("title");bb.style.removeProperty("--lk");clearInterval(LOCK);}
   else bb.style.setProperty("--lk",Math.round(100*(1-left/ms))+"%");},100);
 }
