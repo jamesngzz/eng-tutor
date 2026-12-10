@@ -276,7 +276,7 @@ function startSet(sk){
 }
 /* Hết câu mới cho một dạng: không lặp câu cũ, báo em ngày có lại câu mới */
 function setBack(sk){
- const fd=freshDaysN()*DAY,h=itemHist(sk),pool=ITEMS.filter(i=>i.s===sk),fc=pickCount(sk,"set");
+ const fd=freshDaysN()*DAY,h=itemHist(sk),pool=skPool(sk),fc=pickCount(sk,"set");
  const back=pool.filter(i=>h[i.id]&&now()-h[i.id].last<fd).map(i=>h[i.id].last+fd).sort((a,b)=>a-b);
  return back[Math.max(0,NOREP.setMin-fc-1)]||null;
 }

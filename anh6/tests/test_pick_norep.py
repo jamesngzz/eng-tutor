@@ -15,7 +15,7 @@ SETUP = """(o)=>{
  const res={};activeKPs().forEach(k=>res[k]={probes:[],status:(o.st||{})[k]||"VUNG"});
  S.kd={queue:[],pos:0,res,used:{},cur:null,done:true,started:0,mainAt:1};
  const t=Date.now();
- (o.at||[]).forEach(([id,d,ok,mode])=>S.attempts.push({id,s:BYID[id].s,mode:mode||"prac",scope:"kp",ts:t-d*DAY,first:!!ok,correct:!!ok,ms:9000}));
+ (o.at||[]).forEach(([id,d,ok,mode])=>S.attempts.push({id,s:o.sk||BYID[id].s,mode:mode||"prac",scope:"kp",ts:t-d*DAY,first:!!ok,correct:!!ok,ms:9000}));
  Object.assign(S.mastery,o.mastery||{});
  Object.keys(S.mastery).forEach(k=>{const m=S.mastery[k];["mastered","due"].forEach(f=>{if(typeof m[f]==="number"&&m[f]<1e6)m[f]=t+m[f]*DAY;});});
  save();return true;}"""
@@ -55,7 +55,8 @@ def setup(pg, **o):
 
 
 def items(pg, sk):
-    return pg.evaluate(f"ITEMS.filter(i=>i.s==='{sk}').map(i=>i.id)")
+    # kho của mục/dạng = câu của nó + câu dạng đề gắn thêm (KP_EXTRA, 10/12)
+    return pg.evaluate(f"skPool('{sk}').map(i=>i.id)")
 
 
 def test_bo_de_khong_lap_va_rut_ngan(pg):
@@ -90,9 +91,9 @@ def test_bo_de_chi_lay_cau_moi(pg):
 
 
 def test_luyen_kien_thuc_khong_lap_trong_3_ngay(pg):
-    ids = items(pg, "COMP1")                          # 11 câu
+    ids = items(pg, "COMP1")                          # 11 câu + câu dạng đề gắn thêm
     d2_ok, d2_bad, d4 = ids[:3], ids[3:5], ids[5:6]   # 2 ngày trước đúng / sai, 4 ngày trước
-    setup(pg, st={"COMP1": "HONG"}, at=[[i, 2, True] for i in d2_ok] + [[i, 2, False] for i in d2_bad] + [[i, 4, True] for i in d4])
+    setup(pg, sk="COMP1", st={"COMP1": "HONG"}, at=[[i, 2, True] for i in d2_ok] + [[i, 2, False] for i in d2_bad] + [[i, 4, True] for i in d4])
     pg.evaluate("startPrac('kp')")
     r = pg.evaluate(RUN, {"ok": False})                # sai mãi → không thạo, xem máy còn ra câu gì
     got = r["ids"]
@@ -106,10 +107,10 @@ def test_luyen_kien_thuc_khong_lap_trong_3_ngay(pg):
 
 def test_cau_sai_khong_quay_lai_trong_ngay(pg):
     ids = items(pg, "BE")                             # 6 câu
-    setup(pg, st={"BE": "HONG"}, at=[[i, 0.1, False] for i in ids])
+    setup(pg, sk="BE", st={"BE": "HONG"}, at=[[i, 0.1, False] for i in ids])
     assert pg.evaluate("pickItem('BE')") is None
     assert pg.evaluate("pickSkill('kp')") is None
-    setup(pg, st={"BE": "HONG"}, at=[[i, 0.1, False] for i in ids[1:]] + [[ids[0], 1.1, False]])
+    setup(pg, sk="BE", st={"BE": "HONG"}, at=[[i, 0.1, False] for i in ids[1:]] + [[ids[0], 1.1, False]])
     assert pg.evaluate("pickItem('BE').id") == ids[0]  # sai từ hơn 1 ngày trước: được ôn lại
 
 
@@ -133,21 +134,21 @@ def test_on_nho_lau_khong_dung_cau_luc_thao(pg):
     probe, streak = ids[0], ids[1:4]
     base = [[probe, 5, False, "diag"]] + [[i, 3, True] for i in streak]
     mastery = {"SVA": {"streak": 3, "mastered": -3, "stage": 1, "due": -1}}
-    setup(pg, st={"SVA": "HONG"}, at=base, mastery=mastery)
+    setup(pg, sk="SVA", st={"SVA": "HONG"}, at=base, mastery=mastery)
     assert pg.evaluate("pickSkill('kp')") == {"sk": "SVA", "mode": "review"}
     for _ in range(10):                               # chưa làm bao giờ → luôn chọn câu chưa làm
         assert pg.evaluate("pickItem('SVA','review').id") in ids[4:]
     # mọi câu khác đã làm 2,5 ngày trước: dùng câu bài dò (không thuộc vòng thạo), không dùng câu lúc thạo
-    setup(pg, st={"SVA": "HONG"}, at=base + [[i, 2.5, True] for i in ids[4:]], mastery=mastery)
+    setup(pg, sk="SVA", st={"SVA": "HONG"}, at=base + [[i, 2.5, True] for i in ids[4:]], mastery=mastery)
     assert pg.evaluate("pickItem('SVA','review').id") == probe
     # lần ôn 2: không trùng câu ôn trước; câu làm < 2 ngày không dùng
     mastery2 = {"SVA": {"streak": 3, "mastered": -8, "stage": 2, "due": -1}}
     at2 = [[probe, 9, False, "diag"]] + [[i, 8.5, True] for i in streak] + [[ids[4], 6, True, "review"]] + [[i, 1, True] for i in ids[5:]]
-    setup(pg, st={"SVA": "HONG"}, at=at2, mastery=mastery2)
+    setup(pg, sk="SVA", st={"SVA": "HONG"}, at=at2, mastery=mastery2)
     got = pg.evaluate("pickItem('SVA','review').id")
     assert got == probe and got != ids[4]
     # hết thật (mọi câu làm trong 2 ngày): không hỏi ôn, không hiện là đến hạn
-    setup(pg, st={"SVA": "HONG"}, at=[[i, 1, True] for i in ids], mastery=mastery)
+    setup(pg, sk="SVA", st={"SVA": "HONG"}, at=[[i, 1, True] for i in ids], mastery=mastery)
     assert pg.evaluate("pickItem('SVA','review')") is None
     assert pg.evaluate("pickSkill('kp')") is None or pg.evaluate("pickSkill('kp')")["mode"] != "review"
 
@@ -155,7 +156,7 @@ def test_on_nho_lau_khong_dung_cau_luc_thao(pg):
 def test_on_nho_lau_het_cau_ngoai_vong_thao_dung_cau_lau_nhat(pg):
     ids = items(pg, "SVA")
     at = [[ids[0], 4, True]] + [[i, 3, True] for i in ids[1:]]  # mọi câu đều trong vòng thạo
-    setup(pg, st={"SVA": "HONG"}, at=at, mastery={"SVA": {"streak": 7, "mastered": -2.9, "stage": 1, "due": -1}})
+    setup(pg, sk="SVA", st={"SVA": "HONG"}, at=at, mastery={"SVA": {"streak": 7, "mastered": -2.9, "stage": 1, "due": -1}})
     assert pg.evaluate("pickItem('SVA','review').id") == ids[0]   # làm lâu nhất
 
 

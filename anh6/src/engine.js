@@ -213,12 +213,23 @@ function kpGaps(){return activeKPs().filter(kp=>{const st=kpStatus(kp);return st
      → 3) câu làm lâu nhất (≥ 2 ngày), không trùng câu ôn trước. Không còn câu nào → trả null (không lặp). */
 const NOREP={wrongGap:DAY,reviewGap:2*DAY,setMin:5,note:null,dry:[]};
 function freshDaysN(){try{return typeof freshDays==="function"?freshDays():3;}catch(e){return 3;}}
+/* Kho câu của một mục/dạng (10/12): câu của chính nó + câu dạng đề gắn thêm (KP_EXTRA, kpmap.js).
+   Câu gắn thêm là bản sao mang s = mục đang luyện (để chuỗi đúng, thạo, ôn, sự kiện tính cho mục đó), giữ nguyên id. */
+const POOLS={};
+function skPool(sk){
+ if(POOLS[sk])return POOLS[sk];
+ const own=ITEMS.filter(i=>i.s===sk),have=new Set(own.map(i=>i.id)),vis=new Set(ITEMS.map(i=>i.id));
+ const extra=(typeof KP_EXTRA!=="undefined"&&KP_EXTRA[sk]||[]).filter(id=>vis.has(id)&&!have.has(id)).map(id=>Object.assign({},BYID[id],{s:sk,xs:BYID[id].s}));
+ return POOLS[sk]=own.concat(extra);
+}
+/* Lịch sử theo mã câu, mọi chế độ: câu làm ở dạng đề thì khi luyện mục (và ngược lại) cũng tính là đã làm. */
 function itemHist(sk){
- const h={};(S.attempts||[]).forEach(a=>{if(a.s!==sk)return;const x=h[a.id]||(h[a.id]={n:0,last:-Infinity,ok:true});x.n++;if(a.ts>=x.last){x.last=a.ts;x.ok=!!a.first;}});
+ const ids=new Set(skPool(sk).map(i=>i.id));
+ const h={};(S.attempts||[]).forEach(a=>{if(!ids.has(a.id))return;const x=h[a.id]||(h[a.id]={n:0,last:-Infinity,ok:true});x.n++;if(a.ts>=x.last){x.last=a.ts;x.ok=!!a.first;}});
  return h;
 }
 function pickTiers(sk,mode,t){
- t=t||now();const pool=ITEMS.filter(i=>i.s===sk),h=itemHist(sk),fd=freshDaysN()*DAY;
+ t=t||now();const pool=skPool(sk),h=itemHist(sk),fd=freshDaysN()*DAY;
  const age=i=>t-h[i.id].last,oldest=(a,b)=>h[a.id].last-h[b.id].last,wrongFirst=(a,b)=>(h[a.id].ok-h[b.id].ok)||oldest(a,b);
  const fresh=shuffle(pool.filter(i=>!h[i.id]));
  if(mode==="review"){
@@ -255,7 +266,19 @@ function pickSkill(scope){
  if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
+/* Hạn mức Unit 4 (10/12, chị: "unit 4 nhiều quá"): kho dạng đề lệch về Unit 4 (2 handout đều là Unit 4).
+   Trong một bộ đề (hoặc 10 câu luyện dạng đề gần nhất trong 6 giờ) đã có UNITQ.cap câu Unit 4 thì ưu tiên câu unit khác
+   cùng tầng; tầng đó chỉ còn câu Unit 4 thì vẫn lấy (không rút ngắn bộ, không lặp câu). Dạng So sánh là ngữ pháp Unit 4 nên không áp. */
+const UNITQ={cap:3,per:10,win:6*3600*1000,skip:{G_COMP:1}};
+function isU4(it){return!!it&&it.u===4;}
+function u4Used(sk){
+ const at=S.attempts||[];
+ if(SETST&&SETST.sk===sk)return at.filter(a=>a.s===sk&&a.ts>=SETST.t0&&isU4(BYID[a.id])).length;
+ const t=now();return at.filter(a=>a.s===sk&&a.mode!=="diag"&&a.mode!=="review"&&t-a.ts<UNITQ.win).slice(-UNITQ.per).filter(a=>isU4(BYID[a.id])).length;
+}
 function pickItem(sk,mode){
- for(const tier of pickTiers(sk,mode||"prac"))if(tier.length)return tier[0];
+ mode=mode||"prac";
+ const q=mode!=="review"&&EXAM_SK.includes(sk)&&!UNITQ.skip[sk]&&u4Used(sk)>=UNITQ.cap;
+ for(const tier of pickTiers(sk,mode))if(tier.length){if(q){const o=tier.find(i=>!isU4(i));if(o)return o;}return tier[0];}
  return null;
 }

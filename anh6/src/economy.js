@@ -44,8 +44,8 @@ function setEval(s){
  const why="Xong bộ "+skName(s.sk)+" (đúng ngay "+first+"/"+n+(fresh<n?", "+(n-fresh)+" câu đã làm trong "+days+" ngày qua":"")+(rushed?", "+rushed+" câu làm vội":"")+")";
  return{n,fresh,rushed,q,first,stars,bonus,days,lim,why};
 }
-function freshAvail(sk){const days=freshDays(),t=now(),pool=ITEMS.filter(i=>i.s===sk);
- const last={};(S.attempts||[]).forEach(a=>{if(a.s===sk&&(!last[a.id]||a.ts>last[a.id]))last[a.id]=a.ts;});
+function freshAvail(sk){const days=freshDays(),t=now(),pool=skPool(sk);
+ const last={};const h=itemHist(sk);for(const id in h)last[id]=h[id].last;
  const n=pool.filter(i=>!last[i.id]||last[i.id]<t-days*DAY).length;
  const back=pool.filter(i=>last[i.id]&&last[i.id]>=t-days*DAY).map(i=>last[i.id]+days*DAY).sort((a,b)=>a-b)[0]||null;
  return{n,back,size:pool.length};}
