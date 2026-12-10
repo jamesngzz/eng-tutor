@@ -702,3 +702,8 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - `src/wordfam_ui.js`: activeKPs + WFX; kpStatus(WFX) = mức thấp hơn của WF4/ADJ, tối thiểu Ẩu (S.kd.res.WFX đặt tay thì theo đó); từ điển hiện cả họ (ẩn nếu họ chứa đáp án/lựa chọn của câu đang làm); lưu theo họ (S.words[].fam); Sổ từ mới, Ôn từ hiện cả họ; sau câu từ loại hiện họ của đáp án + nút lưu; gợi ý theo họ ("Em viết tính từ… chỗ này cần trạng từ"); CAUSE_HINT cho 11 nhãn lỗi từ loại; LESSONS.WFX.
 - `src/dict_pas_a.js`, `dict_pas_b.js` (2 agent): nghĩa theo ngữ cảnh cho 67 đoạn đọc còn thiếu (1.051 mục), bỏ từ dễ (zipf ≥ 5), không giải nghĩa từ đang bị hỏi.
 - A6-99: thêm vai "Họ từ (mới)".
+
+## 10/12 (chiều muộn) · Câu khó ra ít hơn + mục "Từ mới trong bài đọc"
+- Câu khó: `it.hard`. engine.js `HARDQ={cap:1,per:5}`: 5 câu gần nhất của mục đã có 1 câu khó → ưu tiên câu không khó cùng tầng. Chip "⭐ Câu khó" trên câu. Danh sách khó của Họ từ và chỉnh nhãn khó của từ mới ở `items_tail.js` (chị duyệt).
+- Mục VOCR (`vocab_kp.js` + `vocab_pas_a/b.js`, 2 agent): 279 câu, 67 đoạn, mỗi đoạn 2–5 từ không thuộc họ từ; dạng chọn nghĩa trong câu trích (VRM) và dùng từ trong câu mới (VRU); 53 câu khó. Ưu tiên từ của đoạn em đã đọc. Trạng thái xuất phát "Chưa chắc" sau bài dò. Không tra từ trong câu (lộ nghĩa). Sau câu có nút lưu từ vào Sổ từ mới.
+- `items_tail.js` thêm câu mới vào BYID (sau dòng dựng BYID của content2.js).

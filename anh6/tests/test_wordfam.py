@@ -97,3 +97,41 @@ def test_tra_tu_trong_bai_doc_hien_ho_tu(pg):
       const hit=dictFind(o.w.toLowerCase(),{id:o.id,pas:BYID[o.id].pas});return dictEntryHTML(o.w,hit,0);}""", r)
     assert 'class="wf"' in h and "Lưu cả họ từ" in h
     pg.evaluate("PR=null;SETST=null")
+
+
+def test_cau_kho_ra_it_hon(pg):
+    pg.evaluate(SETUP, {"st": {"WFX": "HONG"}})
+    n = pg.evaluate("""()=>{const hard=ITEMS.filter(i=>i.s==='WFX'&&i.hard).length;let k=0,seq=[];
+      while(k<40){const it=pickItem('WFX','prac');if(!it)break;seq.push(!!it.hard);
+        S.attempts.push({id:it.id,s:'WFX',mode:'prac',ts:Date.now()-1,first:true,correct:true});k++;}
+      return{hard,seq};}""")
+    assert n["hard"] >= 5
+    seq = n["seq"]
+    assert all(sum(seq[i:i + 5]) <= 1 for i in range(len(seq) - 4)), seq                       # tối đa 1 câu khó / 5 câu
+
+
+def test_tu_moi_trong_bai_doc(pg):
+    r = pg.evaluate("""()=>{const its=ITEMS.filter(i=>i.s==='VOCR');
+      const bad=its.filter(i=>i.opts.length!==4||!i.opts.includes(i.ans)||!grade(i,i.ans).ok||i.opts.filter(o=>o!==i.ans).some(o=>grade(i,o).ok)).map(i=>i.id);
+      return{n:its.length,hard:its.filter(i=>i.hard).length,bad,pas:new Set(its.map(i=>i.pas2)).size};}""")
+    assert r["n"] >= 250 and r["pas"] >= 60 and not r["bad"], r
+    pg.evaluate(SETUP, {"st": {}})
+    pg.evaluate("delete S.kd.res.VOCR")
+    assert pg.evaluate("activeKPs().includes('VOCR')") and pg.evaluate("kpStatus('VOCR')") == "CHUA"
+    assert pg.evaluate("dictPolicy(ITEMS.find(i=>i.s==='VOCR')).off")                                 # không tra từ trong câu hỏi nghĩa
+    # đã đọc một đoạn → ưu tiên từ của đoạn đó
+    p = pg.evaluate("""()=>{const it=ITEMS.find(i=>i.s==='R_COMP'&&ITEMS.some(v=>v.s==='VOCR'&&v.pas2===i.pas&&!v.hard));
+      S.attempts.push({id:it.id,s:it.s,mode:'set',ts:Date.now()-3*DAY,first:true,correct:true});return[it.pas,pickItem('VOCR','prac').pas2];}""")
+    assert p[0] == p[1]
+
+
+def test_luu_tu_moi_sau_cau(pg):
+    pg.evaluate(SETUP, {"st": {"VOCR": "CHUA"}})
+    pg.evaluate("S.words=[];practiceSkill('VOCR')")
+    if pg.locator("#lsgo").count():
+        pg.evaluate("lessonDone('VOCR')")
+    pg.evaluate("()=>{cur.t0=Date.now()-9000;PR.unlockAt=0;sel=PR.it.ans;pracCheck();}")
+    pg.wait_for_selector("#vrSaveBtn")
+    pg.click("#vrSaveBtn")
+    w = pg.evaluate("S.words.at(-1)")
+    assert w["src"] == "vocr" and w["m"] and w["pas"]

@@ -73,7 +73,21 @@ function wfAfter(){
  const b=document.getElementById("wfSaveBtn");
  if(b)b.onclick=()=>{wfSaveFam(key,ans,ex,"fam");b.outerHTML=`<div class="mut small">✓ Đã lưu họ từ vào Sổ từ mới</div>`;};
 }
-hook("record",function(o,a){const r=o.apply(this,a);setTimeout(wfAfter,0);return r;});
+// sau câu "Từ mới trong bài đọc": nút lưu từ vào Sổ từ mới (nghĩa theo đúng đoạn đọc)
+function vrAfter(){
+ if(!PR||!PR.it||PR.it.s!=="VOCR")return;
+ const fb=document.getElementById("fb");if(!fb||fb.querySelector(".vr-after"))return;
+ const it=PR.it,g=(DICT.passages[it.pas2]||{})[it.w]||DICT.common[it.w];if(!g)return;
+ const saved=(S.words||[]).some(x=>dLow(x.w)===it.w);
+ const d=document.createElement("div");d.className="vr-after wf";
+ d.innerHTML=`<div class="wf-h">Từ mới</div><div class="wf-r on"><b>${esc(it.w)}</b><i>${esc(DPOS[g[1]]||"")}</i><span></span><span class="wf-m">${esc(g[0])}</span></div>`+
+  (saved?`<div class="mut small">✓ Từ này đã có trong Sổ từ mới</div>`:`<button type="button" class="dp-save" id="vrSaveBtn">＋ Lưu vào Sổ từ mới</button>`);
+ fb.appendChild(d);
+ const b=document.getElementById("vrSaveBtn");
+ if(b)b.onclick=()=>{ensure();S.words.push({w:it.w,m:g[0],pas:it.pas2,ts:now(),item:it.id,src:"vocr",pos:g[1],ex:"",rv:{box:0,due:now(),n:0,ok:0}});save();if(typeof dock==="function")dock();
+  emit("word_saved",{src:"vocr",word:it.w,gloss:g[0],pos:g[1],item:it.id,passage:it.pas2});b.outerHTML=`<div class="mut small">✓ Đã lưu vào Sổ từ mới</div>`;};
+}
+hook("record",function(o,a){const r=o.apply(this,a);setTimeout(wfAfter,0);setTimeout(vrAfter,0);return r;});
 
 /* ---- gợi ý theo họ từ khi em viết một dạng khác của cùng họ ---- */
 hook("hintFor",function(o,a){
@@ -90,14 +104,16 @@ hook("hintFor",function(o,a){
  return o.apply(this,a);
 });
 
-/* ---- mục luyện WFX ---- */
-if(typeof WFAM!=="undefined"){
- DOFF_SK.WFX="từ loại";
- hook("activeKPs",function(o,a){const r=o.apply(this,a);return r.includes("WFX")?r:r.concat(["WFX"]);});
+/* ---- mục luyện WFX (Họ từ) và VOCR (Từ mới trong bài đọc) ---- */
+const XKP=["WFX","VOCR"].filter(k=>SKILLS[k]&&ITEMS.some(i=>i.s===k));
+if(XKP.length){
+ DOFF_SK.WFX="từ loại";DOFF_SK.VOCR="nghĩa của từ";
+ hook("activeKPs",function(o,a){const r=o.apply(this,a);return r.concat(XKP.filter(k=>!r.includes(k)));});
  hook("kpStatus",function(o,a){
-  if(a[0]!=="WFX")return o.apply(this,a);
-  const own=S&&S.kd&&S.kd.res&&S.kd.res.WFX;if(own&&own.status)return own.status;  // đặt tay (test, tài khoản thử)
+  if(!XKP.includes(a[0]))return o.apply(this,a);
+  const own=S&&S.kd&&S.kd.res&&S.kd.res[a[0]];if(own&&own.status)return own.status;  // đặt tay (test, tài khoản thử)
   if(!mainDone())return null;
+  if(a[0]==="VOCR")return"CHUA";                  // từ mới: em nào cũng cần học, xuất phát "Chưa chắc"
   const rk={HONG:0,CHUA:1,AU:2,VUNG:3};
   const st=["WF4","ADJ"].map(k=>o.call(this,k)).filter(Boolean).sort((x,y)=>rk[x]-rk[y])[0]||"CHUA";
   return st==="VUNG"?"AU":st;
@@ -123,7 +139,16 @@ if(typeof WFAM!=="undefined"){
   steps:["Nhìn từ đứng ngay trước và sau chỗ trống: cần danh, động, tính hay trạng từ?","Đọc nghĩa cả câu: có ý \"không\" thì thêm tiền tố phủ định.","Viết dạng đúng, kiểm tra chính tả khi thêm hậu tố (happy → happiness, easy → easily)."],
   pairs:[["a peaceful village","a peace village","trước danh từ cần tính từ"],["She sings beautifully.","She sings beautiful.","sau động từ thường cần trạng từ"],["The film is boring.","The film is bored.","-ing: cái gây ra cảm giác"],["It is inconvenient.","It is unconvenient.","convenient đi với in-"]],
   trap:"Bẫy: điền đúng loại từ nhưng quên ý phủ định của câu. Luôn đọc nghĩa cả câu trước."};
+ LESSONS.VOCR={rule:[
+  "Gặp từ mới, <b>đừng đoán bừa</b>: đọc cả câu, và câu trước, câu sau.",
+  "Hỏi: câu nói về chủ đề gì? Từ này là người, vật, hành động hay tính chất? Nghĩa tốt hay xấu?",
+  "Từ nào em đã tra và lưu trong Sổ từ mới, nhớ ôn ở mục <b>Ôn từ</b>."],
+  steps:["Đọc câu, gạch dưới từ cần đoán.","Xem từ đứng trước và sau để biết loại từ.","Loại các nghĩa không hợp chủ đề, rồi mới chọn."],
+  pairs:[["The lake is calm. → calm: yên ả","calm: ồn ào","câu tả cảnh yên bình, nên không thể là ồn ào"]],
+  trap:"Bẫy: chọn nghĩa của một từ trông giống. Luôn đặt nghĩa em chọn vào câu đọc lại xem có hợp không."};
 }
+// chip "Câu khó" (câu có it.hard): chị xem được khi thử, em biết câu này khó hơn bình thường
+hook("nextPrac",function(o,a){const r=o.apply(this,a);try{if(PR&&PR.it&&PR.it.hard){const c=document.querySelector("#ic .chips");if(c&&!c.querySelector(".hardchip"))c.insertAdjacentHTML("beforeend",`<span class="chip hardchip" title="Từ khó, ít gặp">⭐ Câu khó</span>`);}}catch(e){}return r;});
 
 /* ---- Sổ từ mới / Ôn từ: hiện cả họ ---- */
 hook("dictWordsExtra",function(o,a){

@@ -308,9 +308,23 @@ function u4Used(sk){
  const t=now();return at.filter(a=>a.s===sk&&a.mode!=="diag"&&a.mode!=="review"&&t-a.ts<UNITQ.win).slice(-UNITQ.per).filter(a=>isU4(BYID[a.id])).length;
 }
 function parked(sk){return!!(S&&S.park&&S.park[sk]&&now()-S.park[sk]<DAY);}
+/* Câu khó (10/12, chị: "đánh trọng số xuất hiện ít hơn"): câu có it.hard (từ khó, ít gặp). Trong HARDQ.per câu gần nhất
+   của mục đã có HARDQ.cap câu khó thì ưu tiên câu không khó cùng tầng (tầng chỉ còn câu khó thì vẫn lấy, không lặp câu).
+   Mục "Từ mới trong bài đọc" (VOCR): ưu tiên từ của đoạn em đã đọc. */
+const HARDQ={cap:1,per:5};
+function hardUsed(sk){return(S.attempts||[]).filter(a=>a.s===sk&&a.mode!=="diag").slice(-HARDQ.per).filter(a=>BYID[a.id]&&BYID[a.id].hard).length;}
+function readPas(){const r=new Set();(S.attempts||[]).forEach(a=>{const it=BYID[a.id];if(it&&it.pas)r.add(it.pas);});return r;}
 function pickItem(sk,mode){
  mode=mode||"prac";
  const q=mode!=="review"&&EXAM_SK.includes(sk)&&!UNITQ.skip[sk]&&u4Used(sk)>=UNITQ.cap;
- for(const tier of pickTiers(sk,mode))if(tier.length){if(q){const o=tier.find(i=>!isU4(i));if(o)return o;}return tier[0];}
+ const h=mode!=="review"&&hardUsed(sk)>=HARDQ.cap;
+ const rp=sk==="VOCR"?readPas():null;
+ for(const tier of pickTiers(sk,mode))if(tier.length){
+  let c=tier;
+  if(q){const o=c.filter(i=>!isU4(i));if(o.length)c=o;}
+  if(h){const o=c.filter(i=>!i.hard);if(o.length)c=o;}
+  if(rp&&rp.size){const o=c.filter(i=>rp.has(i.pas2));if(o.length)c=o;}
+  return c[0];
+ }
  return null;
 }

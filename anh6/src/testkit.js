@@ -39,6 +39,8 @@ const KB_PERSONA=[
   "Làm chậm, đúng; thỉnh thoảng (1 trong 3 câu) bấm vội và chọn bừa. Mỗi lần ẩu độ chắc tụt mạnh, thạo cần 13–15 câu thay vì 7–9."],
  ["hotu","WFX","Họ từ (mới)",
   "Đọc thẻ bài học. Thử viết một dạng khác cùng họ (ví dụ tính từ thay cho trạng từ) để xem gợi ý \"Em viết tính từ…\". Sau mỗi câu xem bảng họ từ, bấm Lưu; rồi vào Sổ từ mới → Ôn từ để ôn cả họ. Ở bài đọc hiểu, bật Tra từ, chạm vào từ như colourful, unfriendly để xem họ từ."],
+ ["tumoi","VOCR","Từ mới trong bài đọc (mới)",
+  "Làm vài bộ Đọc hiểu trước: máy ưu tiên từ của những đoạn em đã đọc. Câu có chip \"⭐ Câu khó\" là từ khó: trong 5 câu liền, máy cho ra nhiều nhất 1 câu khó."],
  ["vung","COMP1","Em vững, cẩn thận",
   "Đọc kỹ, làm đúng hết. Thạo sau khoảng 5–7 câu, không bị gõ búa, không có màn “rối”."]
 ];

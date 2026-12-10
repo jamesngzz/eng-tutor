@@ -58,7 +58,7 @@
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const ST = ["VUNG", "AU", "CHUA", "HONG"];
   const T0 = Date.UTC(2026, 11, 7, 12, 0, 0);
-  const skills = Object.keys(SKILLS).filter(k => k !== "WFX");  // 10/12: mục Họ từ chỉ có ở bản em; bỏ ra để chuỗi ngẫu nhiên giống legacy
+  const skills = Object.keys(SKILLS).filter(k => k !== "WFX" && k !== "VOCR");  // 10/12: mục Họ từ, Từ mới chỉ có ở bản em; bỏ ra để chuỗi ngẫu nhiên giống legacy
   const mk = (i) => {
     const code = ["A6-01", "A6-02", "A6-03", "A6-04", "A6-99"][i % 5];
     const clc = i % 3 === 0;
