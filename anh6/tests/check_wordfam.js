@@ -5,8 +5,8 @@ const code=fs.readFileSync(path.join(SRC,"wordfam.js"),"utf8");
 const ITEMS=[];const _c={};
 function _id(s){_c[s]=(_c[s]||0)+1;return s+"-"+String(_c[s]).padStart(2,"0");}
 function P(kp,q,ans,ex,pats){ITEMS.push({id:_id(kp),s:kp,t:"txt",q,ans,ex,pats:pats||[],kind:"kp"});}
-const R=new Function("ITEMS","_id","P",code+";return {AFFIX,WFAM,WFX_CAUSES,WFX_KP};");
-const {AFFIX,WFAM,WFX_CAUSES}=R(ITEMS,_id,P);
+const BYID={};const R=new Function("ITEMS","_id","P","BYID",code+";return {AFFIX,WFAM,WFX_CAUSES,WFX_KP};");
+const {AFFIX,WFAM,WFX_CAUSES}=R(ITEMS,_id,P,BYID);
 const errs=[];const E=m=>errs.push(m);
 
 // từ → {fam, form}
