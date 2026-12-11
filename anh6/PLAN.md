@@ -731,3 +731,10 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Chấm lại dữ liệu 07–09/12 (39 bộ): 89 → 61 sao (−31%).
 - Số trong app_settings.set_rules; web mirror economy.js SET_RULES (đổi một bên thì sửa bên kia).
 - Test DB: 08_star_tuning (13 ý) + 05_economy cập nhật 4 ý theo luật mới; 01–08 xanh trên Postgres 16 cục bộ (auth giả).
+
+## 11/12 · Kiểm tra bài cũ (recheck.js, chỉ web, không đổi server)
+- Lý do: mục đã thạo bị bỏ qua khi chọn mục luyện, nên 409 câu thêm ngày 10/12 không đến được em đã thạo.
+- Hàng chờ ở trang chủ: mọi mục kiến thức đã thạo mà bài dò từng chấm chưa vững (HONG/CHUA/AU) và còn ≥ 3 câu em chưa làm. Không giới hạn số mục/ngày (chị: "queue hết, các em làm dần").
+- Mỗi mục 3 câu mới. Đúng ngay, không vội, ≥ 2/3: giữ thạo. Dưới: mục quay lại phần luyện, độ chắc hạ về 60%, không trừ sao.
+- Không cho sao; luyện lại tới thạo cũng không thêm sao thạo (server coi trùng khoá). Kết quả lưu S.chk[mục].pool: mục chỉ vào hàng chờ lại khi kho lớn hơn. Sự kiện "recheck" gửi lên để chị xem.
+- Mục bài dò chấm "vững" không vào hàng chờ (theo ý chị: chỉ mục em từng hổng).

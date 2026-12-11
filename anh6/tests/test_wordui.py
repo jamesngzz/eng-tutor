@@ -84,10 +84,10 @@ def test_tu_vung_moi_ngay(pg):
 def test_khong_bat_chon_vi_sao_sai(pg):
     pg.evaluate(SETUP, {"st": {"COMP1": "HONG"}})
     pg.evaluate("S.words=[];practiceSkill('COMP1')")
-    for _ in range(4):   # trắc nghiệm: gợi ý có thể loại bớt một lựa chọn sai, thử lựa chọn sai khác tới khi xong câu
+    for _ in range(4):   # trắc nghiệm: thử lựa chọn sai khác tới khi xong câu; câu 2 lựa chọn hết lựa chọn sai thì bấm Em không hiểu
         if pg.evaluate("PR.done"): break
         pg.evaluate("""()=>{cur.t0=Date.now()-9000;PR.unlockAt=0;const it=PR.it;
-          if(it.t==='mcq'){const left=it.opts.filter(o=>o!==it.ans&&!(PR.resps||[]).includes(o));sel=left[Math.floor(Math.random()*left.length)];}else{const ti=document.getElementById('ti');ti.value='zzz';sel='zzz';}pracCheck();}""")
+          if(it.t==='mcq'){const left=it.opts.filter(o=>o!==it.ans&&!(PR.resps||[]).includes(o));if(!left.length)return dontUnderstand();sel=left[Math.floor(Math.random()*left.length)];}else{const ti=document.getElementById('ti');ti.value='zzz';sel='zzz';}pracCheck();}""")
     assert pg.locator(".codes button").count() == 0 and "Em sai vì sao" not in pg.inner_text("#app")
     assert pg.evaluate("PR.done") and pg.locator("#nxt").count() == 1                    # đã ghi, đi tiếp được ngay
     n = pg.evaluate("S.flags.length")
