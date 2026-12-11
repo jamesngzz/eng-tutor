@@ -262,9 +262,9 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${typeof setStarsNext==="function"?setStarsNext(sk):"+"+STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus)} ★</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
- <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.</div>
+ <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới, làm kỹ (đúng ngay từ 60%) được +${STAR_RULES.examSet} sao, đúng ngay từ 80% được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao. Mỗi dạng 2 bộ đầu trong ngày được đủ sao.</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
  ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }

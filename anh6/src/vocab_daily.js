@@ -107,9 +107,9 @@ function vdCard(){
  const sky=document.querySelector("#homeMain .sky")||document.querySelector("#app .sky");if(!sky)return;
  const due=wDueList().length,today=vdToday();
  const d=document.createElement("div");d.className="card vd-card"+(today?"":" todo");d.id="vdCard";
- d.innerHTML=`<div class="vd-h"><b>📚 Từ vựng mỗi ngày</b><span class="vd-st">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ</span></div>
+ d.innerHTML=`<div class="vd-h"><b>📚 Từ vựng mỗi ngày</b><span class="vd-st">${setStarsNext("TUVUNG")} ★${today?" bộ tiếp":" bộ đầu hôm nay"}</span></div>
  <div class="vd-sub">${today?`✓ Hôm nay em đã làm ${today} bộ. Mai làm tiếp nhé.`:"Hôm nay em chưa ôn từ."} Mỗi bộ 10 câu trắc nghiệm: ${due?`<b>${due}</b> từ trong Sổ từ mới đến lượt ôn, `:""}họ từ và từ mới trong các bài em đã đọc.</div>
- <button class="${today?"big":"gold big"}" onclick="startVocab()">${today?"Làm thêm một bộ":"Làm bộ từ vựng hôm nay"}</button>`;
+ <button class="${today?"big":"gold big"}" onclick="startVocab()">${today?"Làm thêm một bộ ("+setStarsNext("TUVUNG")+" ★)":"Làm bộ từ vựng hôm nay"}</button>`;
  sky.insertAdjacentElement("afterend",d);
 }
 hook("home",function(o,a){const r=o.apply(this,a);try{vdCard();}catch(e){console.warn("vd",e);}return r;});

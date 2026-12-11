@@ -39,11 +39,24 @@ function setEval(s){
  const seen=new Set();let fresh=0,rushed=0,q=0,first=0;
  inSet.forEach(a=>{const f=!seen.has(a.id)&&!all.some(b=>b.id===a.id&&b.ts<s.t0&&b.ts>=s.t0-days*DAY);seen.add(a.id);
   const r=a.ms!=null&&a.ms<lim;if(f)fresh++;if(r)rushed++;if(f&&!r)q++;if(a.first)first++;});
- const n=inSet.length,bonus=n>0&&q>=Math.ceil(.7*n)&&first>=Math.ceil(.8*n);
- const stars=n===0?0:q>=Math.ceil(.7*n)?STAR_RULES.examSet+(bonus?STAR_RULES.examSetBonus:0):q>=Math.ceil(.3*n)?1:0;
- const why="Xong bộ "+skName(s.sk)+" (đúng ngay "+first+"/"+n+(fresh<n?", "+(n-fresh)+" câu đã làm trong "+days+" ngày qua":"")+(rushed?", "+rushed+" câu làm vội":"")+")";
- return{n,fresh,rushed,q,first,stars,bonus,days,lim,why};
+ const R=setRules(),n=inSet.length;let bonus=n>0&&q>=Math.ceil(R.counted_min*n)&&first>=Math.ceil(R.bonus_first*n);
+ const accLow=n>0&&q>=Math.ceil(R.counted_min*n)&&first<Math.ceil(R.acc_min*n);
+ let stars=n===0?0:q>=Math.ceil(R.counted_min*n)&&!accLow?STAR_RULES.examSet+(bonus?STAR_RULES.examSetBonus:0):q>=Math.ceil(R.half_min*n)?1:0;
+ const nth=setsToday(s.sk,s.t0)+1,full=R.repeat_full_by_skill[s.sk]!=null?R.repeat_full_by_skill[s.sk]:R.repeat_full,rep=nth>full;
+ if(rep&&stars>R.repeat_max){stars=R.repeat_max;bonus=false;}
+ const why="Xong bộ "+skName(s.sk)+" (đúng ngay "+first+"/"+n+(fresh<n?", "+(n-fresh)+" câu đã làm trong "+days+" ngày qua":"")+(rushed?", "+rushed+" câu làm vội":"")+")"+(rep?" · bộ thứ "+nth+" dạng này hôm nay":"");
+ return{n,fresh,rushed,q,first,stars,bonus,days,lim,why,accLow,nth,rep,full,R};
 }
+/* luật 180 (11/12): giống app_settings.set_rules trên server — đổi ở đó thì sửa cả đây */
+const SET_RULES={counted_min:.7,half_min:.3,acc_min:.6,bonus_first:.8,repeat_full:2,repeat_full_by_skill:{TUVUNG:1},repeat_max:1};
+const CAP_SCHEDULE=[{from:"2026-12-14",cap:14},{from:"2026-12-17",cap:13},{from:"2026-12-20",cap:12}];
+function setRules(){return SET_RULES;}
+function vnDay(t){return new Date((t||now())+7*3600e3).toISOString().slice(0,10);}
+// số bộ cùng dạng em đã làm xong trong ngày (giờ VN), trước bộ bắt đầu lúc t0
+function setsToday(sk,t0){const d=vnDay(t0);return(S.sets||[]).filter(x=>x.sk===sk&&x.ts<t0&&vnDay(x.ts)===d).length;}
+function setStarsNext(sk){const R=SET_RULES,full=R.repeat_full_by_skill[sk]!=null?R.repeat_full_by_skill[sk]:R.repeat_full;
+ return setsToday(sk,now())>=full?`+${R.repeat_max}`:`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus}`;}
+function capFor(base){const d=vnDay();let c=base,best="";CAP_SCHEDULE.forEach(e=>{if(e.from<=d&&e.from>=best){best=e.from;c=e.cap;}});return c;}
 function freshAvail(sk){const days=freshDays(),t=now(),pool=skPool(sk);
  const last={};const h=itemHist(sk);for(const id in h)last[id]=h[id].last;
  const n=pool.filter(i=>!last[i.id]||last[i.id]<t-days*DAY).length;
@@ -54,6 +67,8 @@ function setExplain(s,ev){
  let h=`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ này: <b>★ +${ev.stars}</b>.`;
  if(ev.stars>=STAR_RULES.examSet)h+=ev.bonus?" Có cả sao thưởng vì em đúng ngay nhiều câu mới.":` ${ev.q}/${ev.n} câu mới, làm kỹ. Đúng ngay từ ${need} câu là có thêm ${STAR_RULES.examSetBonus} sao.`;
  const why=[];
+ if(ev.accLow&&!ev.rep)why.push(`Đúng ngay từ ${Math.ceil(ev.R.acc_min*ev.n)} câu là bộ được ${STAR_RULES.examSet} sao. Em đọc kỹ từng câu nhé.`);
+ if(ev.rep)why.push(s.sk==="TUVUNG"?`Từ vựng mỗi ngày: bộ đầu tiên trong ngày được đủ sao, các bộ sau +${ev.R.repeat_max}. Mai em làm tiếp nhé.`:`Đây là bộ thứ ${ev.nth} dạng này hôm nay: từ bộ thứ ${ev.full+1} được +${ev.R.repeat_max}. Đổi sang dạng khác để được đủ sao.`);
  if(ev.fresh<ev.n)why.push(`${ev.n-ev.fresh} câu em đã làm trong ${ev.days} ngày qua. Làm lại ngay thì em dễ nhớ đáp án hơn là hiểu bài, nên câu đó không tính sao. Sau ${ev.days} ngày làm lại, câu đó tính là câu mới (và đó là lúc ôn có ích nhất).`);
  if(ev.rushed)why.push(`${ev.rushed} câu em làm dưới ${Math.round(ev.lim/1000)} giây. ${rd?"Bài đọc cần đọc kỹ":"Em đọc kỹ đề"} rồi mới chọn nhé, câu làm vội không tính sao.`);
  if(why.length)h+=`<br><span class="small">${why.join("<br>")}</span>`;
@@ -193,5 +208,6 @@ hook("applySrv",function(o,a){
  if(v&&v.rules){const R=v.rules,m={diag:"diag",clc:"clc",kp_mastered:"kpMastered",exam_set:"examSet",exam_set_bonus:"examSetBonus",review:"review"};
   Object.keys(m).forEach(k=>{if(typeof R[k]==="number")STAR_RULES[m[k]]=R[k];});if(typeof R.lapse==="number")STAR_RULES.lapse=-R.lapse;}
  if(v&&v.settings&&v.settings.daily_cap!=null)STAR_RULES.dailyCap=+v.settings.daily_cap;
+ STAR_RULES.dailyCap=capFor(STAR_RULES.dailyCap);   // trần hạ dần theo lịch (server: daily_cap_schedule)
  return r;
 });

@@ -721,3 +721,11 @@ Nudge (client, `economy.js`, chèn vào đầu `#homeSide` nếu bố cục mớ
 - Họ từ và Từ mới không còn là mục kiến thức (bỏ khỏi activeKPs, không thẻ bài học, không thạo).
 - Từ điển: mọi từ thuộc một họ (kể cả từ chưa có nghĩa riêng) đều hiện cả họ, tô đúng từ em gặp, thêm "Vì sao có các từ này": từ gốc + phụ tố → từ mới, nghĩa của phụ tố (`wfLogic`, cha = dạng ngắn hơn cùng phần đầu, ưu tiên đúng loại từ phụ tố nhận vào). Cũng hiện sau mỗi câu họ từ.
 - A6-99: kịch bản v4.
+
+## 11/12 · Chỉnh sao chống lạm phát (migration 180, chưa chạy trên project thật)
+- Giữ mệnh giá em quen (+1 thạo, +2/+3 bộ, +2 nhớ lâu, −2 quên), không đổi giá quà, không thu sao đã có.
+- Bộ đề + Từ vựng mỗi ngày: +2 cần thêm đúng ngay ≥ 60% (dưới thì +1). Cùng dạng trong ngày: 2 bộ đầu đủ sao, từ bộ 3 tối đa +1 (Từ vựng mỗi ngày: từ bộ 2).
+- Trần ngày hạ dần: 15 → 14 (14/12) → 13 (17/12) → 12 (20/12) (app_settings.daily_cap_schedule; anh__claim cập nhật daily_cap theo mức hôm nay).
+- Số trong app_settings.set_rules; web mirror ở economy.js SET_RULES/CAP_SCHEDULE (đổi một bên thì sửa bên kia).
+- Kiểm trên dữ liệu 07–09/12: luật bộ đề chỉ bớt ~2% (các em làm bộ khá đúng) → phần giảm chính là trần ngày (các em hay chạm trần).
+- Test DB: supabase/tests/08_star_tuning.test.sql (14 ý) + 01–07 vẫn xanh, chạy trên Postgres 16 cục bộ với auth giả.

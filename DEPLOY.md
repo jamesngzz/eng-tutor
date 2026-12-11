@@ -55,3 +55,8 @@ git commit … && git push       # Vercel tự deploy
 - Trang chị phần ghi: duyệt quà, cộng/trừ sao, tạo em, nhập JSON Zalo — để sau theo chị dặn.
 - Backup hằng đêm (`.github/workflows/backup.yml`) + CI.
 - Đổi mật khẩu database (đã dán vào chat): Supabase → Project Settings → Database → Reset database password, rồi cập nhật `.env.local`.
+
+## 11/12 · Migration 180 (chỉnh sao)
+- Chạy `supabase/migrations/180_anh6_star_tuning.sql` lên project thật (`supabase db push --db-url "$SUPABASE_DB_URL"`, hoặc dán nội dung file vào SQL Editor rồi Run) **trước** khi deploy web mới (web mới chấm bộ theo luật mới để giải thích cho em).
+- Kiểm: `select anh__cap('2026-12-14'), anh__cap('2026-12-20');` → 14, 12. `select value from app_settings where key in ('set_rules','daily_cap_schedule');`
+- Đổi lịch trần: `update app_settings set value = '[{"from":"2026-12-14","cap":14},{"from":"2026-12-17","cap":13},{"from":"2026-12-20","cap":12}]' where key = 'daily_cap_schedule';`
