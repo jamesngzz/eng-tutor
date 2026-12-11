@@ -1,16 +1,18 @@
--- Anh 6 · chỉnh sao chống "lạm phát" nhẹ nhàng (chị 11/12: em đang quen tốc độ hiện tại, đừng đổi lộ liễu làm em nản).
--- Nguyên tắc: GIỮ NGUYÊN mệnh giá em đã quen (+1 thạo, +2/+3 bộ đề, +2 nhớ lâu, −2 quên), không đổi giá quà,
--- không thu lại sao đã có. Chỉ siết điều kiện theo hướng "làm kỹ, làm đa dạng" và hạ trần ngày từ từ.
---  1. Bộ đề / Từ vựng mỗi ngày: +2 cần thêm đúng ngay ≥ 60% số câu (trước đây chỉ cần câu mới, không vội).
---     Dưới mức đó nhưng đủ câu tính được → +1. Thưởng +1 (đúng ngay ≥ 80%) giữ nguyên.
---  2. Cùng một dạng trong một ngày: 2 bộ đầu đủ sao, từ bộ thứ 3 tối đa +1. "Từ vựng mỗi ngày": bộ đầu đủ sao, từ bộ 2 tối đa +1.
---  3. Trần ngày (thạo + bộ đề) hạ từ từ: 15 → 14 (14/12) → 13 (17/12) → 12 (20/12). Nhớ lâu không tính trần như cũ.
--- Mọi con số nằm trong app_settings (set_rules, daily_cap_schedule): chị đổi bằng một lệnh update, không cần sửa code server.
--- Web em chấm lại giống server để giải thích ngay (economy.js setEval, SET_RULES): đổi set_rules thì sửa cả SET_RULES.
+-- Anh 6 · chỉnh sao chống "lạm phát" (chị 11/12: giảm ít nhất 30%, +2 không dễ, có phạt làm ẩu, GIỮ trần cao để em cố thêm).
+-- Mục tiêu: càng luyện nhiều, càng đúng ngay thì càng nhiều sao; làm nhanh ẩu thì mất sao.
+-- Giữ nguyên: thạo +1, nhớ lâu +2, quên −2, giá quà, trần ngày 15, sao đã có.
+--  1. Bộ đề / Từ vựng mỗi ngày (≥ 70% câu mới, không vội như cũ) chấm theo bậc đúng ngay:
+--       ≥ 90% → +3 · ≥ 70% → +2 · ≥ 50% → +1 · dưới 50% → 0   (cũ: ≥ 80% → +3, còn lại +2)
+--     Ít câu tính được (30–69%) → +1 như cũ.
+--  2. Phạt làm ẩu: cứ 3 câu làm vội trong bộ → −1 sao; bộ có thể âm, thấp nhất −2 (ghi lý do). Sao âm không tính trần.
+--  3. "Từ vựng mỗi ngày": bộ đầu trong ngày chấm đủ, từ bộ 2 tối đa +1 (câu trắc nghiệm nghĩa dễ hơn bộ đề).
+-- Chấm lại dữ liệu 07–09/12 (39 bộ): 89 → 61 sao (−31%).
+-- Mọi con số nằm trong app_settings.set_rules (chị đổi bằng một lệnh update). Web mirror: economy.js SET_RULES.
+-- anh__cap + daily_cap_schedule: để sẵn (lịch rỗng = trần theo daily_cap như cũ).
 
 insert into app_settings(key, value) values
-  ('set_rules', '{"counted_min":0.7,"half_min":0.3,"acc_min":0.6,"bonus_first":0.8,"repeat_full":2,"repeat_full_by_skill":{"TUVUNG":1},"repeat_max":1}'),
-  ('daily_cap_schedule', '[{"from":"2026-12-14","cap":14},{"from":"2026-12-17","cap":13},{"from":"2026-12-20","cap":12}]')
+  ('set_rules', '{"counted_min":0.7,"half_min":0.3,"tiers":[[0.9,3],[0.7,2],[0.5,1]],"rush_per_penalty":3,"min_stars":-2,"repeat_full":99,"repeat_full_by_skill":{"TUVUNG":1},"repeat_max":1}'),
+  ('daily_cap_schedule', '[]')
 on conflict (app, key) do update set value = excluded.value;
 
 -- trần ngày của một ngày (giờ VN): mức cuối cùng trong lịch có "from" ≤ ngày đó; chưa tới mốc nào thì theo daily_cap
@@ -35,8 +37,10 @@ declare days int := coalesce((anh__setting('set_fresh_days'))::int, 3);
         sr jsonb := coalesce(anh__setting('set_rules'), '{}'::jsonb);
         c_min numeric := coalesce((sr->>'counted_min')::numeric, 0.7);
         h_min numeric := coalesce((sr->>'half_min')::numeric, 0.3);
-        a_min numeric := coalesce((sr->>'acc_min')::numeric, 0);
-        b_min numeric := coalesce((sr->>'bonus_first')::numeric, 0.8);
+        tiers jsonb := coalesce(sr->'tiers', '[[0.8,3],[0,2]]'::jsonb);
+        rush_per int := coalesce((sr->>'rush_per_penalty')::int, 0);
+        min_st int := coalesce((sr->>'min_stars')::int, 0);
+        tr jsonb; base int; pen int := 0;
         full_n int := coalesce((sr#>>array['repeat_full_by_skill', p_skill])::int, (sr->>'repeat_full')::int, 999);
         rep_max int := coalesce((sr->>'repeat_max')::int, 1);
         lim int; t0 timestamptz; n int; fr int; ru int; q int; f int; st int; k int; bonus boolean; d date;
@@ -63,11 +67,20 @@ begin
   select count(*)::int, count(*) filter (where fresh)::int, count(*) filter (where rushed)::int,
          count(*) filter (where fresh and not rushed)::int, count(*) filter (where first)::int
     into n, fr, ru, q, f from x;
-  -- sao theo luật 180: đủ câu tính được + đúng ngay đủ nhiều mới +2; bộ thứ (full_n+1) trở đi của cùng dạng trong ngày tối đa rep_max
-  bonus := n > 0 and q >= ceil(c_min * n) and f >= ceil(b_min * n);
-  st := case when n = 0 then 0
-             when q >= ceil(c_min * n) and f >= ceil(a_min * n) then 2 + case when bonus then 1 else 0 end
-             when q >= ceil(h_min * n) then 1 else 0 end;
+  -- sao theo luật 180: bậc đúng ngay (tiers), trừ làm vội, Từ vựng mỗi ngày từ bộ 2 tối đa rep_max
+  if n = 0 then base := 0;
+  elsif q >= ceil(c_min * n) then
+    base := 0;
+    for tr in select * from jsonb_array_elements(tiers) loop
+      if f >= ceil((tr->>0)::numeric * n) then base := (tr->>1)::int; exit; end if;
+    end loop;
+  elsif q >= ceil(h_min * n) then base := 1;
+  else base := 0;
+  end if;
+  bonus := base >= 3;
+  if rush_per > 0 then pen := floor(ru / rush_per::numeric)::int; end if;
+  st := greatest(min_st, base - pen);
+  pen := base - st;                       -- số sao thật sự bị trừ (đã chặn ở min_st)
   d := (p_now at time zone 'Asia/Ho_Chi_Minh')::date;
   select count(*)::int into k from events
    where student_code = p_code and kind = 'set_finish' and payload->>'skill' = p_skill
@@ -75,7 +88,7 @@ begin
      and (received_at at time zone 'Asia/Ho_Chi_Minh')::date = d and (p_ev_id is null or id < p_ev_id);
   if k >= full_n and st > rep_max then st := rep_max; bonus := false; end if;
   return jsonb_build_object('n', n, 'fresh', fr, 'rushed', ru, 'counted', q, 'first', f, 'fresh_days', days, 'rush_ms', lim,
-    'stars', st, 'bonus', bonus, 'acc_low', n > 0 and q >= ceil(c_min * n) and f < ceil(a_min * n),
+    'stars', st, 'base', base, 'penalty', pen, 'bonus', bonus,
     'nth_today', k + 1, 'repeat_capped', k >= full_n);
 end $$;
 
@@ -164,7 +177,8 @@ begin
                   then ', ' || ((se->>'n')::int - (se->>'fresh')::int) || ' câu đã làm trong ' || (se->>'fresh_days') || ' ngày qua' else '' end
           || case when (se->>'rushed')::int > 0 then ', ' || (se->>'rushed') || ' câu làm vội' else '' end
           || ')'
-          || case when coalesce((se->>'repeat_capped')::boolean, false) then ' · bộ thứ ' || (se->>'nth_today') || ' dạng này hôm nay' else '' end;
+          || case when coalesce((se->>'penalty')::int, 0) > 0 then ' · −' || (se->>'penalty') || ' vì làm vội' else '' end
+          || case when coalesce((se->>'repeat_capped')::boolean, false) then ' · bộ thứ ' || (se->>'nth_today') || ' hôm nay' else '' end;
       end if;
     end if;
   elsif p_kind = 'diag' then
@@ -175,7 +189,7 @@ begin
   end if;
 
   req := amt; d := amt;
-  if r.daily_capped or (legacy and p_kind in ('kp_mastered', 'exam_set')) then
+  if (r.daily_capped or (legacy and p_kind in ('kp_mastered', 'exam_set'))) and amt >= 0 then
     -- ngày tính trần theo giờ VN. Dữ liệu chuyển từ bản cũ tính theo ngày em làm thật.
     if legacy then
       day := (ev.ts at time zone 'Asia/Ho_Chi_Minh')::date;
@@ -196,7 +210,7 @@ begin
 
   insert into star_ledger(student_code, delta, requested, kind, reason, reason_key, cap_day, evidence_cid, created_by, created_at)
   values (p_code, d, req, p_kind, why, p_reason_key,
-          case when r.daily_capped or (legacy and p_kind in ('kp_mastered', 'exam_set')) then day end,
+          case when (r.daily_capped or (legacy and p_kind in ('kp_mastered', 'exam_set'))) and amt >= 0 then day end,
           p_evidence_cid, p_by, p_now);
 
   return anh__balance(p_code) || jsonb_build_object('delta', d, 'requested', req, 'duplicate', false, 'reason', why);

@@ -116,7 +116,7 @@ hook("home",function(o,a){const r=o.apply(this,a);try{vdCard();}catch(e){console
 // Sổ từ mới: nút ôn → bộ Từ vựng mỗi ngày (không còn thẻ lật tự chấm)
 hook("dictWordsExtra",function(o,a){
  const r=o.apply(this,a);const go=document.getElementById("wrvGo");
- if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày (+"+STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus)+" ★)";go.onclick=()=>startVocab();
+ if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày (+"+"1–3"+" ★)";go.onclick=()=>startVocab();
   const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Em ôn bằng câu trắc nghiệm trong bộ Từ vựng mỗi ngày.`;}
  return r;
 });

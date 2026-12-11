@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "57c480a", "cv": "341ef827a165", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "4651422", "cv": "341ef827a165", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -3565,7 +3565,7 @@ function plan9(){
  if(!S.kd||!KP_ORDER.every(k=>S.kd.res[k]))return{need:true,acts:[{t:"Làm bài dò kiến thức",sub:"Khoảng 20 phút, tự làm, không mở vở",stars:STAR_RULES.diag,go:"goDiag()"}]};
  const base=predict(S);const acts=[];
  KP_ORDER.forEach(kp=>{const s=kpStatus(kp);if(!s||s==="VUNG"||mas(kp).mastered)return;const o={};o[kp]=.95;acts.push({t:"Thạo mục: "+KPS[kp].n,sub:STATUS[s].t,gain:predict(S,o)-base,stars:STAR_RULES.kpMastered,go:`practiceSkill('${kp}')`});});
- [["R_COMP","Đọc hiểu"],["R_CLOZE","Đọc điền từ"],["VOC","Từ vựng theo unit"],["COMM","Giao tiếp"],["W_CUE","Viết câu từ gợi ý"],["W_RW","Viết lại câu"],["SIGN","Biển báo"],["ERR","Tìm lỗi sai"]].forEach(([sk,n])=>{const o={};o[sk]=.9;const g=predict(S,o)-base;if(g>.05)acts.push({t:"Làm 1 bộ "+SET_N+" câu: "+n,sub:"Luyện dạng đề",gain:g,stars:STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus),go:`startSet('${sk}')`});});
+ [["R_COMP","Đọc hiểu"],["R_CLOZE","Đọc điền từ"],["VOC","Từ vựng theo unit"],["COMM","Giao tiếp"],["W_CUE","Viết câu từ gợi ý"],["W_RW","Viết lại câu"],["SIGN","Biển báo"],["ERR","Tìm lỗi sai"]].forEach(([sk,n])=>{const o={};o[sk]=.9;const g=predict(S,o)-base;if(g>.05)acts.push({t:"Làm 1 bộ "+SET_N+" câu: "+n,sub:"Luyện dạng đề",gain:g,stars:"1–3",go:`startSet('${sk}')`});});
  acts.sort((a,b)=>b.gain-a.gain);
  const pick=[];let sum=base;for(const a of acts){if(pick.length>=4)break;if(sum>=9&&pick.length>=2)break;pick.push(a);sum+=a.gain;}
  return{need:false,base,acts:pick,reach:Math.min(10,Math.round(sum*10)/10)};
@@ -3630,7 +3630,7 @@ function onboarding(step){
  const st=stars();
  const dots=`<div class="dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
  if(step===0)return render(`<div class="onb"><div class="emo">👋</div><h1>Chào em! Đây là góc tự ôn thi học kỳ I môn Tiếng Anh của lớp chị Trúc.</h1><p class="mut">Ở đây em biết mình vững chỗ nào, hổng chỗ nào, luyện đúng chỗ đó, và kiếm sao để đổi quà.</p><label class="small" for="nk">Em muốn chị gọi em là gì?</label><input type="text" id="nk" placeholder="Ví dụ: Mèo" value="${esc(S.nick||"")}" maxlength="20" onkeydown="if(event.key==='Enter')this.closest('.onb').querySelector('button.pri').click()">${dots}<button class="pri big" onclick="S.nick=($('#nk').value||'').trim();save();onboarding(1)">Tiếp</button></div>`);
- if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây sao đi theo cái em nhớ được.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li><li><b>Luyện chỗ hổng</b><div class="mut small">Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao. Vài ngày sau ôn lại vẫn đúng: +${STAR_RULES.review} sao mỗi lần (quên thì −${STAR_RULES.lapse}).</div></li><li><b>Luyện dạng đề</b><div class="mut small">Mỗi bộ ${SET_N} câu mới: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}. Câu vừa làm lại hoặc làm vội không tính.</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
+ if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây sao đi theo cái em nhớ được.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li><li><b>Luyện chỗ hổng</b><div class="mut small">Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao. Vài ngày sau ôn lại vẫn đúng: +${STAR_RULES.review} sao mỗi lần (quên thì −${STAR_RULES.lapse}).</div></li><li><b>Luyện dạng đề</b><div class="mut small">Mỗi bộ ${SET_N} câu mới: đúng ngay từ 9 câu +3 sao, từ 7 câu +2, từ 5 câu +1. Cứ 3 câu làm vội bị trừ 1 sao.</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
  return render(`<div class="onb"><div class="emo">✍️</div><h1>Một luật duy nhất: em tự làm.</h1><p>Không mở vở, không hỏi bạn, không tra mạng. Kết quả gửi về chị, và bố mẹ cũng xem.</p><p class="mut">Em làm thật thì máy mới biết đúng chỗ em cần luyện, và điểm dự đoán mới đúng. Luyện sai không bị trừ sao. Chỉ khi mục đã thạo mà ôn lại bị quên mới bị trừ.</p>${dots}<button class="gold big" onclick="S.onboarded=true;save();home()">Em hiểu rồi, bắt đầu</button></div>`);
 }
 function rulerHTML(pr){
@@ -3663,7 +3663,7 @@ function home(){
   ${stop(md?"done":"now",1,"Dò kiến thức ngữ pháp và ngữ âm",`+${STAR_RULES.diag} ★ khi làm xong`,md?"Đã xong.":(S.kd?`Em đã làm ${S.kd.pos} câu.`:"Khoảng 20 phút. Không tính điểm, chỉ để biết em cần luyện gì."),md?`<button class="link small" onclick="kdResult()">Xem bản đồ kiến thức</button>`:`<button class="pri big" onclick="goDiag()">${S.kd?"Làm tiếp":"Bắt đầu"}</button>`)}
   ${S.clc?stop(clcDone()?"done":md?"now":"",2,"Bộ nâng cao (lớp CLC)",`+${STAR_RULES.clc} ★ khi làm xong`,clcDone()?"Đã xong.":"So sánh bằng, so sánh kép, biến đổi câu, phrasal verbs, từ nối.",md&&!clcDone()?`<button class="pri big" onclick="clcStart()">Làm bộ nâng cao</button>`:""):""}
   ${stop(md&&!gaps.length?"done":md?"now":"",S.clc?3:2,"Luyện chỗ hổng kiến thức",`+${STAR_RULES.kpMastered} ★ mỗi mục thạo, +${STAR_RULES.review} ★ mỗi lần ôn đúng hạn`,!md?"Mở sau bài dò.":gaps.length?`Còn ${gaps.length} mục cần luyện.${due?` ${due} mục đến hạn ôn lại.`:""}`:"Không còn mục nào cần luyện.",md&&(gaps.length||due)?`<button class="pri big" onclick="startPrac('kp')">Luyện kiến thức</button>`:"")}
-  ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ ${SET_N} câu mới`,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
+  ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",`+1–3 ★ mỗi bộ ${SET_N} câu mới`,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
  </div></div>
  </div>
  <div id="homeSide">
@@ -3694,7 +3694,7 @@ function earnWays(){
  if(!mainDone())w.push({t:"Làm bài dò kiến thức",n:STAR_RULES.diag,go:"goDiag()",sub:"Khoảng 20 phút"});
  if(S.clc&&mainDone()&&!clcDone())w.push({t:"Làm bộ nâng cao CLC",n:STAR_RULES.clc,go:"clcStart()",sub:"Khoảng 5 phút"});
  const g=mainDone()?kpGaps():[];if(g.length)w.push({t:`Luyện cho thạo 1 mục kiến thức (còn ${g.length} mục)`,n:STAR_RULES.kpMastered,go:"startPrac('kp')",sub:"Đúng 3 câu liên tiếp là thạo. Vài ngày sau ôn đúng: +"+STAR_RULES.review+" ★ nữa"});
- if(mainDone())w.push({t:`Làm 1 bộ ${SET_N} câu dạng đề`,n:STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus),go:"examMenu()",sub:"Câu mới (chưa làm trong 3 ngày), làm kỹ. Đúng ngay từ 8 câu được thêm sao"});
+ if(mainDone())w.push({t:`Làm 1 bộ ${SET_N} câu dạng đề`,n:"1–3",go:"examMenu()",sub:"Câu mới (chưa làm trong 3 ngày), làm kỹ: đúng ngay càng nhiều càng nhiều sao"});
  return w;
 }
 function giftDetail(id){
@@ -3774,9 +3774,9 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${typeof setStarsNext==="function"?setStarsNext(sk):"+"+STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus)} ★</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${typeof setStarsNext==="function"?setStarsNext(sk):"+"+"1–3"} ★</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
- <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới, làm kỹ (đúng ngay từ 60%) được +${STAR_RULES.examSet} sao, đúng ngay từ 80% được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao. Mỗi dạng 2 bộ đầu trong ngày được đủ sao.</div>
+ <div class="mut">Em thích dạng nào thì làm dạng đó trước. Mỗi bộ câu mới: đúng ngay từ 9/10 câu +3 sao, từ 7/10 +2, từ 5/10 +1. Cứ 3 câu làm vội bị trừ 1 sao. Câu em đã làm trong 3 ngày qua không tính sao.</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
  ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
@@ -4375,11 +4375,11 @@ hook("giveStars",function(o,a){
  ensure();if(key&&S.starLog.some(e=>e.key===key))return;   // chống trùng theo key, như bản cũ
  const ev=evidenceFor(key,S,false);if(!ev)return o.apply(this,a);
  const cap=STAR_RULES.dailyCap,used=(SYNC.srv.stars.today_practice||0)+pendingClaims().filter(c=>CAPPED_KINDS.includes(c.kind)).reduce((s,c)=>s+c.n,0);
- const got=CAPPED_KINDS.includes(ev.claim)?Math.max(0,Math.min(n,cap-used)):n;
+ const got=n<0?n:CAPPED_KINDS.includes(ev.claim)?Math.max(0,Math.min(n,cap-used)):n;   // luật 180: bộ làm vội có thể âm, không tính trần
  S.starLog.push({t:now(),n,why,key});save();
  emit(ev.kind,ev.p,"ev:"+key);if(SYNC.evEmitted)SYNC.evEmitted.add(ev.kind);
  claimQ(ev.claim,key,"ev:"+key,got,why);
- if(got>0)starToast(got,why);else if(n>0)toast("Hôm nay em đã đủ "+STAR_RULES.dailyCap+" sao luyện tập. Ôn lại mục đến hạn vẫn được sao, còn luyện mới thì mai làm tiếp nhé!",4000);
+ if(got<0)toast(`⚠️ <b>${got} ★</b> · ${esc(why)}`,5000);else if(got>0)starToast(got,why);else if(n>0)toast("Hôm nay em đã đủ "+STAR_RULES.dailyCap+" sao luyện tập. Ôn lại mục đến hạn vẫn được sao, còn luyện mới thì mai làm tiếp nhé!",4000);
 });
 async function giftCall(fn,args){
  try{const r=await rpc(fn,Object.assign({p_token:SYNC.token},args));await refreshSrv();return r;}
@@ -4455,23 +4455,26 @@ function setEval(s){
  const seen=new Set();let fresh=0,rushed=0,q=0,first=0;
  inSet.forEach(a=>{const f=!seen.has(a.id)&&!all.some(b=>b.id===a.id&&b.ts<s.t0&&b.ts>=s.t0-days*DAY);seen.add(a.id);
   const r=a.ms!=null&&a.ms<lim;if(f)fresh++;if(r)rushed++;if(f&&!r)q++;if(a.first)first++;});
- const R=setRules(),n=inSet.length;let bonus=n>0&&q>=Math.ceil(R.counted_min*n)&&first>=Math.ceil(R.bonus_first*n);
- const accLow=n>0&&q>=Math.ceil(R.counted_min*n)&&first<Math.ceil(R.acc_min*n);
- let stars=n===0?0:q>=Math.ceil(R.counted_min*n)&&!accLow?STAR_RULES.examSet+(bonus?STAR_RULES.examSetBonus:0):q>=Math.ceil(R.half_min*n)?1:0;
+ const R=setRules(),n=inSet.length;let base=0;
+ if(n>0&&q>=Math.ceil(R.counted_min*n)){for(const [p,v] of R.tiers)if(first>=Math.ceil(p*n)){base=v;break;}}
+ else if(n>0&&q>=Math.ceil(R.half_min*n))base=1;
+ let stars=Math.max(R.min_stars,base-(R.rush_per_penalty?Math.floor(rushed/R.rush_per_penalty):0));
+ const pen=base-stars;let bonus=base>=3;
  const nth=setsToday(s.sk,s.t0)+1,full=R.repeat_full_by_skill[s.sk]!=null?R.repeat_full_by_skill[s.sk]:R.repeat_full,rep=nth>full;
  if(rep&&stars>R.repeat_max){stars=R.repeat_max;bonus=false;}
- const why="Xong bộ "+skName(s.sk)+" (đúng ngay "+first+"/"+n+(fresh<n?", "+(n-fresh)+" câu đã làm trong "+days+" ngày qua":"")+(rushed?", "+rushed+" câu làm vội":"")+")"+(rep?" · bộ thứ "+nth+" dạng này hôm nay":"");
- return{n,fresh,rushed,q,first,stars,bonus,days,lim,why,accLow,nth,rep,full,R};
+ const why="Xong bộ "+skName(s.sk)+" (đúng ngay "+first+"/"+n+(fresh<n?", "+(n-fresh)+" câu đã làm trong "+days+" ngày qua":"")+(rushed?", "+rushed+" câu làm vội":"")+")"+(pen>0?" · −"+pen+" vì làm vội":"")+(rep?" · bộ thứ "+nth+" hôm nay":"");
+ const tierNext=R.tiers.find(([p,v])=>v>base);
+ return{n,fresh,rushed,q,first,stars,base,pen,bonus,days,lim,why,nth,rep,full,R,tierNext};
 }
 /* luật 180 (11/12): giống app_settings.set_rules trên server — đổi ở đó thì sửa cả đây */
-const SET_RULES={counted_min:.7,half_min:.3,acc_min:.6,bonus_first:.8,repeat_full:2,repeat_full_by_skill:{TUVUNG:1},repeat_max:1};
-const CAP_SCHEDULE=[{from:"2026-12-14",cap:14},{from:"2026-12-17",cap:13},{from:"2026-12-20",cap:12}];
+const SET_RULES={counted_min:.7,half_min:.3,tiers:[[.9,3],[.7,2],[.5,1]],rush_per_penalty:3,min_stars:-2,repeat_full:99,repeat_full_by_skill:{TUVUNG:1},repeat_max:1};
+const CAP_SCHEDULE=[];   // trần giữ cao (chị 11/12); server: daily_cap_schedule
 function setRules(){return SET_RULES;}
 function vnDay(t){return new Date((t||now())+7*3600e3).toISOString().slice(0,10);}
 // số bộ cùng dạng em đã làm xong trong ngày (giờ VN), trước bộ bắt đầu lúc t0
 function setsToday(sk,t0){const d=vnDay(t0);return(S.sets||[]).filter(x=>x.sk===sk&&x.ts<t0&&vnDay(x.ts)===d).length;}
 function setStarsNext(sk){const R=SET_RULES,full=R.repeat_full_by_skill[sk]!=null?R.repeat_full_by_skill[sk]:R.repeat_full;
- return setsToday(sk,now())>=full?`+${R.repeat_max}`:`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus}`;}
+ return setsToday(sk,now())>=full?`+${R.repeat_max}`:`+1–${R.tiers[0][1]}`;}
 function capFor(base){const d=vnDay();let c=base,best="";CAP_SCHEDULE.forEach(e=>{if(e.from<=d&&e.from>=best){best=e.from;c=e.cap;}});return c;}
 function freshAvail(sk){const days=freshDays(),t=now(),pool=skPool(sk);
  const last={};const h=itemHist(sk);for(const id in h)last[id]=h[id].last;
@@ -4480,16 +4483,16 @@ function freshAvail(sk){const days=freshDays(),t=now(),pool=skPool(sk);
  return{n,back,size:pool.length};}
 function setExplain(s,ev){
  const need=Math.ceil(.8*ev.n),rd=/^R_/.test(s.sk);
- let h=`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ này: <b>★ +${ev.stars}</b>.`;
- if(ev.stars>=STAR_RULES.examSet)h+=ev.bonus?" Có cả sao thưởng vì em đúng ngay nhiều câu mới.":` ${ev.q}/${ev.n} câu mới, làm kỹ. Đúng ngay từ ${need} câu là có thêm ${STAR_RULES.examSetBonus} sao.`;
+ let h=`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ này: <b>★ ${ev.stars>0?"+":""}${ev.stars}</b>.`;
+ if(ev.tierNext&&ev.q>=Math.ceil(ev.R.counted_min*ev.n)&&!ev.rep)h+=` Đúng ngay từ ${Math.ceil(ev.tierNext[0]*ev.n)} câu là được ${ev.tierNext[1]} sao.`;
+ else if(ev.base>=3)h+=" Bộ làm rất kỹ, được đủ sao.";
  const why=[];
- if(ev.accLow&&!ev.rep)why.push(`Đúng ngay từ ${Math.ceil(ev.R.acc_min*ev.n)} câu là bộ được ${STAR_RULES.examSet} sao. Em đọc kỹ từng câu nhé.`);
- if(ev.rep)why.push(s.sk==="TUVUNG"?`Từ vựng mỗi ngày: bộ đầu tiên trong ngày được đủ sao, các bộ sau +${ev.R.repeat_max}. Mai em làm tiếp nhé.`:`Đây là bộ thứ ${ev.nth} dạng này hôm nay: từ bộ thứ ${ev.full+1} được +${ev.R.repeat_max}. Đổi sang dạng khác để được đủ sao.`);
- if(ev.fresh<ev.n)why.push(`${ev.n-ev.fresh} câu em đã làm trong ${ev.days} ngày qua. Làm lại ngay thì em dễ nhớ đáp án hơn là hiểu bài, nên câu đó không tính sao. Sau ${ev.days} ngày làm lại, câu đó tính là câu mới (và đó là lúc ôn có ích nhất).`);
- if(ev.rushed)why.push(`${ev.rushed} câu em làm dưới ${Math.round(ev.lim/1000)} giây. ${rd?"Bài đọc cần đọc kỹ":"Em đọc kỹ đề"} rồi mới chọn nhé, câu làm vội không tính sao.`);
+ if(ev.pen>0)why.push(`Em làm vội ${ev.rushed} câu: cứ 3 câu làm vội bị trừ 1 sao (−${ev.pen}). Đọc kỹ rồi mới chọn để giữ sao nhé.`);
+ if(ev.rep)why.push(`Từ vựng mỗi ngày: bộ đầu tiên trong ngày được đủ sao, các bộ sau tối đa +${ev.R.repeat_max}.`);
+ if(ev.rushed&&!ev.pen)why.push(`${ev.rushed} câu em làm dưới ${Math.round(ev.lim/1000)} giây. ${rd?"Bài đọc cần đọc kỹ":"Em đọc kỹ đề"} rồi mới chọn nhé, câu làm vội không tính sao.`);
  if(why.length)h+=`<br><span class="small">${why.join("<br>")}</span>`;
  const alt=EXAM_SK.filter(k=>k!==s.sk&&!(SKILLS[k]&&SKILLS[k].kp)).map(k=>[k,freshAvail(k).n]).filter(x=>x[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,2);
- if(ev.stars<STAR_RULES.examSet&&alt.length)h+=`<br><span class="small">Dạng còn nhiều câu mới: ${alt.map(x=>`${esc(skName(x[0]))} (${x[1]} câu)`).join(", ")}.</span>`;
+ if(ev.stars<2&&ev.fresh<ev.n&&alt.length)h+=`<br><span class="small">Dạng còn nhiều câu mới: ${alt.map(x=>`${esc(skName(x[0]))} (${x[1]} câu)`).join(", ")}.</span>`;
  const t=SYNC.srv&&SYNC.srv.team;if(t)h+=`<br><span class="small">${esc(t.emoji||"🎯")} Cả lớp: ${Math.max(0,t.stars_total)}/${t.stars_target} ★ cho buổi ${esc((t.title||"").toLowerCase())}.</span>`;
  return h;
 }
@@ -4510,7 +4513,7 @@ hook("finishSet",function(o,a){
  const r=o.apply(this,a);
  const s=ECON.lastSet,ev=ECON.lastEval;ECON.lastSet=null;
  if(SYNC.on&&s&&ev){const p=document.querySelector("#app .onb p");if(p)p.innerHTML=setExplain(s,ev);
-  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=ev.stars>=STAR_RULES.examSet+STAR_RULES.examSetBonus?"🌟":ev.stars?"⭐":"🔁";}
+  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=ev.stars>=3?"🌟":ev.stars>0?"⭐":"🔁";}
  return r;
 });
 hook("record",function(o,a){
@@ -6872,7 +6875,7 @@ hook("home",function(o,a){const r=o.apply(this,a);try{vdCard();}catch(e){console
 // Sổ từ mới: nút ôn → bộ Từ vựng mỗi ngày (không còn thẻ lật tự chấm)
 hook("dictWordsExtra",function(o,a){
  const r=o.apply(this,a);const go=document.getElementById("wrvGo");
- if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày (+"+STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus)+" ★)";go.onclick=()=>startVocab();
+ if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày (+"+"1–3"+" ★)";go.onclick=()=>startVocab();
   const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Em ôn bằng câu trắc nghiệm trong bộ Từ vựng mỗi ngày.`;}
  return r;
 });

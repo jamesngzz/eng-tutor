@@ -19,11 +19,11 @@ hook("giveStars",function(o,a){
  ensure();if(key&&S.starLog.some(e=>e.key===key))return;   // chống trùng theo key, như bản cũ
  const ev=evidenceFor(key,S,false);if(!ev)return o.apply(this,a);
  const cap=STAR_RULES.dailyCap,used=(SYNC.srv.stars.today_practice||0)+pendingClaims().filter(c=>CAPPED_KINDS.includes(c.kind)).reduce((s,c)=>s+c.n,0);
- const got=CAPPED_KINDS.includes(ev.claim)?Math.max(0,Math.min(n,cap-used)):n;
+ const got=n<0?n:CAPPED_KINDS.includes(ev.claim)?Math.max(0,Math.min(n,cap-used)):n;   // luật 180: bộ làm vội có thể âm, không tính trần
  S.starLog.push({t:now(),n,why,key});save();
  emit(ev.kind,ev.p,"ev:"+key);if(SYNC.evEmitted)SYNC.evEmitted.add(ev.kind);
  claimQ(ev.claim,key,"ev:"+key,got,why);
- if(got>0)starToast(got,why);else if(n>0)toast("Hôm nay em đã đủ "+STAR_RULES.dailyCap+" sao luyện tập. Ôn lại mục đến hạn vẫn được sao, còn luyện mới thì mai làm tiếp nhé!",4000);
+ if(got<0)toast(`⚠️ <b>${got} ★</b> · ${esc(why)}`,5000);else if(got>0)starToast(got,why);else if(n>0)toast("Hôm nay em đã đủ "+STAR_RULES.dailyCap+" sao luyện tập. Ôn lại mục đến hạn vẫn được sao, còn luyện mới thì mai làm tiếp nhé!",4000);
 });
 async function giftCall(fn,args){
  try{const r=await rpc(fn,Object.assign({p_token:SYNC.token},args));await refreshSrv();return r;}

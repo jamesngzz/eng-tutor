@@ -101,10 +101,10 @@ select 'A6-03', 's2-' || i, '2026-12-10T04:00:00Z', 'answer',
 from generate_series(1, 10) i;
 insert into events(student_code, cid, ts, kind, payload, received_at) values
  ('A6-03','ev:set:2','2026-12-10T04:01:00Z','set_finish','{"key":"set:1765339260000","set_cid":"S2","skill":"R_COMP","skill_name":"Đọc hiểu","n":10,"first":10}','2026-12-10T04:01:00Z');
-select is((anh__claim('A6-03','exam_set','set:1765339260000','ev:set:2','student','2026-12-10T04:01:00Z')->>'delta')::int, 0,
-  'bộ toàn câu cũ làm vội: 0 sao');
+select is((anh__claim('A6-03','exam_set','set:1765339260000','ev:set:2','student','2026-12-10T04:01:00Z')->>'delta')::int, -2,
+  'bộ toàn câu cũ làm vội: luật 160 được 0 sao; luật 180 phạt làm vội, thấp nhất −2');
 select is((select reason from star_ledger where student_code = 'A6-03' and reason_key = 'set:1765339260000'),
-  'Xong bộ Đọc hiểu (đúng ngay 10/10, 10 câu đã làm trong 3 ngày qua, 10 câu làm vội)', 'lý do hiện cho em');
+  'Xong bộ Đọc hiểu (đúng ngay 10/10, 10 câu đã làm trong 3 ngày qua, 10 câu làm vội) · −2 vì làm vội', 'lý do hiện cho em');
 
 -- câu mới nhưng làm vội (3 giây/câu đọc hiểu)
 insert into events(student_code, cid, ts, kind, payload, received_at)
@@ -113,8 +113,8 @@ select 'A6-03', 's3-' || i, '2026-12-10T05:00:00Z', 'answer',
 from generate_series(1, 10) i;
 insert into events(student_code, cid, ts, kind, payload, received_at) values
  ('A6-03','ev:set:3','2026-12-10T05:01:00Z','set_finish','{"key":"set:1765342860000","set_cid":"S3","skill":"R_COMP","skill_name":"Đọc hiểu"}','2026-12-10T05:01:00Z');
-select is((anh__claim('A6-03','exam_set','set:1765342860000','ev:set:3','student','2026-12-10T05:01:00Z')->>'delta')::int, 0,
-  'câu mới nhưng làm vội cả bộ: 0 sao');
+select is((anh__claim('A6-03','exam_set','set:1765342860000','ev:set:3','student','2026-12-10T05:01:00Z')->>'delta')::int, -2,
+  'câu mới nhưng làm vội cả bộ: luật 180 −2');
 
 -- nửa mới nửa cũ, làm kỹ → +1
 insert into events(student_code, cid, ts, kind, payload, received_at)
@@ -133,8 +133,8 @@ select 'A6-03', 's5-' || i, '2026-12-14T03:00:00Z', 'answer',
 from generate_series(1, 10) i;
 insert into events(student_code, cid, ts, kind, payload, received_at) values
  ('A6-03','ev:set:5','2026-12-14T03:05:00Z','set_finish','{"key":"set:1765681500000","set_cid":"S5","skill":"R_COMP","skill_name":"Đọc hiểu"}','2026-12-14T03:05:00Z');
-select is((anh__claim('A6-03','exam_set','set:1765681500000','ev:set:5','student','2026-12-14T03:05:00Z')->>'delta')::int, 2,
-  'làm lại sau 4 ngày (quá 3 ngày) = câu mới; đúng ngay 6/10 → +2 không thưởng');
+select is((anh__claim('A6-03','exam_set','set:1765681500000','ev:set:5','student','2026-12-14T03:05:00Z')->>'delta')::int, 1,
+  'làm lại sau 4 ngày (quá 3 ngày) = câu mới; đúng ngay 6/10 → +1 (luật 180: dưới 70% đúng ngay)');
 
 -- trần ngày 15 áp cho bộ đề
 select is((select cap_day from star_ledger where student_code = 'A6-03' and reason_key = 'set:1765335900000'), '2026-12-10'::date,
