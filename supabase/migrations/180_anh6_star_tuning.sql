@@ -8,6 +8,7 @@
 --  3. "Từ vựng mỗi ngày": bộ đầu trong ngày chấm đủ, từ bộ 2 tối đa +1 (câu trắc nghiệm nghĩa dễ hơn bộ đề).
 -- Chấm lại dữ liệu 07–09/12 (39 bộ): 89 → 61 sao (−31%).
 -- Mọi con số nằm trong app_settings.set_rules (chị đổi bằng một lệnh update). Web mirror: economy.js SET_RULES.
+-- (Không dùng dấu "nhỏ hơn" trong file: chép qua chat/trình duyệt có thể bị cắt mất phần sau dấu đó.)
 -- anh__cap + daily_cap_schedule: để sẵn (lịch rỗng = trần theo daily_cap như cũ).
 
 insert into app_settings(key, value) values
@@ -22,7 +23,7 @@ declare c int := coalesce((anh__setting('daily_cap'))::int, 15); s jsonb := anh_
 begin
   if s is not null and jsonb_typeof(s) = 'array' then
     for e in select * from jsonb_array_elements(s) loop
-      if (e->>'from')::date <= p_day and (best is null or (e->>'from')::date >= best) then
+      if p_day >= (e->>'from')::date and (best is null or (e->>'from')::date >= best) then
         best := (e->>'from')::date; c := (e->>'cap')::int;
       end if;
     end loop;
@@ -58,10 +59,10 @@ begin
   ), x as (
     select a.*,
       a.rn = 1 and not exists(select 1 from events p
-         where p.student_code = p_code and p.kind = 'answer' and p.payload->>'id' = a.item and p.id < a.id
+         where p.student_code = p_code and p.kind = 'answer' and p.payload->>'id' = a.item and a.id > p.id
            and p.payload->>'set_cid' is distinct from p_set_cid
            and p.received_at >= t0 - make_interval(days => days)) as fresh,
-      a.ms is not null and a.ms < lim as rushed
+      a.ms is not null and lim > a.ms as rushed
     from a
   )
   select count(*)::int, count(*) filter (where fresh)::int, count(*) filter (where rushed)::int,
@@ -84,8 +85,8 @@ begin
   d := (p_now at time zone 'Asia/Ho_Chi_Minh')::date;
   select count(*)::int into k from events
    where student_code = p_code and kind = 'set_finish' and payload->>'skill' = p_skill
-     and coalesce(payload->>'set_cid', '') <> p_set_cid and coalesce(payload->>'legacy', 'false') <> 'true'
-     and (received_at at time zone 'Asia/Ho_Chi_Minh')::date = d and (p_ev_id is null or id < p_ev_id);
+     and coalesce(payload->>'set_cid', '') != p_set_cid and coalesce(payload->>'legacy', 'false') != 'true'
+     and (received_at at time zone 'Asia/Ho_Chi_Minh')::date = d and (p_ev_id is null or p_ev_id > id);
   if k >= full_n and st > rep_max then st := rep_max; bonus := false; end if;
   return jsonb_build_object('n', n, 'fresh', fr, 'rushed', ru, 'counted', q, 'first', f, 'fresh_days', days, 'rush_ms', lim,
     'stars', st, 'base', base, 'penalty', pen, 'bonus', bonus,
@@ -119,7 +120,7 @@ begin
        and payload->>'key' = p_reason_key;
     if ev.id is null then raise exception 'no_evidence' using errcode = 'P0001'; end if;
     legacy := coalesce((ev.payload->>'legacy')::boolean, false)
-              and ev.ts < coalesce((anh__setting('legacy_cutoff')#>>'{}')::timestamptz, '-infinity');
+              and coalesce((anh__setting('legacy_cutoff')#>>'{}')::timestamptz, '-infinity') > ev.ts;
   end if;
 
   amt := r.amount;
@@ -128,7 +129,7 @@ begin
     cyc := coalesce(nullif(split_part(p_reason_key, ':', 3), '')::int, 1);
     if ev.payload->>'kp' is distinct from kp then raise exception 'no_evidence' using errcode = 'P0001'; end if;
     if legacy then amt := coalesce((la->>'kp_mastered')::int, amt);
-    elsif cyc <> anh__cycle(p_code, kp) then raise exception 'bad_cycle' using errcode = 'P0001';
+    elsif cyc != anh__cycle(p_code, kp) then raise exception 'bad_cycle' using errcode = 'P0001';
     end if;
     why := 'Thạo mục ' || coalesce(ev.payload->>'kp_name', kp) || case when cyc > 1 then ' (luyện lại)' else '' end;
   elsif p_kind = 'review' then
@@ -144,16 +145,16 @@ begin
       why := 'Ôn lại đúng hạn: ' || nm;
     else
       if stage not in ('2', '3') then raise exception 'no_evidence' using errcode = 'P0001'; end if;
-      if cyc <> anh__cycle(p_code, kp) then raise exception 'bad_cycle' using errcode = 'P0001'; end if;
+      if cyc != anh__cycle(p_code, kp) then raise exception 'bad_cycle' using errcode = 'P0001'; end if;
       base := anh__review_base(p_code, kp, cyc, stage::int);
       -- chỉ thưởng khi thật sự đến hạn, đo bằng giờ server
-      if base is null or p_now < base + anh__due_after(stage::int) then raise exception 'not_due' using errcode = 'P0001'; end if;
+      if base is null or base + anh__due_after(stage::int) > p_now then raise exception 'not_due' using errcode = 'P0001'; end if;
       why := 'Nhớ lâu: ' || nm || ' (ôn đúng sau ' || greatest(1, floor(extract(epoch from p_now - base) / 86400))::int || ' ngày)';
     end if;
   elsif p_kind = 'exam_set' then
     if legacy then
       n := (ev.payload->>'n')::int; first := (ev.payload->>'first')::int;
-      if n is null or first is null or n < 1 or n > 50 or first < 0 or first > n then
+      if n is null or first is null or 1 > n or n > 50 or 0 > first or first > n then
         raise exception 'no_evidence' using errcode = 'P0001';
       end if;
       amt := coalesce((la->>'exam_set')::int, 2);
@@ -173,7 +174,7 @@ begin
         why := why || ' (chị chưa nhận được câu trả lời của bộ này)';
       else
         why := why || ' (đúng ngay ' || (se->>'first') || '/' || (se->>'n')
-          || case when (se->>'fresh')::int < (se->>'n')::int
+          || case when (se->>'n')::int > (se->>'fresh')::int
                   then ', ' || ((se->>'n')::int - (se->>'fresh')::int) || ' câu đã làm trong ' || (se->>'fresh_days') || ' ngày qua' else '' end
           || case when (se->>'rushed')::int > 0 then ', ' || (se->>'rushed') || ' câu làm vội' else '' end
           || ')'
@@ -205,7 +206,7 @@ begin
     select coalesce(sum(delta), 0) into used from star_ledger
      where student_code = p_code and app = 'anh6-hk1' and cap_day = day;
     d := greatest(0, least(amt, cap - used));
-    if d < amt then why := why || ' (đủ trần ' || cap || ' sao/ngày)'; end if;
+    if amt > d then why := why || ' (đủ trần ' || cap || ' sao/ngày)'; end if;
   end if;
 
   insert into star_ledger(student_code, delta, requested, kind, reason, reason_key, cap_day, evidence_cid, created_by, created_at)
