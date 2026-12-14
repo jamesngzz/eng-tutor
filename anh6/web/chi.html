@@ -121,12 +121,12 @@ table.mx td.c{text-align:center;font-weight:800;min-width:70px}
 <div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
 <div id="tip" role="tooltip"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "ed5be35", "cv": "609091cfc288", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "93635bb", "cv": "fa332d270d78", "env": "prod"};
 
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
-const PARTS=["Ngữ âm","Từ vựng – Ngữ pháp","Giao tiếp – Biển báo","Đọc hiểu","Tìm lỗi sai","Viết","Kiến thức ngữ pháp"];
+const PARTS=["Ngữ âm","Từ vựng – Ngữ pháp","Giao tiếp – Biển báo","Đọc hiểu","Tìm lỗi sai","Viết","Kiến thức ngữ pháp","Nghe"];  // 14/12: thêm phần Nghe (chỉ số 7; 6 vẫn là mục kiến thức)
 const SKILLS={
  PRON:{n:"Phát âm (gạch chân)",p:0,w:0.5,hint:"Đọc to từng từ, chỉ nghe phần gạch chân. Đuôi -s/-es: /s/ sau âm vô thanh p,t,k,f; /ɪz/ sau s,x,sh,ch,ce,ge; còn lại /z/."},
  STRESS:{n:"Trọng âm 2 âm tiết",p:0,w:0.5,hint:"Phần lớn danh từ, tính từ 2 âm tiết nhấn âm 1 (PENcil, HAPpy). Phần lớn động từ 2 âm tiết nhấn âm 2 (enJOY, beGIN, exPLORE)."},
@@ -147,7 +147,8 @@ const SKILLS={
  ERR:{n:"Tìm lỗi sai (A, B, C, D)",p:4,w:0.5,hint:"Kiểm tra lần lượt 4 phần gạch chân: chủ ngữ – động từ có hợp nhau không, dấu hiệu thì, much/many, some/any, giới từ, tính từ/trạng từ."},
  W_CUE:{n:"Viết câu từ gợi ý",p:5,w:0.75,hint:"Chia động từ theo chủ ngữ và dấu hiệu thì; thêm be, a/the, to khi cần. Kiểm tra lại: đủ chủ ngữ + động từ chưa?"},
  W_ORDER:{n:"Sắp xếp từ thành câu",p:5,w:0.75,hint:"Tìm chủ ngữ trước, rồi động từ, rồi phần còn lại. Câu hỏi: từ để hỏi + trợ động từ/be + chủ ngữ."},
- W_RW:{n:"Viết lại câu giữ nguyên nghĩa",p:5,w:0.5,hint:"'It is a bad idea to…' → You shouldn't…; 'It is against the rules…' → You mustn't…; đổi chủ ngữ trong so sánh thì đổi tính từ ngược nghĩa (taller ↔ shorter)."}
+ W_RW:{n:"Viết lại câu giữ nguyên nghĩa",p:5,w:0.5,hint:"'It is a bad idea to…' → You shouldn't…; 'It is against the rules…' → You mustn't…; đổi chủ ngữ trong so sánh thì đổi tính từ ngược nghĩa (taller ↔ shorter)."},
+ LISTEN:{n:"Nghe",p:7,w:0.5,hint:"Đọc trước câu hỏi, gạch từ khoá (tên, số, nơi chốn) rồi mới bấm nghe. Câu Đúng/Sai: chỉ cần một chi tiết khác bài nghe (con số, hướng, một hay nhiều) là Sai. Chưa chắc thì bấm Nghe lại rồi mới chọn."}  // 14/12: trọng số 0,5 (thấp, ghi ở PLAN)
 };
 const SK_ORDER=Object.keys(SKILLS);
 
@@ -232,7 +233,17 @@ const PASSAGES={
  "de-vj-tt25-p3":"My best friend's name is Nhi. (33) ____. She is my good friend and always helps me. She also understands me well. I like her very much. She lives near my house (34) ____. On Sundays she comes to my house. We both like eating ice-cream, drawing and writing stories in our free time. (35) ____. She often tells me her interesting jokes. She has a round face with long black hair. At the moment, Nhi is at an English camp in Da Nang. (36) ____.\nA – I miss her a lot.\nB - We are studying in the same class\nC - Nhi is an active girl and never feels sad.\nD - and we often walk to school in the morning",
  "ho-tx2-p2":"My name's Lan. My best friend (1) ____ Mi. She's 12 years old, like me! She (2) ____ brown hair and brown eyes. Her favourite colour is blue. That's my favourite colour, too. (3) ____ likes roller skating and cycling in summer. She has a dog called Tuti. I think that's a funny name!\nMi is really nice. She is very funny. She makes me (4) ____ a lot. She tells good jokes. Mi helps me in my lessons because sometimes I don't understand everything. We meet after school and (5) ____ our homework together. We have a lot of fun. She's a good friend. She's always there for me. She understands my feelings and she cheers me up when I'm sad.",
  "ho-u2-p1":"Living in the City or the Suburbs?\nPeople have different opinions about where they would prefer to live. Some enjoy the excitement of city life, while others find the suburbs a more attractive place to settle down. Living in the city centre has several advantages. Residents can easily access shopping centres, hospitals, schools and entertainment facilities. Public transport is often more developed, allowing people to travel around without depending on private vehicles. In addition, there are usually more employment opportunities, particularly in large companies and international organisations.\nHowever, city life also has its disadvantages. Traffic congestion is a serious problem, especially during rush hours. Air pollution and noise can [negatively] affect people's quality of life. Moreover, houses and apartments in central areas are considerably more expensive than those in the suburbs. In contrast, suburban areas are generally quieter and less crowded. [They] often have more green spaces, making them suitable for families with children and older people. Housing is usually more [affordable], and residents may enjoy a more relaxed lifestyle. Nevertheless, suburban residents sometimes have to travel longer distances to work or school because public transport services may be less frequent. Finally, neither location is perfect. The best place to live depends on people's needs, financial situations and personal preferences.",
- "ho-u2-p2":"A Changing Neighbourhood\nOver the past ten years, Brookfield has changed considerably. It used to be a quiet residential area with a few small shops, a traditional market and several old houses. Most residents knew one another, and children often played in the streets after school.\nRecently, the local government has invested heavily in improving the neighbourhood. A modern shopping centre, a sports complex and a new underground station have been built. These facilities have made daily life more convenient, especially for young people and office workers.\nHowever, not everyone is happy with these changes. Property prices have increased significantly, making it difficult for some families to afford their homes. In addition, the streets are now busier, and traffic noise has become a common complaint among residents.\nSome people believe that development is necessary because it creates more job opportunities and improves living standards. Others argue that the neighbourhood is losing its traditional character. They suggest that local authorities should preserve old buildings and create more green spaces.\nIn my opinion, a successful neighbourhood should combine modern facilities with traditional values. Development should improve people's lives without destroying the features that make a place special."
+ "ho-u2-p2":"A Changing Neighbourhood\nOver the past ten years, Brookfield has changed considerably. It used to be a quiet residential area with a few small shops, a traditional market and several old houses. Most residents knew one another, and children often played in the streets after school.\nRecently, the local government has invested heavily in improving the neighbourhood. A modern shopping centre, a sports complex and a new underground station have been built. These facilities have made daily life more convenient, especially for young people and office workers.\nHowever, not everyone is happy with these changes. Property prices have increased significantly, making it difficult for some families to afford their homes. In addition, the streets are now busier, and traffic noise has become a common complaint among residents.\nSome people believe that development is necessary because it creates more job opportunities and improves living standards. Others argue that the neighbourhood is losing its traditional character. They suggest that local authorities should preserve old buildings and create more green spaces.\nIn my opinion, a successful neighbourhood should combine modern facilities with traditional values. Development should improve people's lives without destroying the features that make a place special.",
+ "nghe-lgh01-p1":"Listen to a conversation between Mai and Kevin. Circle the best answer A, B or C.",
+ "nghe-lgh01-p2":"Listen to some students talking about Tet holiday. Match the people with the activities they do on Tet holiday. There is one extra activity.\nPeople: Nam, Trang, Toan, Hoa, Minh\nActivities:\n• buy and arrange flowers\n• make banh chung\n• clean the house and furniture\n• go to visit grandparents\n• visit relatives in the South\n• buy sweets and cookies",
+ "nghe-lgh02-p1":"You are going to hear about a very special friend. Listen and decide whether the following statements are true (T) or false (F).",
+ "nghe-lgh02-p2":"Listen to a conversation between Tom and Ha about their neighbourhood. Fill each gap with NO MORE THAN THREE WORDS.\nTom's neighbourhood\n• Type: city\n• River: River Tyne\n• Historic buildings: The Castle, Theatre Royal, (17) the ______\n• New buildings: Newcastle (18) ______\nHa's neighbourhood\n• Type: (16) ______\n• Historic buildings: (19) an ______, an ancient well, a large communal house\n• New buildings: (20) a ______",
+ "nghe-lgh03-p1":"Listen to a student talking about his village. Tick the things his village has.\n• river\n• stadium\n• garden\n• village yard\n• high buildings\n• bamboo trees\n• vegetables",
+ "nghe-lgh03-p2":"Mrs. Green is taking students on a tour on their first day at school. Listen and fill in the gaps with NO MORE THAN TWO WORDS AND/OR TWO NUMBERS.\nLibrary\n• Opening hours: (21) ______\n• Facilities: books, (22) ______ and computers\nLaboratory\n• Opening hours: (23) ______\n• Facilities: computers and (24) ______\nSchool (25) ______\n• Opening hours: 11:30 a.m. – 12:30 p.m.\n• Facilities: microwave",
+ "nghe-lgh08-p1":"Listen and decide if the statements below are True or False.",
+ "nghe-lgh09-p1":"Listen and choose True or False.",
+ "nghe-lgh10-p1":"Listen and choose True (T) or False (F).",
+ "nghe-lgh10-p2":"Listen and choose the correct answer to fill in the blanks.",
 };
 
 /* ============ Ngân hàng câu ============
@@ -2155,6 +2166,55 @@ PBX("PODD-28","PODD","Chọn từ có phần gạch chân phát âm khác các t
 PBX("PODD-29","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["s[i]t", "k[i]te", "b[i]g", "sw[i]m"],"k[i]te","kite /aɪ/; còn lại /ɪ/.");
 PBX("PODD-30","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["[sh]op", "[sh]ort", "[s]ure", "[s]chool"],"[s]chool","school /s/ (sk); còn lại /ʃ/.");
 
+// ---- NGHE (14/12): câu LISTEN từ 6 đề loigiaihay có file âm thanh (anh6/web/audio/). Đoạn văn = lệnh + bảng của đề, KHÔNG có lời bài nghe. ----
+M("LISTEN","What do Mai and Kevin talk about?",["Their favourite subjects", "Their favourite teachers", "Subjects they have at school"],"Hai bạn kể môn mình thích: 'They are all my favourite subjects.', 'What's your favourite subject then?' → môn học yêu thích.",{"u": 1, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p1", "audio": "lgh01-1.mp3"});
+M("LISTEN","What subject does Mai have on Wednesday afternoon?",["Music", "English", "Maths"],"Mai: 'I have English and maths in the morning and music in the afternoon.' → buổi chiều là Music.",{"u": 1, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p1", "audio": "lgh01-1.mp3"});
+M("LISTEN","Why doesn't Kevin like history?",["It's difficult.", "It's boring.", "It's on Wednesday."],"Kevin: 'It's so hard to remember all the names and events.' → môn sử khó (difficult).",{"u": 1, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p1", "audio": "lgh01-1.mp3"});
+M("LISTEN","Why does Kevin like science?",["It gives him knowledge about the world.", "It's easier than history.", "The teacher is nice to him."],"Kevin: 'I like learning about our world.' → môn khoa học cho cậu hiểu biết về thế giới.",{"u": 1, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p1", "audio": "lgh01-1.mp3"});
+M("LISTEN","What does Kevin like most about Ms. Robinson?",["She doesn't give much homework.", "She is creative.", "She is humorous."],"Mai: '…she doesn't give much homework.' – Kevin: 'That's what I like best about her.' → thích nhất là cô không giao nhiều bài tập.",{"u": 1, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p1", "audio": "lgh01-1.mp3"});
+M("LISTEN","Bạn này làm gì vào dịp Tết?\nNam",["make banh chung", "buy and arrange flowers", "clean the house and furniture", "buy sweets and cookies"],"Nam: 'I like cooking. I always make all the chung cake to give to relatives.' → làm bánh chưng.",{"u": 6, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p2", "audio": "lgh01-2.mp3"});
+M("LISTEN","Bạn này làm gì vào dịp Tết?\nTrang",["buy and arrange flowers", "make banh chung", "go to visit grandparents", "buy sweets and cookies"],"Trang: 'My mother always lets me buy flowers and arrange them the way I want.' → mua và cắm hoa.",{"u": 6, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p2", "audio": "lgh01-2.mp3"});
+M("LISTEN","Bạn này làm gì vào dịp Tết?\nToan",["go to visit grandparents", "buy and arrange flowers", "clean the house and furniture", "buy sweets and cookies"],"Toan: 'I look forward to Tet holiday to visit my grandparents in the South.' → đi thăm ông bà.",{"u": 6, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p2", "audio": "lgh01-2.mp3"});
+M("LISTEN","Bạn này làm gì vào dịp Tết?\nHoa",["buy sweets and cookies", "make banh chung", "clean the house and furniture", "go to visit grandparents"],"Hoa: 'I like going to the market to enjoy Tet spirit and buy candies and cookies for Tet.' → mua kẹo và bánh quy.",{"u": 6, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p2", "audio": "lgh01-2.mp3"});
+M("LISTEN","Bạn này làm gì vào dịp Tết?\nMinh",["clean the house and furniture", "buy and arrange flowers", "go to visit grandparents", "buy sweets and cookies"],"Minh: 'I always make my house clean on Tet while my parents are busy…' → dọn dẹp nhà cửa (bánh chưng là bố mẹ làm).",{"u": 6, "src": "lgh-hk1-de01", "pas": "nghe-lgh01-p2", "audio": "lgh01-2.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nDaisy has one broken leg.",["FALSE", "TRUE"],"Bài nghe: 'Her legs were broken…' → cả hai chân bị gãy, không phải một chân.",{"u": 3, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p1", "audio": "lgh02-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nDaisy uses her wheelchair to go to school.",["TRUE", "FALSE"],"Bài nghe: 'Every day she goes to school by herself in a wheelchair.'",{"u": 3, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p1", "audio": "lgh02-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nDaisy is very hard-working.",["TRUE", "FALSE"],"Bài nghe: 'She is hard-working and studies well.'",{"u": 3, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p1", "audio": "lgh02-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nDaisy is afraid of exams.",["FALSE", "TRUE"],"Bài nghe: 'We are all afraid of exams, except Daisy.' → Daisy không sợ thi.",{"u": 3, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p1", "audio": "lgh02-1.mp3"});
+T("LISTEN","Chỗ trống (16): Ha's neighbourhood – Type: ____",["village", "a village"],"Ha: 'Normally, cities are often busier than villages, like mine.' → khu của Ha là làng (village).",{"u": 4, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p2", "audio": "lgh02-2.mp3"});
+T("LISTEN","Chỗ trống (17): Tom's neighbourhood – Historic buildings: The Castle, Theatre Royal, the ____",["Discovery Museum", "the Discovery Museum"],"Tom: 'Many. The castle, Theatre Royal, the Discovery Museum.'",{"u": 4, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p2", "audio": "lgh02-2.mp3"});
+T("LISTEN","Chỗ trống (18): Tom's neighbourhood – New buildings: Newcastle ____",["City Library", "Newcastle City Library"],"Tom: '…a very new building, Newcastle City Library.'",{"u": 4, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p2", "audio": "lgh02-2.mp3"});
+T("LISTEN","Chỗ trống (19): Ha's neighbourhood – Historic buildings: an ____, an ancient well, a large communal house",["old pagoda", "an old pagoda"],"Ha: 'We have an old pagoda, an ancient well, and a large communal house.'",{"u": 4, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p2", "audio": "lgh02-2.mp3"});
+T("LISTEN","Chỗ trống (20): Ha's neighbourhood – New buildings: a ____",["new school", "a new school"],"Ha: 'It's great that we also have a new school.'",{"u": 4, "src": "lgh-hk1-de02", "pas": "nghe-lgh02-p2", "audio": "lgh02-2.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\nriver",["Có", "Không"],"Bài nghe: 'It is a small village near the river.' → làng có sông.",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\nstadium",["Không", "Có"],"Bài nghe: 'It's smaller than the stadium in the city.' → sân vận động là ở thành phố, không phải ở làng.",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\ngarden",["Có", "Không"],"Bài nghe: 'The houses are not large, but we all have very large gardens.'",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\nvillage yard",["Có", "Không"],"Bài nghe: 'I love the village yards the best.'",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\nhigh buildings",["Không", "Có"],"Bài nghe: 'We don't have high buildings here.'",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\nbamboo trees",["Có", "Không"],"Bài nghe: 'It is surrounded by green and yellow bamboo trees.'",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+M("LISTEN","Làng của bạn ấy CÓ thứ này không?\nvegetables",["Có", "Không"],"Bài nghe: 'We grow different kinds of vegetables and even flowers in our gardens.'",{"u": 4, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p1", "audio": "lgh03-1.mp3"});
+T("LISTEN","Chỗ trống (21): Library – Opening hours: ____",["8 a.m. – 5 p.m.", "from 8 a.m. – 5 p.m.", "8 a.m. to 5 p.m.", "from 8 a.m. to 5 p.m.", "8 am – 5 pm", "from 8 am – 5 pm", "8 am to 5 pm", "from 8 am to 5 pm", "8am – 5pm", "from 8am – 5pm", "8am to 5pm", "from 8am to 5pm", "8a.m. – 5p.m.", "from 8a.m. – 5p.m.", "8a.m. to 5p.m.", "from 8a.m. to 5p.m.", "eight a.m. – five p.m.", "from eight a.m. – five p.m.", "eight a.m. to five p.m.", "from eight a.m. to five p.m.", "eight am – five pm", "from eight am – five pm", "eight am to five pm", "from eight am to five pm"],"Mrs. Green: 'It's open all day from 8 a.m. to 5 p.m.'",{"u": 1, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p2", "audio": "lgh03-2.mp3"});
+T("LISTEN","Chỗ trống (22): Library – Facilities: books, ____ and computers",["maps"],"Mrs. Green: 'There are books and maps, and many computers you can use.'",{"u": 1, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p2", "audio": "lgh03-2.mp3"});
+T("LISTEN","Chỗ trống (23): Laboratory – Opening hours: ____",["2 p.m. – 4:30 p.m.", "from 2 p.m. – 4:30 p.m.", "2 p.m. to 4:30 p.m.", "from 2 p.m. to 4:30 p.m.", "2 pm – 4:30 pm", "from 2 pm – 4:30 pm", "2 pm to 4:30 pm", "from 2 pm to 4:30 pm", "2pm – 4:30pm", "from 2pm – 4:30pm", "2pm to 4:30pm", "from 2pm to 4:30pm", "2p.m. – 4:30p.m.", "from 2p.m. – 4:30p.m.", "2p.m. to 4:30p.m.", "from 2p.m. to 4:30p.m.", "two p.m. – four:30 p.m.", "from two p.m. – four:30 p.m.", "two p.m. to four:30 p.m.", "from two p.m. to four:30 p.m.", "two pm – four:30 pm", "from two pm – four:30 pm", "two pm to four:30 pm", "from two pm to four:30 pm", "2pm – four:30pm", "from 2pm – four:30pm", "2pm to four:30pm", "from 2pm to four:30pm", "2p.m. – four:30p.m.", "from 2p.m. – four:30p.m.", "2p.m. to four:30p.m.", "from 2p.m. to four:30p.m."],"Mrs. Green: 'The laboratory is open only in the afternoon, from 2 p.m. to 4.30 p.m.'",{"u": 1, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p2", "audio": "lgh03-2.mp3"});
+T("LISTEN","Chỗ trống (24): Laboratory – Facilities: computers and ____",["tools"],"Mrs. Green: 'There are many tools we don't want to break. There are computers here as well.'",{"u": 1, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p2", "audio": "lgh03-2.mp3"});
+T("LISTEN","Chỗ trống (25): School ____ – Opening hours: 11:30 a.m. – 12:30 p.m.",["canteen", "school canteen"],"Mrs. Green: 'Finally, the school canteen. It's open during lunch time, from 11.30 to 12.30.'",{"u": 1, "src": "lgh-hk1-de03", "pas": "nghe-lgh03-p2", "audio": "lgh03-2.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nLinh's house is small.",["FALSE", "TRUE"],"Bài nghe: 'My family has a big house.' → nhà to, không nhỏ.",{"u": 2, "src": "lgh-hk1-de08", "pas": "nghe-lgh08-p1", "audio": "lgh08-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nHer house has more than four rooms.",["TRUE", "FALSE"],"Bài nghe: 'There are five rooms in my house.' → 5 phòng, nhiều hơn 4.",{"u": 2, "src": "lgh-hk1-de08", "pas": "nghe-lgh08-p1", "audio": "lgh08-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nHer room is far from the living room.",["FALSE", "TRUE"],"Bài nghe: 'My room is next to the living room.' → ở cạnh, không xa.",{"u": 2, "src": "lgh-hk1-de08", "pas": "nghe-lgh08-p1", "audio": "lgh08-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nLinh's sister's room is between Linh's room and her parents' room.",["TRUE", "FALSE"],"Bài nghe: 'My sister's room is to the left of my room and to the right of my parents' room.' → phòng chị ở giữa.",{"u": 2, "src": "lgh-hk1-de08", "pas": "nghe-lgh08-p1", "audio": "lgh08-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nLinh's room is next to her parents' room.",["FALSE", "TRUE"],"Phòng chị gái nằm giữa: 'to the left of my room and to the right of my parents' room' → phòng Linh không cạnh phòng bố mẹ.",{"u": 2, "src": "lgh-hk1-de08", "pas": "nghe-lgh08-p1", "audio": "lgh08-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nNew York City is in the south of the USA.",["FALSE", "TRUE"],"Bài nghe: 'New York City is a city in the northeast of the USA.' → đông bắc, không phải phía nam.",{"u": 4, "src": "lgh-hk1-de09", "pas": "nghe-lgh09-p1", "audio": "lgh09-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nThe population is around 8.4 million people.",["TRUE", "FALSE"],"Bài nghe: 'About 8.4 million people live there.'",{"u": 4, "src": "lgh-hk1-de09", "pas": "nghe-lgh09-p1", "audio": "lgh09-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nNew York City gets very cold in the winter and warm in the summer.",["TRUE", "FALSE"],"Bài nghe: 'The weather gets very cold in the winter and warm in the summer.'",{"u": 4, "src": "lgh-hk1-de09", "pas": "nghe-lgh09-p1", "audio": "lgh09-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nMore than ninety million people visit New York City every year.",["FALSE", "TRUE"],"Bài nghe: 'Every year, more than 60 million people visit New York City.' → 60 triệu, không phải 90 triệu.",{"u": 4, "src": "lgh-hk1-de09", "pas": "nghe-lgh09-p1", "audio": "lgh09-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nPhu Quoc is a very beautiful island in Viet Nam.",["TRUE", "FALSE"],"Bài nghe: 'Phu Quoc is a very beautiful island in Viet Nam.'",{"u": 5, "src": "lgh-hk1-de10", "pas": "nghe-lgh10-p1", "audio": "lgh10-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nThere are no green forests in Phu Quoc.",["FALSE", "TRUE"],"Bài nghe: 'It has beautiful beaches and green forests.' → có rừng xanh.",{"u": 5, "src": "lgh-hk1-de10", "pas": "nghe-lgh10-p1", "audio": "lgh10-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nYou can play water sports in Phu Quoc.",["TRUE", "FALSE"],"Bài nghe: 'Sailing and fishing are popular water sports.'",{"u": 5, "src": "lgh-hk1-de10", "pas": "nghe-lgh10-p1", "audio": "lgh10-1.mp3"});
+M("LISTEN","Đúng (TRUE) hay sai (FALSE) theo bài nghe?\nPeople can buy interesting things at the markets.",["TRUE", "FALSE"],"Bài nghe: 'You can buy interesting things at the markets on the island.'",{"u": 5, "src": "lgh-hk1-de10", "pas": "nghe-lgh10-p1", "audio": "lgh10-1.mp3"});
+M("LISTEN","Phu Quoc has ____ and green forests.",["beautiful beaches", "river", "lake", "sea"],"Bài nghe: 'It has beautiful beaches and green forests.'",{"u": 5, "src": "lgh-hk1-de10", "pas": "nghe-lgh10-p2", "audio": "lgh10-1.mp3"});
+M("LISTEN","It also has resorts, hotels and ____.",["bars", "seas", "lakes", "rivers"],"Bài nghe: 'It also has resorts, hotels, and bars.'",{"u": 5, "src": "lgh-hk1-de10", "pas": "nghe-lgh10-p2", "audio": "lgh10-1.mp3"});
+// ---- hết khối NGHE ----
+
 const BYID={};ITEMS.forEach(i=>BYID[i.id]=i);
 
 /* ============ Mục kiến thức mới "Họ từ" (10/12) ============
@@ -3357,6 +3417,160 @@ function pickItem(sk,mode){
  }
  return null;
 }
+/* ============ Nhập câu mới (M2 §6, migration 188) ============
+   Trang chị: chọn file items_*.json (định dạng seed/items_w51.json) → xiCheckAll chuyển sang dạng web + kiểm bằng engine
+   (grade) → anh_import_items(các dòng hợp lệ). Bản em: xiLoad() lúc mở web (sau đăng nhập, trước trang chủ) gọi anh_items,
+   thêm câu vào ITEMS/BYID/PASSAGES/ITEM_KPS (+ KP_EXTRA cho câu đề có kps), bỏ qua mã đã có trong bản dựng và câu thuộc kho
+   đề thi thử (MOCK_SRCS). Mất mạng / máy chủ chưa có hàm → dùng bản đã lưu trên máy (anh6_xitems), không có thì bỏ qua.
+   Câu đã tắt mà máy còn lưu: chỉ vào BYID (để tra lịch sử bài làm), không vào ITEMS.
+   Định dạng file (mỗi câu): id, skill, type (mcq|txt|ord|err), de, lua_chon, dap_an, giai_thich, nguon, unit, loai, doan_van;
+   tuỳ chọn: kps, alternatives, tiles, sent, fix, pre, passage_id, sign, noshuf. Nhiều đáp án / lựa chọn cách nhau bằng " | ". */
+const XI={ids:new Set(),n:0,err:null,cached:false},XI_KEY="anh6_xitems",XI_TYPES=["mcq","txt","ord","err"];
+function xiList(v){
+ if(v==null)return[];
+ if(Array.isArray(v))return v.map(x=>String(x==null?"":x).trim()).filter(Boolean);
+ return String(v).split(/\s*\|\s*|\s*\n\s*/).map(x=>x.trim()).filter(Boolean);
+}
+function xiHash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36);}
+const xiNq=s=>norm(String(s).replace(/\[|\]/g,""));
+/* một câu nguồn → {it (dạng web), pasText, kps, errs} (chưa kiểm bằng engine) */
+function xiConvert(r){
+ const errs=[];
+ if(!r||typeof r!=="object"||Array.isArray(r))return{it:null,errs:["dòng không phải một câu (cần {…})"]};
+ const id=String(r.id==null?"":r.id).trim(),s=String(r.skill||r.s||"").trim(),t=String(r.type||r.t||"").trim();
+ const kp=!!(typeof KPS!=="undefined"&&KPS[s]);
+ let q=String(r.de==null?"":r.de).replace(/\s+\/\s+→\s*/g,"\n→ ").trim();
+ const it={id,s,t};
+ if(t==="mcq"){
+  const opts=xiList(r.lua_chon!=null?r.lua_chon:r.opts);let ans=String(r.dap_an==null?"":r.dap_an).trim();
+  if(opts.indexOf(ans)<0&&/^[A-D]$/i.test(ans)&&opts.length>"ABCD".indexOf(ans.toUpperCase()))ans=opts["ABCD".indexOf(ans.toUpperCase())];
+  Object.assign(it,{q,opts,ans});
+ }else if(t==="txt"){
+  const ans=[...new Set(xiList(r.dap_an).concat(xiList(r.alternatives)))];
+  Object.assign(it,{q,ans});
+  let pre=r.pre!=null?String(r.pre).trim():"";
+  if(!pre&&q.indexOf("____")<0){const m=q.match(/\n→\s*(.+?)\s*(…|\.\.\.)\s*$/);
+   if(m&&ans.length&&ans.every(a=>norm(a).indexOf(norm(m[1]))===0))pre=m[1];}
+  if(pre)it.pre=pre;
+ }else if(t==="ord"){
+  let tiles=r.tiles;if(!Array.isArray(tiles))tiles=String(tiles==null?"":tiles).split(/\s+[|\/]\s+/);
+  tiles=tiles.map(x=>String(x).trim()).filter(Boolean);
+  Object.assign(it,{q:q||"Sắp xếp thành câu đúng.",tiles,ans:[...new Set(xiList(r.dap_an).concat(xiList(r.alternatives)))]});
+ }else if(t==="err"){
+  const sent=String(r.sent!=null?r.sent:(/\{A\|/.test(q)?q:"")).trim();
+  let ans=String(r.dap_an==null?"":r.dap_an).trim().toUpperCase();const m=ans.match(/^([A-D])\b/);if(m)ans=m[1];
+  Object.assign(it,{q:r.sent!=null&&q?q:"Chọn phần gạch chân cần sửa.",sent,ans,fix:String(r.fix==null?"":r.fix).trim()});
+ }
+ it.ex=String(r.giai_thich!=null?r.giai_thich:(r.ex||"")).trim();
+ if(kp){if(t==="txt")it.pats=[];it.kind="kp";if(t==="mcq")it.noshuf=true;}
+ else if(t==="mcq"&&r.noshuf)it.noshuf=true;
+ const src=String(r.nguon||r.src||"").trim();if(src)it.src=src;
+ if(typeof r.unit==="number"&&r.unit>0)it.u=r.unit;else if(typeof r.u==="number"&&r.u>0)it.u=r.u;
+ if(r.sign)it.sign=String(r.sign);
+ let pasText=null;
+ if(r.doan_van!=null&&String(r.doan_van).trim()){pasText=String(r.doan_van).trim();it.pas=String(r.passage_id||"").trim()||("x-"+(src||"nn")+"-"+xiHash(pasText));}
+ else if(r.passage_id){it.pas=String(r.passage_id).trim();}
+ const kps=r.kps==null?null:xiList(r.kps);
+ if(r.loai==="kien_thuc"&&!kp)errs.push(`câu "kiến thức" nhưng ${s||"(trống)"} không phải mã mục kiến thức`);
+ return{it,pasText,kps:kps&&kps.length?kps:null,errs};
+}
+/* kiểm một câu đã chuyển bằng engine. ctx: {seen:Set mã trong file, pas:{mã đoạn: nội dung trong file}, allowBuilt} */
+function xiValidate(c,ctx){
+ const it=c.it,errs=c.errs.slice();ctx=ctx||{};
+ if(!it)return errs;
+ const bad=m=>errs.push(m);
+ if(!/^[A-Za-z0-9_.:-]{1,64}$/.test(it.id))bad("mã câu (id) trống hoặc có ký tự lạ (chỉ chữ, số, - _ . :)");
+ else{
+  if(!ctx.allowBuilt&&typeof BYID!=="undefined"&&BYID[it.id])bad("mã "+it.id+" đã có trong bản dựng");
+  if(ctx.seen){if(ctx.seen.has(it.id))bad("mã "+it.id+" lặp trong file");ctx.seen.add(it.id);}
+ }
+ if(!SKILLS[it.s])bad("skill "+(it.s||"(trống)")+" không có trong danh sách dạng/mục");
+ if(XI_TYPES.indexOf(it.t)<0)return errs.concat(["type phải là mcq, txt, ord hoặc err (đang là "+(it.t||"trống")+")"]);
+ if(!it.src)bad("thiếu nguon");
+ if(!it.ex||it.ex.length<3)bad("thiếu giai_thich");
+ if(!it.q)bad("thiếu đề (de)");
+ if((it.s==="R_CLOZE"||it.s==="R_COMP")&&!it.pas)bad("câu đọc cần doan_van");
+ if(it.pas){
+  const have=typeof PASSAGES!=="undefined"?PASSAGES[it.pas]:undefined;
+  if(!c.pasText&&have==null)bad("không có đoạn văn "+it.pas+" (thiếu doan_van)");
+  if(c.pasText&&have!=null&&have!==c.pasText)bad("mã đoạn văn "+it.pas+" đã có, nội dung khác");
+  if(c.pasText&&ctx.pas){if(ctx.pas[it.pas]!=null&&ctx.pas[it.pas]!==c.pasText)bad("hai câu cùng mã đoạn văn "+it.pas+" nhưng nội dung khác");ctx.pas[it.pas]=c.pasText;}
+ }
+ if(c.kps)c.kps.forEach(k=>{if(!KPS[k])bad("kps: "+k+" không phải mã mục kiến thức");});
+ const ok=a=>{try{return !!grade(it,a).ok;}catch(e){return false;}};
+ if(it.t==="mcq"){
+  if(it.opts.length<2||it.opts.length>4)bad("trắc nghiệm cần 2–4 lựa chọn (đang có "+it.opts.length+")");
+  if(new Set(it.opts.map(xiNq)).size!==it.opts.length)bad("lựa chọn trùng nhau");
+  if(it.opts.indexOf(it.ans)<0)bad("đáp án \""+it.ans+"\" không nằm trong lựa chọn");
+  else if(!ok(it.ans))bad("đáp án chính bị chấm sai");
+  it.opts.filter(o=>o!==it.ans).forEach(o=>{if(ok(o))bad("lựa chọn sai được chấm đúng: "+o);});
+ }else if(it.t==="txt"){
+  if(!it.ans.length)bad("thiếu đáp án (dap_an)");
+  it.ans.forEach(a=>{if(!ok(a))bad("đáp án không được chấm đúng: "+a);});
+  if(it.pre)it.ans.forEach(a=>{if(norm(a).indexOf(norm(it.pre))!==0)bad("đáp án không bắt đầu bằng phần cho sẵn \""+it.pre+"\": "+a);});
+  if(it.ans.length&&ok(""))bad("bỏ trống vẫn được chấm đúng");
+ }else if(it.t==="ord"){
+  if(!it.tiles.length)bad("thiếu thẻ (tiles)");
+  if(!it.ans.length)bad("thiếu đáp án (dap_an)");
+  const tw=norm(it.tiles.join(" ")).split(" ").sort().join(" ");
+  it.ans.forEach(a=>{if(!ok(a))bad("đáp án sắp xếp không được chấm đúng: "+a);
+   if(norm(a).split(" ").sort().join(" ")!==tw)bad("đáp án không ghép được từ các thẻ: "+a);});
+ }else if(it.t==="err"){
+  const L=(it.sent.match(/\{([A-D])\|/g)||[]).map(x=>x[1]).join("");
+  if(L!=="ABCD")bad("câu tìm lỗi cần đủ 4 phần {A|…} {B|…} {C|…} {D|…} trong sent (đang có: "+(L||"không có")+")");
+  if(!/^[A-D]$/.test(it.ans))bad("đáp án tìm lỗi phải là A, B, C hoặc D");
+  else if(!ok(it.ans))bad("đáp án chính bị chấm sai");
+  if(!it.fix)bad("thiếu cách sửa (fix)");
+ }
+ return errs;
+}
+/* cả file → [{it, rec (gửi lên anh_import_items), errs}] */
+function xiCheckAll(data,opt){
+ const list=Array.isArray(data)?data:(data&&Array.isArray(data.items)?data.items:null);
+ if(!list)throw{local:"File phải là một mảng câu [ … ] (hoặc {\"items\": [ … ]})."};
+ const ctx={seen:new Set(),pas:{},allowBuilt:!!(opt&&opt.allowBuilt)};
+ return list.map(r=>{const c=xiConvert(r),errs=xiValidate(c,ctx);
+  const rec=c.it?Object.assign({},c.it,c.kps?{kps:c.kps}:{},c.pasText?{pas_text:c.pasText}:{}):null;
+  return{it:c.it,rec,errs};});
+}
+
+/* ---- bản em ---- */
+function xiApply(list,retired){
+ const M=typeof MOCK_SRCS!=="undefined"&&MOCK_SRCS?MOCK_SRCS:null;   // hằng của phần đề thi thử (Set, mảng hoặc object)
+ const mock=!M?new Set():M instanceof Set?M:new Set(Array.isArray(M)?M:Object.keys(M));
+ let n=0;
+ const add=(x,live)=>{
+  if(!x||typeof x!=="object"||!x.id||XI_TYPES.indexOf(x.t)<0||!SKILLS[x.s])return;
+  if(BYID[x.id]&&!XI.ids.has(x.id))return;           // mã đã có trong bản dựng: bản dựng thắng
+  if(XI.ids.has(x.id))return;                          // đã nạp
+  if(x.src&&mock.has(x.src))return;                    // câu kho đề thi thử: chỉ dùng trong đề thi thử
+  const it=Object.assign({},x),kps=Array.isArray(it.kps)?it.kps.filter(k=>KPS[k]):null,txt=it.pas_text;
+  delete it.kps;delete it.pas_text;
+  if(it.pas&&txt&&PASSAGES[it.pas]==null)PASSAGES[it.pas]=txt;
+  if(it.pas&&PASSAGES[it.pas]==null)return;
+  XI.ids.add(it.id);BYID[it.id]=it;
+  if(!live)return;
+  ITEMS.push(it);n++;
+  if(kps&&kps.length){
+   if(typeof ITEM_KPS!=="undefined"&&ITEM_KPS)ITEM_KPS[it.id]=kps;
+   if(!KPS[it.s]&&typeof KP_EXTRA!=="undefined"){const k=kps[0];(KP_EXTRA[k]=KP_EXTRA[k]||[]).push(it.id);}
+  }
+ };
+ (list||[]).forEach(x=>add(x,true));(retired||[]).forEach(x=>add(x,false));
+ if(typeof POOLS!=="undefined")Object.keys(POOLS).forEach(k=>delete POOLS[k]);
+ XI.n+=n;return n;
+}
+async function xiLoad(){
+ const cached=lsGet(XI_KEY,null);
+ let list=null;
+ try{list=await rpc("anh_items",{p_token:SYNC.token});if(!Array.isArray(list))list=null;}
+ catch(e){XI.err=(e&&e.code)||"error";}
+ try{
+  if(list){const ids=new Set(list.map(x=>x&&x.id));lsSet(XI_KEY,list);xiApply(list,(cached||[]).filter(x=>x&&!ids.has(x.id)));}
+  else if(Array.isArray(cached)){XI.cached=true;xiApply(cached,[]);}
+ }catch(e){XI.err="apply";}
+ return XI.n;
+}
 
 </script>
 <script>
@@ -3876,9 +4090,9 @@ async function doAct(b,sec,fn){
 }
 function vongHTML(){
  if(!st.loop)return`<div class="mut" style="padding:30px 0">Đang tải dữ liệu vòng học…</div>`;
- const J=[["sImport","Nhập file"],["sPlan","Kế hoạch"],["sQueue","Hàng luyện"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
+ const J=[["sImport","Nhập file"],["sItems","Nhập câu mới"],["sPlan","Kế hoạch"],["sQueue","Hàng luyện"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
  return`<div class="sec-sub" style="margin-top:10px">${J.map(([i,t])=>`<button class="link" data-act="jump" data-to="${i}">${t}</button>`).join(" · ")}</div>`+
-  importHTML()+planHTML()+queueHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
+  importHTML()+itemsHTML()+planHTML()+queueHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
 }
 
 /* ---------- 5.1 Nhập file từ Claude ---------- */
@@ -3910,6 +4124,84 @@ async function doImport(b){
    " Chị duyệt từng việc ở phần Kế hoạch tuần bên dưới.";
  });
 }
+
+/* ---------- M2 §6: Nhập câu mới (migration 188, extra_items.js) ----------
+   File items_*.json → xiCheckAll (chuyển sang dạng web + chấm thử bằng engine) → bảng xem trước (lỗi đỏ) → anh_import_items
+   (chỉ dòng hợp lệ). Danh sách câu đã nhập đọc bảng extra_items (chỉ chị SELECT), bật/tắt qua anh_set_item_active. */
+const xi={rows:null,name:null,list:undefined,listErr:null,loading:false,all:false};
+function xiErrText(e){const c=String(e&&e.code||"");
+ if(/extra_items|anh_import_items|anh_set_item_active|PGRST202|PGRST205|does not exist|Could not find/i.test(c))return"Máy chủ chưa có phần nhập câu mới (cần chạy migration 188). Chị nhắn người làm web.";
+ if(c==="bad_items")return"Máy chủ không nhận file: có câu thiếu mã, thiếu dạng hoặc dạng lạ. Chị gửi file cho Claude kiểm lại.";
+ if(c==="dup_ids")return"File có hai câu trùng mã. Chị gửi file cho Claude sửa mã rồi nhập lại.";
+ return loopErr(e);}
+async function xiLoadList(){
+ if(xi.loading)return;xi.loading=true;
+ try{xi.list=await get("extra_items?select=id,src,active,added_at,added_by,passage_id,item&order=added_at.desc,id&limit=1000");xi.listErr=null;}
+ catch(e){if(e.code==="not_logged_in"){xi.loading=false;return loginScreen(errText(e));}xi.list=null;xi.listErr=xiErrText(e);}
+ xi.loading=false;if(st.route.tab==="vong"&&!st.route.em)draw();
+}
+const xiQ=it=>{const q=String(it.t==="err"?it.sent:it.q||"").replace(/\{([A-D])\|(.*?)\}/g,"$2($1)");return q.length>120?q.slice(0,118)+"…":q;};
+const xiA=it=>{try{return answerText(it)+(it.t==="txt"&&it.ans.length>1?` (+${it.ans.length-1} cách khác)`:"");}catch(e){return"—";}};
+const xiKind=it=>it?(it.kind==="kp"?"Mục kiến thức":"Dạng đề")+(it.pas?" · có đoạn văn":""):"—";
+function xiPreviewHTML(){
+ if(!xi.rows)return"";
+ const okN=xi.rows.filter(r=>!r.errs.length).length,bad=xi.rows.length-okN;
+ return`<div class="sec-sub" data-xi-sum><b>${h(xi.name||"Nội dung dán vào")}</b>: ${xi.rows.length} câu · <span class="grn chip">${okN} câu hợp lệ</span>${bad?` <span class="red chip">${bad} câu lỗi (không nhập)</span>`:""}</div>
+ <div class="scroll" style="max-height:420px"><table class="dt" id="xiPrev"><tr><th>#</th><th>Mã</th><th>Dạng / mục</th><th>Loại</th><th>Đề</th><th>Đáp án</th><th>Kiểm tra</th></tr>
+ ${xi.rows.map((r,i)=>{const it=r.it||{};return`<tr class="${r.errs.length?"red":""}" data-xi-row="${h(it.id||"")}"><td>${i+1}</td><td><code>${h(it.id||"—")}</code></td><td>${h(skName(it.s))} <span class="mut small">${h(it.s||"")}</span></td><td class="small">${h(xiKind(r.it))}</td>
+  <td class="qcell">${h(xiQ(it))}</td><td class="qcell">${r.errs.length?"":h(xiA(it))}</td><td class="small">${r.errs.length?`<span class="tred">${r.errs.map(h).join("<br>")}</span>`:"✓"}</td></tr>`;}).join("")}</table></div>
+ <div class="acts" style="margin-top:8px"><button class="pri" data-act="xiGo" ${okN?"":"disabled"}>Nhập ${okN} câu</button><button data-act="xiClear">Bỏ file này</button></div>`;
+}
+function xiListHTML(){
+ if(xi.list===undefined)return`<div class="mut small">Đang tải danh sách…</div>`;
+ if(xi.list===null)return`<div class="banner err">${h(xi.listErr||"Chưa tải được danh sách.")}</div>`;
+ if(!xi.list.length)return`<div class="mut small">Chưa nhập câu nào.</div>`;
+ const on=xi.list.filter(x=>x.active).length,show=xi.all?xi.list:xi.list.slice(0,30);
+ return`<div class="mut small">${xi.list.length} câu (${on} đang bật). Tắt = các em không gặp câu đó nữa từ lần mở web sau; bài đã làm vẫn giữ.</div>
+ <div class="scroll" style="max-height:420px"><table class="dt" id="xiList"><tr><th>Mã</th><th>Dạng / mục</th><th>Đề</th><th>Nguồn</th><th>Nhập lúc</th><th>Trạng thái</th></tr>
+ ${show.map(x=>{const it=x.item||{};return`<tr data-xi-id="${h(x.id)}" class="${x.active?"":"mut"}"><td><code>${h(x.id)}</code></td><td>${h(skName(it.s))} <span class="mut small">${h(it.s||"")}</span></td><td class="qcell">${h(xiQ(it))}</td><td class="small">${h(x.src||"—")}</td><td class="small">${dt(x.added_at)}</td>
+  <td>${x.active?'<span class="chip grn">Đang bật</span>':'<span class="chip s-na">Đã tắt</span>'} <button data-act="xiToggle" data-id="${h(x.id)}" data-on="${x.active?"0":"1"}">${x.active?"Tắt":"Bật"}</button></td></tr>`;}).join("")}</table></div>
+ ${xi.list.length>30?`<button class="link" data-act="xiAll">${xi.all?"Thu gọn":"Xem cả "+xi.list.length+" câu"}</button>`:""}`;
+}
+function itemsHTML(){
+ if(xi.list===undefined&&!xi.loading)setTimeout(xiLoadList,0);
+ return`<h2>Nhập câu mới</h2><div class="card" id="sItems">
+ <div class="mut small">Chọn file <b>items_*.json</b> Claude gửi (mỗi câu: id, skill, type, de, lua_chon, dap_an, giai_thich, nguon…). Trang chuyển sang dạng web và chấm thử từng câu: dòng lỗi tô đỏ và không được nhập. Các em thấy câu mới từ lần mở web sau.</div>
+ <div class="sec-sub"><input type="file" id="xiFile" accept=".json,application/json"></div>
+ <textarea id="xiText" data-keep rows="3" placeholder="…hoặc dán nội dung file vào đây rồi bấm Xem trước" spellcheck="false"></textarea>
+ <button data-act="xiCheck">Xem trước</button>${msgHTML("xi")}${xiPreviewHTML()}
+ <h3 style="margin-top:16px">Câu đã nhập</h3>${xiListHTML()}</div>`;
+}
+function xiCheck(txt,name){
+ xi.rows=null;xi.name=name||null;
+ if(!txt){say("xi",false,"Chị chọn file items_*.json hoặc dán nội dung vào ô trước rồi bấm Xem trước.");return draw();}
+ let data;try{data=JSON.parse(txt);}catch(e){say("xi",false,"Nội dung không phải JSON hợp lệ ("+e.message+"). Chị copy lại nguyên file Claude gửi, đừng sửa tay.");return draw();}
+ try{xi.rows=xiCheckAll(data);}catch(e){say("xi",false,e&&e.local?e.local+" Chị nhờ Claude xuất lại đúng định dạng.":"Không đọc được file ("+(e&&e.message||e)+").");return draw();}
+ if(!xi.rows.length){xi.rows=null;say("xi",false,"File không có câu nào.");return draw();}
+ const bad=xi.rows.filter(r=>r.errs.length).length;
+ say("xi",!bad,bad?`${bad} câu lỗi (tô đỏ) sẽ không được nhập. Chị gửi các dòng đỏ cho Claude sửa, hoặc bấm "Nhập" để nhập trước các câu hợp lệ.`:`Cả ${xi.rows.length} câu hợp lệ. Chị xem lại rồi bấm "Nhập ${xi.rows.length} câu".`);
+ draw();
+}
+async function xiAct(a,b){
+ if(a==="xiCheck")return xiCheck(($("#xiText").value||"").trim(),null);
+ if(a==="xiClear"){xi.rows=null;xi.name=null;delete lmsg.xi;const t=$("#xiText"),f=$("#xiFile");if(t)t.value="";if(f)f.value="";return draw();}
+ if(a==="xiAll"){xi.all=!xi.all;return draw();}
+ if(a==="xiGo"){const ok=(xi.rows||[]).filter(r=>!r.errs.length).map(r=>r.rec);if(!ok.length)return;
+  b.disabled=true;
+  try{const r=await rpc("anh_import_items",{p_items:ok});const skip=xi.rows.length-ok.length;
+   say("xi",true,`Đã nhập ${r.inserted} câu mới${r.updated?`, cập nhật ${r.updated} câu đã có`:""}${skip?`; bỏ qua ${skip} câu lỗi`:""}. Các em thấy câu từ lần mở web sau.`);
+   xi.rows=null;xi.name=null;const t=$("#xiText"),f=$("#xiFile");if(t)t.value="";if(f)f.value="";}
+  catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));say("xi",false,xiErrText(e));}
+  return xiLoadList();}
+ if(a==="xiToggle"){const id=b.dataset.id,on=b.dataset.on==="1";b.disabled=true;
+  try{await rpc("anh_set_item_active",{p_id:id,p_active:on});say("xi",true,on?`Đã bật lại câu ${id}.`:`Đã tắt câu ${id}: các em không gặp câu này nữa từ lần mở web sau.`);}
+  catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));say("xi",false,e.code==="not_found"?`Không thấy câu ${id} trên máy chủ. Chị bấm Làm mới rồi thử lại.`:xiErrText(e));}
+  return xiLoadList();}
+}
+function xiFile(x){const f=x.files[0],rd=new FileReader();
+ rd.onload=()=>{const t=String(rd.result||"");const box=$("#xiText");if(box)box.value=t;xiCheck(t.trim(),f.name);};
+ rd.onerror=()=>{say("xi",false,"Không đọc được file này. Chị mở file bằng Notepad, copy hết rồi dán vào ô bên dưới.");draw();};
+ rd.readAsText(f,"utf-8");}
 
 /* ---------- 5.2 Kế hoạch tuần ---------- */
 function specText(a){
@@ -3982,6 +4274,7 @@ function dailyGridHTML(){
 function loopAct(a,b){
  const id=b.dataset.id;
  if(a==="imp")return doImport(b);
+ if(a.indexOf("xi")===0)return xiAct(a,b);
  if(a==="jump"){const x=document.getElementById(b.dataset.to);if(x)x.scrollIntoView({behavior:"smooth",block:"start"});return;}
  if(a==="planOk")return doAct(b,"plan",async()=>{await rpc("anh_decide_plan",{p_id:id,p_status:"active"});return"Đã duyệt. Bài giao gắn với việc này (nếu có) cũng được giao.";});
  if(a==="planDrop")return doAct(b,"plan",async()=>{await rpc("anh_decide_plan",{p_id:id,p_status:"dropped"});return"Đã bỏ việc này.";});
@@ -4002,6 +4295,7 @@ function loopAct(a,b){
 function loopChange(e){
  const x=e.target;
  if(x.id==="planAll"){lopt.planAll=x.checked;return draw();}
+ if(x.id==="xiFile"&&x.files&&x.files[0])return xiFile(x);
  if(x.id==="impFile"&&x.files&&x.files[0]){const f=x.files[0],rd=new FileReader();
   rd.onload=()=>{$("#impText").value=String(rd.result||"");say("imp",true,`Đã đọc file ${f.name} (${Math.max(1,Math.round(f.size/1024))} KB). Chị bấm "Nhập vào hệ thống".`);
    const m=document.querySelector('[data-msg="imp"]'),box=$("#sImport");if(m)m.outerHTML=msgHTML("imp");else if(box)box.insertAdjacentHTML("beforeend",msgHTML("imp"));};

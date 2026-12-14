@@ -13,7 +13,7 @@ const DSTOP=new Set(("a an the is are am be was were been isn't aren't wasn't we
  "to of in on at into i you he she it we they me him her us them my your his its our their it's i'm you're he's she's "+
  "we're they're there's that's this that these those there and or but so too very not no than as more most less least "+
  "some any much many how what where when why which who whose v-ing").split(" "));
-const DOFF_SK={PRON:"phát âm",STRESS:"trọng âm",PRS:"phát âm",PODD:"phát âm",STR:"trọng âm",WF:"từ loại",WF4:"từ loại",ADJ:"từ loại",SIGN:"nghĩa biển báo"};
+const DOFF_SK={PRON:"phát âm",STRESS:"trọng âm",PRS:"phát âm",PODD:"phát âm",STR:"trọng âm",WF:"từ loại",WF4:"từ loại",ADJ:"từ loại",SIGN:"nghĩa biển báo",LISTEN:"bài nghe"};  // 14/12: câu nghe không tra từ (lộ đáp án)
 const DVI=/[À-ỹĐđ]/;
 const DINT=[10*60*1000,1*DAY,3*DAY,7*DAY,14*DAY,30*DAY];  // ôn cách quãng: hộp 0 → 10 phút; nhớ rồi → 1, 3, 7, 14, 30 ngày
 const DX={on:true,pol:null,toks:null,pop:null,ctx:null,rev:null};
@@ -26,6 +26,7 @@ function dWords(s){return(dLow(s).replace(/\[|\]/g,"").match(/[a-z]+(?:['-][a-z]
 function dictPolicy(it){
  if(!it)return{off:"Không có câu"};
  if(DOFF_SK[it.s])return{off:"Câu hỏi về "+DOFF_SK[it.s]+" nên không tra từ."};
+ if(it.audio)return{off:"Câu hỏi về bài nghe nên không tra từ."};
  if(/câu có nghĩa/i.test(it.q||""))return{off:"Câu hỏi về nghĩa của câu nên không tra từ."};
  const block=new Set(),phr=[];
  const add=s=>{const w=dWords(s);if(!w.length||w.length>3)return;if(w.length===1)block.add(w[0]);else phr.push(w);};

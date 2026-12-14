@@ -80,7 +80,9 @@ def target(it):
 def find_dups(items, passages):
     """items: các câu còn hiện. Trả về danh sách (mã 1, mã 2, lý do)."""
     out = []
-    used_pas = sorted({it["pas"] for it in items if it.get("pas")})
+    # câu Nghe (14/12): "đoạn văn" chỉ là lệnh chung của đề ("Listen and choose True or False.") — bài nghe khác nhau ở file
+    # âm thanh, không ở lệnh; trùng bài nghe kiểm ở test_listen.py (mỗi file âm thanh một đề nguồn)
+    used_pas = sorted({it["pas"] for it in items if it.get("pas") and not it.get("audio")})
     pt = {k: toks(passages[k]) for k in used_pas}
     for a, b in itertools.combinations(used_pas, 2):
         if jac(pt[a], pt[b]) >= PAS_J:
