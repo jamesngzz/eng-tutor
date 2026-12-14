@@ -268,7 +268,7 @@ function examMenu(){
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">${starsOn("examSet","examSetBonus")?`Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.`:"Em thích dạng nào thì làm dạng đó trước. Bộ dạng đề là phần luyện thêm, không có sao. Câu em đã làm trong 3 ngày qua không ra lại."}</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
- ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
+ ${[0,1,2,3,4,5,7].filter(i=>PARTS[i]&&EXAM_SK.some(sk=>SKILLS[sk].p===i)).map(i=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️","","🎧"][i]}</span>${esc(PARTS[i])}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
 function startSet(sk){
  pracScope="exam";sessionCount=0;force=null;

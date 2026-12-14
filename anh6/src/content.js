@@ -1,7 +1,7 @@
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
-const PARTS=["Ngữ âm","Từ vựng – Ngữ pháp","Giao tiếp – Biển báo","Đọc hiểu","Tìm lỗi sai","Viết","Kiến thức ngữ pháp"];
+const PARTS=["Ngữ âm","Từ vựng – Ngữ pháp","Giao tiếp – Biển báo","Đọc hiểu","Tìm lỗi sai","Viết","Kiến thức ngữ pháp","Nghe"];  // 14/12: thêm phần Nghe (chỉ số 7; 6 vẫn là mục kiến thức)
 const SKILLS={
  PRON:{n:"Phát âm (gạch chân)",p:0,w:0.5,hint:"Đọc to từng từ, chỉ nghe phần gạch chân. Đuôi -s/-es: /s/ sau âm vô thanh p,t,k,f; /ɪz/ sau s,x,sh,ch,ce,ge; còn lại /z/."},
  STRESS:{n:"Trọng âm 2 âm tiết",p:0,w:0.5,hint:"Phần lớn danh từ, tính từ 2 âm tiết nhấn âm 1 (PENcil, HAPpy). Phần lớn động từ 2 âm tiết nhấn âm 2 (enJOY, beGIN, exPLORE)."},
@@ -22,7 +22,8 @@ const SKILLS={
  ERR:{n:"Tìm lỗi sai (A, B, C, D)",p:4,w:0.5,hint:"Kiểm tra lần lượt 4 phần gạch chân: chủ ngữ – động từ có hợp nhau không, dấu hiệu thì, much/many, some/any, giới từ, tính từ/trạng từ."},
  W_CUE:{n:"Viết câu từ gợi ý",p:5,w:0.75,hint:"Chia động từ theo chủ ngữ và dấu hiệu thì; thêm be, a/the, to khi cần. Kiểm tra lại: đủ chủ ngữ + động từ chưa?"},
  W_ORDER:{n:"Sắp xếp từ thành câu",p:5,w:0.75,hint:"Tìm chủ ngữ trước, rồi động từ, rồi phần còn lại. Câu hỏi: từ để hỏi + trợ động từ/be + chủ ngữ."},
- W_RW:{n:"Viết lại câu giữ nguyên nghĩa",p:5,w:0.5,hint:"'It is a bad idea to…' → You shouldn't…; 'It is against the rules…' → You mustn't…; đổi chủ ngữ trong so sánh thì đổi tính từ ngược nghĩa (taller ↔ shorter)."}
+ W_RW:{n:"Viết lại câu giữ nguyên nghĩa",p:5,w:0.5,hint:"'It is a bad idea to…' → You shouldn't…; 'It is against the rules…' → You mustn't…; đổi chủ ngữ trong so sánh thì đổi tính từ ngược nghĩa (taller ↔ shorter)."},
+ LISTEN:{n:"Nghe",p:7,w:0.5,hint:"Đọc trước câu hỏi, gạch từ khoá (tên, số, nơi chốn) rồi mới bấm nghe. Câu Đúng/Sai: chỉ cần một chi tiết khác bài nghe (con số, hướng, một hay nhiều) là Sai. Chưa chắc thì bấm Nghe lại rồi mới chọn."}  // 14/12: trọng số 0,5 (thấp, ghi ở PLAN)
 };
 const SK_ORDER=Object.keys(SKILLS);
 
