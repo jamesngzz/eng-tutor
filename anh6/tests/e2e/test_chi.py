@@ -1,6 +1,6 @@
 """e2e trang chị (chi.html, chỉ đọc) trên Supabase local + build/local/chi.html.
 Cần `supabase start`, seed.local.sql (chị test chi@test.local) và migration 170. Bỏ qua nếu Supabase local không chạy."""
-import csv, io, json, urllib.error, urllib.request
+import csv, datetime, io, json, time, urllib.error, urllib.request, uuid
 import pytest
 
 from legacy_runner import ANH6
@@ -101,3 +101,156 @@ def test_student_bundle_has_no_link_to_chi():
         if f.exists():
             assert "chi.html" not in f.read_text(encoding="utf-8")
     assert "chi.html" not in (ANH6 / "src" / "shell.html").read_text(encoding="utf-8")
+
+
+# ================= T-027 mục 5: tab "Vòng học tuần" =================
+# Dữ liệu seed (plan/paper) trỏ tới A6-01..A6-04 thật trên local. Để không đụng test của người khác chạy cùng DB,
+# mọi id (uuid việc dạy/bài giao/ghi chú, mã buổi, mã câu giấy) được đổi sang id riêng của test này, và dọn sạch khi xong.
+SEED = ANH6 / "t027-v2" / "seed"
+DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+
+
+@pytest.fixture
+def db():
+    psycopg2 = pytest.importorskip("psycopg2")
+    try:
+        c = psycopg2.connect(DB_URL)
+    except Exception:
+        pytest.skip("Postgres local chưa chạy")
+    c.autocommit = True
+    yield c
+    c.close()
+
+
+def q(db, sql, *a):
+    with db.cursor() as cur:
+        cur.execute(sql, a)
+        return cur.fetchall() if cur.description else None
+
+
+def until(fn, timeout=15, what="điều kiện"):
+    """Chờ bằng Python (CSP chặn wait_for_function dùng eval)."""
+    t0 = time.time()
+    while True:
+        v = fn()
+        if v:
+            return v
+        if time.time() - t0 > timeout:
+            raise AssertionError("hết giờ chờ: " + what)
+        time.sleep(0.2)
+
+
+def vn_today():
+    return (datetime.datetime.utcnow() + datetime.timedelta(hours=7)).date()
+
+
+def open_vong(pg, chi_url):
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    chi_login(pg, chi_url)
+    pg.wait_for_selector(".grid2 .stu")
+    pg.click("button:has-text('Vòng học tuần')")
+    pg.wait_for_selector("#sImport")
+    pg.wait_for_selector("#sDaily")
+
+
+def import_text(pg, obj, tmp_path, name):
+    f = tmp_path / name
+    f.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+    pg.set_input_files("#impFile", str(f))
+    until(lambda: pg.input_value("#impText").startswith("{"), what="đọc file vào ô")
+    pg.click("button:has-text('Nhập vào hệ thống')")
+    pg.wait_for_selector('[data-msg="imp"]:has-text("Đã nhập")')
+    return pg.inner_text('[data-msg="imp"]')
+
+
+def remap_plan():
+    p = json.loads((SEED / "plan_2026-w51.json").read_text(encoding="utf-8"))
+    m = lambda u: str(uuid.uuid5(uuid.UUID(u), "chi-e2e")) if u else u
+    for x in p["plan_items"] + p["assignments"] + p["observations"]:
+        x["id"] = m(x["id"])
+    for a in p["assignments"]:
+        a["plan_item_id"] = m(a.get("plan_item_id"))
+    return p
+
+
+def test_vong_import_errors(page, chi_url):
+    pg = page()
+    open_vong(pg, chi_url)
+    pg.click("button:has-text('Nhập vào hệ thống')")
+    pg.wait_for_selector('[data-msg="imp"]:has-text("chọn file hoặc dán")')
+    pg.fill("#impText", "{không phải json")
+    pg.click("button:has-text('Nhập vào hệ thống')")
+    pg.wait_for_selector('[data-msg="imp"]:has-text("không phải JSON hợp lệ")')
+    pg.fill("#impText", '{"foo": 1}')
+    pg.click("button:has-text('Nhập vào hệ thống')")
+    pg.wait_for_selector('[data-msg="imp"]:has-text("không có khoá answers")')
+
+
+def test_vong_plan_import_decide_and_daily(page, chi_url, chi, db, tmp_path):
+    p = remap_plan()
+    pids = [x["id"] for x in p["plan_items"]]
+    aids = [x["id"] for x in p["assignments"]]
+    oids = [x["id"] for x in p["observations"]]
+    made_ses = not q(db, "select 1 from class_sessions where id = 'anh6-2026-12-13'")
+    if made_ses:  # ghi chú trong file trỏ tới buổi 13/12 (khoá ngoại) — bình thường chị nhập bài giấy trước
+        q(db, "insert into class_sessions (id, app, held_on, starts_at) values ('anh6-2026-12-13','anh6-hk1','2026-12-13','2026-12-13T08:00:00+07')")
+    # ngày chưa có bài viết của A6-04 trong 6 ngày qua
+    day = None
+    for k in range(1, 7):
+        d = (vn_today() - datetime.timedelta(days=k)).isoformat()
+        if not q(db, "select 1 from star_ledger where student_code='A6-04' and reason_key=%s", "home:" + d):
+            day = d
+            break
+    assert day
+    try:
+        pg = page()
+        open_vong(pg, chi_url)
+        txt = import_text(pg, p, tmp_path, "plan_test.json")
+        assert "20 việc dạy, 8 bài giao, 5 ghi chú" in txt, txt
+        pg.wait_for_selector(f'tr[data-plan="{pids[0]}"]')
+        assert pg.locator('#sPlan tr[data-plan][data-status="proposed"]').count() >= 20
+        assert pg.locator("#sPlan tr[data-asg]").count() >= 8
+        # nhập lại: không trùng
+        txt = import_text(pg, p, tmp_path, "plan_test.json")
+        assert "20 việc dạy, 8 bài giao, 0 ghi chú" in txt, txt
+        # duyệt việc 1, bỏ việc 2
+        pg.click(f'tr[data-plan="{pids[0]}"] button:has-text("Duyệt")')
+        pg.wait_for_selector(f'tr[data-plan="{pids[0]}"][data-status="active"]')
+        pg.click(f'tr[data-plan="{pids[1]}"] button:has-text("Bỏ")')
+        pg.wait_for_selector('[data-msg="plan"]:has-text("Đã bỏ")')
+        assert pg.locator(f'tr[data-plan="{pids[1]}"]').count() == 0, "việc đã bỏ ẩn khi chưa bật 'Hiện cả'"
+        pg.check("#planAll")
+        pg.wait_for_selector(f'tr[data-plan="{pids[1]}"][data-status="dropped"]')
+        st = dict(q(db, "select id::text, status from plan_items where id = any(%s::uuid[])", pids[:2]))
+        assert st == {pids[0]: "active", pids[1]: "dropped"}, st
+        # bài giao không gắn việc dạy: duyệt riêng, bỏ riêng
+        pg.click(f'tr[data-asg="{aids[0]}"] button:has-text("Duyệt")')
+        pg.wait_for_selector(f'tr[data-asg="{aids[0]}"][data-status="active"]')
+        pg.click(f'tr[data-asg="{aids[1]}"] button:has-text("Bỏ")')
+        pg.wait_for_selector(f'tr[data-asg="{aids[1]}"][data-status="cancelled"]')
+        st = dict(q(db, "select id::text, status from assignments where id = any(%s::uuid[])", aids[:3]))
+        assert st == {aids[0]: "active", aids[1]: "cancelled", aids[2]: "draft"}, st
+        # chốt kết quả việc đang làm
+        pg.select_option(f"#oc-{pids[0]}", "improved")
+        pg.fill(f"#on-{pids[0]}", "Đúng 5/6 câu off/out")
+        pg.click(f'tr[data-plan="{pids[0]}"] button:has-text("Chốt")')
+        pg.wait_for_selector(f'tr[data-plan="{pids[0]}"][data-status="done"]')
+        assert q(db, "select status, outcome, outcome_note from plan_items where id=%s", pids[0]) == [("done", "improved", "Đúng 5/6 câu off/out")]
+        # hằng ngày: lưới 4 em × 7 ngày, bấm "Đã nhận bài viết" → +1 một lần
+        assert pg.locator("#sDaily td[data-cell]").count() == 4 * 7
+        cell = f'#sDaily td[data-cell="A6-04|{day}"]'
+        pg.click(cell + ' button:has-text("Đã nhận bài viết")')
+        pg.wait_for_selector('[data-msg="daily"]:has-text("+1 ★")')
+        pg.wait_for_selector(cell + ' :text("Đã nộp bài viết")')
+        assert pg.locator(cell + " button").count() == 0
+        assert chi.ledger("A6-04").get("home:" + day) == 1
+        assert chi.rpc("anh_grant_home", p_code="A6-04", p_day=day) == 0, "bấm lần hai không cộng"
+        assert q(db, "select count(*) from star_ledger where student_code='A6-04' and reason_key=%s", "home:" + day) == [(1,)]
+    finally:
+        q(db, "delete from assignments where id = any(%s::uuid[])", aids)
+        q(db, "delete from plan_items where id = any(%s::uuid[])", pids)
+        q(db, "delete from observations where id = any(%s::uuid[])", oids)
+        q(db, "delete from events where student_code='A6-04' and kind='paper_home_received' and cid = md5('home:A6-04:' || %s)::uuid::text", day)
+        q(db, "delete from star_ledger where student_code='A6-04' and reason_key=%s", "home:" + day)
+        if made_ses:
+            q(db, "delete from class_sessions where id='anh6-2026-12-13' and not exists (select 1 from paper_items where session_id='anh6-2026-12-13') and not exists (select 1 from observations where session_id='anh6-2026-12-13')")
