@@ -529,7 +529,9 @@ async function doAct(b,sec,fn){
 }
 function vongHTML(){
  if(!st.loop)return`<div class="mut" style="padding:30px 0">Đang tải dữ liệu vòng học…</div>`;
- return importHTML()+planHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
+ const J=[["sImport","Nhập file"],["sPlan","Kế hoạch"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
+ return`<div class="sec-sub" style="margin-top:10px">${J.map(([i,t])=>`<button class="link" data-act="jump" data-to="${i}">${t}</button>`).join(" · ")}</div>`+
+  importHTML()+planHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
 }
 
 /* ---------- 5.1 Nhập file từ Claude ---------- */
@@ -631,6 +633,7 @@ function dailyGridHTML(){
 function loopAct(a,b){
  const id=b.dataset.id;
  if(a==="imp")return doImport(b);
+ if(a==="jump"){const x=document.getElementById(b.dataset.to);if(x)x.scrollIntoView({behavior:"smooth",block:"start"});return;}
  if(a==="planOk")return doAct(b,"plan",async()=>{await rpc("anh_decide_plan",{p_id:id,p_status:"active"});return"Đã duyệt. Bài giao gắn với việc này (nếu có) cũng được giao.";});
  if(a==="planDrop")return doAct(b,"plan",async()=>{await rpc("anh_decide_plan",{p_id:id,p_status:"dropped"});return"Đã bỏ việc này.";});
  if(a==="planClose"){const oc=$("#oc-"+CSS.escape(id)),on=$("#on-"+CSS.escape(id));
@@ -655,6 +658,163 @@ function loopChange(e){
   rd.onerror=()=>{say("imp",false,"Không đọc được file này. Chị mở file bằng Notepad, copy hết rồi dán vào ô bên dưới.");draw();};
   rd.readAsText(f,"utf-8");return;}
  if(typeof loopChangeM2==="function")loopChangeM2(e);
+}
+
+/* ---------- M2: bài giấy, mức thạo, ghi chú, xuất dữ liệu tuần ---------- */
+const VER={R:"Đúng",P:"Đúng một phần",W:"Sai",B:"Bỏ trống",X:"Lạc đề"};
+const VERC={R:"s-ok",P:"s-self",W:"s-tea",B:"s-na",X:"s-na"};
+const PMODE={paper_check:"Kiểm đầu buổi",paper_practice:"Luyện trên lớp",paper_exit:"Phiếu cuối buổi",paper_free:"Tự đặt câu",paper_home:"Bài viết ở nhà",web_check:"Câu kiểm web"};
+const CONF={H:["đọc chắc","s-ok"],M:["đọc chưa chắc","yel"],L:["khó đọc","red"]};
+const OBK={attitude:"Thái độ",motivation:"Động lực",interest:"Sở thích",strategy:"Chiến lược",other:"Khác"};
+const pp={ses:null,all:false,mxAll:false};
+function paperPick(id){pp.ses=id;pp.all=false;}
+async function loadLoopM2(){
+ const [lvl,obs,sessions,errc]=await Promise.all([getAll("v_anh_kp_level?select=*"),get("observations?select=*&order=created_at.desc&limit=500"),
+  get("class_sessions?select=id,held_on,title&app=eq.anh6-hk1&order=held_on.desc,id.desc"),get("error_codes?select=code,name,a2&order=code")]);
+ Object.assign(st.loop,{lvl,obs,sessions,errc});
+ if(pp.ses&&!sessions.some(s=>s.id===pp.ses))pp.ses=null;
+ if(!pp.ses&&sessions[0])pp.ses=sessions[0].id;
+ const rows=pp.ses?await getAll(`paper_staging?select=*,paper_items!inner(session_id,sheet,section,no,minute_offset,mode,theory_visible,kp,type,prompt,answer_key)&paper_items.session_id=eq.${encodeURIComponent(pp.ses)}`):[];
+ rows.sort((a,b)=>a.student_code.localeCompare(b.student_code)||(a.paper_items.minute_offset-b.paper_items.minute_offset)||a.item_id.localeCompare(b.item_id,undefined,{numeric:true}));
+ st.loop.paper=rows;
+}
+function vongM2HTML(){return paperHTML()+matrixHTML()+notesHTML()+exportHTML();}
+const flagged=r=>(r.status==="draft"&&(r.conf!=="H"||r.mark_conflict))||r.edited_by==="teacher";
+
+/* 5.3 Bài giấy */
+function paperRow(r){
+ const it=r.paper_items,id=h(r.id),cf=CONF[r.conf]||CONF.H,ro=r.status==="rejected";
+ const act=r.status==="draft"?`<div class="acts"><button class="pri" data-act="psSave" data-id="${id}">Lưu</button><button data-act="psReject" data-id="${id}">Bỏ dòng</button></div>`
+  :r.status==="confirmed"?`<span class="chip grn">Đã ghi</span><div class="acts"><button data-act="psAmend" data-id="${id}">Lưu sửa</button></div>`:'<span class="chip s-na">Đã bỏ dòng</span>';
+ return`<tr data-ps="${id}" data-status="${h(r.status)}" data-em="${h(r.student_code)}"><td><b>${h(r.student_code)}</b></td>
+ <td><b>${h(it.sheet)} · ${h(it.no)}</b><div class="mut small">${h(PMODE[it.mode]||it.mode)} · ${it.theory_visible?"có lý thuyết":"không lý thuyết"}</div><div class="mut small">${h(r.item_id)}</div></td>
+ <td>${kpLabel(it.kp)}</td><td class="qcell">${h(it.prompt||"")}<div class="small">Đáp án: <b>${h(it.answer_key||"—")}</b></div></td>
+ <td class="qcell">${h(r.response||"—")}${r.self_fix?' <span class="tag s-mas">em tự sửa</span>':""}</td><td class="qcell">${h(r.teacher_mark||"")}</td>
+ <td><span class="chip ${cf[1]}">${h(cf[0])}</span>${r.mark_conflict?'<div><span class="chip red">dấu chị chấm khác đáp án</span></div>':""}${r.edited_by==="teacher"?'<div><span class="tag s-mas">chị đã sửa</span></div>':""}${r.note?`<div class="mut small">${h(r.note)}</div>`:""}</td>
+ <td><select id="pv-${id}" data-keep ${ro?"disabled":""} aria-label="Kết quả">${Object.keys(VER).map(k=>`<option value="${k}" ${r.verdict===k?"selected":""}>${k} · ${VER[k]}</option>`).join("")}</select></td>
+ <td><input id="pe-${id}" data-keep ${ro?"disabled":""} list="errcList" value="${h((r.error_codes||[]).join(", "))}" placeholder="mã lỗi, cách nhau dấu phẩy" style="width:150px"></td>
+ <td><input id="pn-${id}" data-keep ${ro?"disabled":""} placeholder="ghi chú" style="width:140px"></td><td>${act}</td></tr>`;
+}
+function paperHTML(){
+ const L=st.loop,rows=L.paper||[],ses=L.sessions||[];
+ const n=k=>rows.filter(r=>r.status===k).length,need=rows.filter(r=>r.status==="draft"&&(r.conf!=="H"||r.mark_conflict)).length;
+ const show=pp.all?rows:rows.filter(flagged),drafts=n("draft");
+ return`<h2>Bài giấy</h2><div class="card" id="sPaper">
+ ${ses.length?`<div class="sec-sub"><label class="small" style="font-weight:700">Buổi <select id="paperSes">${ses.map(s=>`<option value="${h(s.id)}" ${s.id===pp.ses?"selected":""}>${h(dm(String(s.held_on).slice(0,10)))} · ${h(s.title||s.id)}</option>`).join("")}</select></label>
+ <span class="small">${rows.length} câu · <b>${need} dòng cần chị xem</b> · chờ xác nhận ${drafts} · đã ghi ${n("confirmed")} · đã bỏ ${n("rejected")}</span><span style="flex:1"></span>
+ <button data-act="psAll">${pp.all?"Chỉ xem dòng cần xem":"Xem tất cả ("+rows.length+")"}</button>
+ <button class="pri" data-act="psConfirm" ${drafts?"":"disabled"}>${drafts?`Xác nhận cả buổi (${drafts} câu)`:"Đã xác nhận cả buổi"}</button></div>
+ <div class="mut small">Mặc định chỉ hiện dòng Claude đọc chưa chắc hoặc dấu chị chấm khác đáp án (và dòng chị đã sửa). Sửa kết quả / mã lỗi rồi bấm Lưu; dòng đã ghi vẫn sửa được (Lưu sửa ghi thêm bản sửa, không xoá bản cũ).</div>${msgHTML("paper")}
+ <datalist id="errcList">${(L.errc||[]).map(e=>`<option value="${h(e.code)}">${h(e.name)}</option>`).join("")}</datalist>
+ <div class="scroll" id="scPaper" style="margin-top:8px"><table class="dt"><tr><th>Em</th><th>Câu</th><th>Mục</th><th>Đề · đáp án</th><th>Em viết</th><th>Dấu chị chấm</th><th>Đọc ảnh</th><th>Kết quả</th><th>Mã lỗi</th><th>Ghi chú</th><th></th></tr>
+ ${show.map(paperRow).join("")||`<tr><td colspan="11" class="mut">${rows.length?"Không còn dòng nào cần xem. Bấm Xem tất cả để xem cả buổi.":"Buổi này chưa có dòng nào."}</td></tr>`}</table></div>`
+ :`<div class="mut">Chưa có buổi nào. Chị nhập file paper_*.json ở phần Nhập file từ Claude.</div>${msgHTML("paper")}`}</div>`;
+}
+function readPatch(id){
+ const v=$("#pv-"+CSS.escape(id)).value,codes=($("#pe-"+CSS.escape(id)).value||"").split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+ const note=($("#pn-"+CSS.escape(id)).value||"").trim(),known=new Set((st.loop.errc||[]).map(e=>e.code));
+ const bad=codes.filter(c=>!known.has(c));
+ if(bad.length)throw{local:"Mã lỗi "+bad.join(", ")+" không có trong danh mục. Chị chọn mã trong danh sách gợi ý khi gõ, hoặc để trống."};
+ const p={verdict:v,error_codes:[...new Set(codes)]};if(note)p.note=note;return p;
+}
+async function psAct(b,fn,okMsg){
+ const id=b.dataset.id;let patch;
+ try{patch=readPatch(id);}catch(e){say("paper",false,e.local);return draw();}
+ return doAct(b,"paper",async()=>{await rpc(fn,{p_id:id,p_patch:patch});const n=$("#pn-"+CSS.escape(id));if(n)n.value="";return okMsg;});
+}
+
+/* 5.5 Mức thạo */
+function matrixHTML(){
+ const L=st.loop,mem=members(),lv={};(L.lvl||[]).forEach(x=>lv[x.student_code+"|"+x.kp]=x);
+ const codes=mem.map(r=>r.student_code),kps=(L.kps||[]).filter(k=>pp.mxAll||codes.some(c=>lv[c+"|"+k.code]));
+ const cell=(r,k)=>{const x=lv[r.student_code+"|"+k.code],l=x?+x.level:0;
+  if(k.scope==="clc"&&!r.clc&&!x)return`<td class="c mut small" data-mx="${h(r.student_code)}|${h(k.code)}">ngoài CLC</td>`;
+  const tip=x?`${r.student_code} · ${k.name}: ${LV[l][0]} · web đúng ${x.n_web_r}/${x.n_web} · giấy đúng ${x.n_paper_r}/${x.n_paper}${x.last_fail?" · sai không hỗ trợ gần nhất "+dt(x.last_fail):""}`:`${r.student_code} · ${k.name}: chưa có bằng chứng`;
+  return`<td class="c ${LV[l][1]}" data-mx="${h(r.student_code)}|${h(k.code)}" data-level="${l}" data-tip="${h(tip)}">${l}${x&&x.paper_failed_once&&l<2?' <span title="đã sai trên giấy/câu kiểm">!</span>':""}</td>`;};
+ return`<h2>Mức thạo</h2><div class="card" id="sMastery">
+ <div class="sec-sub">${LV.map(x=>`<span class="chip ${x[1]}">${h(x[0])}</span>`).join("")}<span style="flex:1"></span><label class="small"><input type="checkbox" id="mxAll" ${pp.mxAll?"checked":""}> Hiện cả mục chưa có dữ liệu</label></div>
+ <div class="mut small">Thay cho "Nghi thạo (web)" ở thẻ từng em: chỉ câu giấy không có lý thuyết (hoặc câu kiểm đầu nhiệm vụ trên web) mới đưa một mục lên mức 2 trở lên; lần sai không hỗ trợ gần nhất xoá mọi lần đúng trước nó. Rê chuột vào ô để xem số câu.</div>
+ ${kps.length?`<div class="scroll" style="margin-top:8px"><table class="dt mx"><tr><th>Mục</th>${mem.map(r=>`<th style="text-align:center">${h(r.student_code)}${r.clc?' <span class="tag s-mas">CLC</span>':""}</th>`).join("")}</tr>
+ ${kps.map(k=>`<tr><td>${kpLabel(k.code)}</td>${mem.map(r=>cell(r,k)).join("")}</tr>`).join("")}</table></div>`:'<div class="mut" style="margin-top:8px">Chưa có dữ liệu mức thạo.</div>'}</div>`;
+}
+
+/* 5.6 Ghi chú */
+function notesHTML(){
+ const L=st.loop,mem=members();
+ return`<h2>Ghi chú về từng em</h2><div class="card" id="sNotes">${msgHTML("notes")}<div class="grid2" style="margin-top:6px">
+ ${mem.map(r=>{const c=h(r.student_code),list=(L.obs||[]).filter(o=>o.student_code===r.student_code);
+  const li=o=>`<li class="small"><span class="tag s-mas">${h(OBK[o.kind]||o.kind)}</span> ${h(o.text)} <span class="mut">· ${dt(o.created_at)} · ${o.created_by==="teacher"?"chị":"Claude"}</span></li>`;
+  return`<div data-notes="${c}"><h3>${c}</h3><div class="acts"><select id="obk-${c}" data-keep aria-label="Loại ghi chú">${Object.keys(OBK).map(k=>`<option value="${k}">${OBK[k]}</option>`).join("")}</select>
+  <input id="obt-${c}" data-keep maxlength="500" placeholder="Chị ghi nhanh (tối đa 500 chữ)" style="flex:1;min-width:200px"><button class="pri" data-act="noteAdd" data-c="${c}">Lưu ghi chú</button></div>
+  <ul style="margin:8px 0 0;padding-left:18px">${list.slice(0,5).map(li).join("")||'<li class="small mut">Chưa có ghi chú.</li>'}</ul>
+  ${list.length>5?`<details><summary class="small" style="cursor:pointer">Xem thêm ${list.length-5} ghi chú cũ</summary><ul style="padding-left:18px">${list.slice(5).map(li).join("")}</ul></details>`:""}</div>`;}).join("")}</div></div>`;
+}
+
+/* 5.7 Copy dữ liệu tuần cho Claude */
+function exportHTML(){
+ return`<h2>Copy dữ liệu tuần cho Claude</h2><div class="card" id="sExport">
+ <div class="sec-sub"><label class="small" style="font-weight:700">Câu trả lời từ ngày <input type="date" id="expFrom" data-keep value="${addDays(todayVN(),-6)}"></label>
+ <button class="pri" data-act="export">Copy dữ liệu tuần cho Claude</button></div>
+ <div class="mut small">Gồm mức thạo, câu trả lời web + giấy từ ngày chọn, kế hoạch, hằng ngày, ghi chú, bài giao và số câu tự gõ em chưa gặp ở từng mục (để Claude soạn thêm câu). Không có em test A6-99. Dán vào chat của project Claude.</div>
+ ${msgHTML("export")}<textarea id="expOut" rows="6" readonly spellcheck="false" style="display:none"></textarea></div>`;
+}
+async function buildExport(from){
+ const mem=members(),codes=mem.map(r=>r.student_code),inQ=`student_code=in.(${codes.map(encodeURIComponent).join(",")})`,fromTs=encodeURIComponent(from+"T00:00:00+07:00");
+ if(!codes.length)return null;
+ const [lvl,ans,evs,plan,days,obs,asg,seen]=await Promise.all([
+  getAll(`v_anh_kp_level?select=*&${inQ}&order=student_code,kp`),
+  getAll(`v_anh_answers_all?select=student_code,cid,ts,source,mode,item_id,kp,skill,theory_visible,verdict,error_codes,cause,amended,seen_before&${inQ}&ts=gte.${fromTs}&order=ts`),
+  getAll(`events?select=cid,student_code,resps:payload->resps,key:payload->>key&kind=eq.answer&${inQ}&ts=gte.${fromTs}`),
+  getAll(`v_anh_plan_board?select=*&${inQ}&order=student_code,start_on`),
+  getAll(`v_anh_mission_days?select=*&${inQ}&ngay=gte.${from}&order=student_code,ngay`),
+  getAll(`observations?select=student_code,session_id,kind,text,created_by,created_at&${inQ}&order=created_at`),
+  getAll(`assignments?select=*&${inQ}&order=student_code,start_on`),
+  getAll(`v_anh_answers_all?select=student_code,item_id&source=eq.web&${inQ}`)]);
+ const ev={};evs.forEach(e=>ev[e.student_code+"|"+e.cid]=e);
+ const answers=ans.map(a=>{const e=ev[a.student_code+"|"+a.cid]||{},r=Array.isArray(e.resps)?e.resps.filter(x=>x!=null&&x!==""):[];
+  return{em:a.student_code,ngay:dayVN(a.ts),ts:a.ts,source:a.source,mode:a.mode,id:a.item_id,kp:a.kp||null,skill:a.skill||null,verdict:a.verdict,
+   resp:r.map(String).join(" → "),key:e.key||null,error_codes:a.error_codes||[],cause:a.cause||null,theory_visible:a.theory_visible,seen_before:a.seen_before,amended:a.amended};});
+ // item_pool: mỗi em × mục, số câu tự gõ (txt / err / ord, không tính trắc nghiệm) trong kho web mà em chưa gặp
+ const sn={};codes.forEach(c=>sn[c]=new Set());seen.forEach(x=>sn[x.student_code]&&sn[x.student_code].add(x.item_id));
+ const typed={};ITEMS.forEach(i=>{if(i.t!=="mcq"&&KPS[i.s])(typed[i.s]=typed[i.s]||[]).push(i.id);});
+ const item_pool=[];mem.forEach(r=>Object.keys(typed).forEach(kp=>{if(KPS[kp].clc&&!r.clc)return;
+  item_pool.push({em:r.student_code,kp,typed_total:typed[kp].length,unseen:typed[kp].filter(id=>!sn[r.student_code].has(id)).length});}));
+ return{app:"anh6-loop-export",v:1,generated_at:new Date().toISOString(),from,to:todayVN(),
+  students:mem.map(r=>({code:r.student_code,clc:!!r.clc})),kp_level:lvl,answers,plan_board:plan,mission_days:days,observations:obs,assignments:asg,item_pool};
+}
+async function doExport(b){
+ const from=$("#expFrom").value||addDays(todayVN(),-6);b.disabled=true;const old=b.textContent;b.textContent="Đang lấy dữ liệu…";
+ let x;try{x=await buildExport(from);}
+ catch(e){b.disabled=false;b.textContent=old;if(e.code==="not_logged_in")return loginScreen(errText(e));say("export",false,loopErr(e));return draw();}
+ b.disabled=false;b.textContent=old;
+ if(!x){say("export",false,"Không có em nào trong lớp để xuất. Chị kiểm tra danh sách em ở tab Theo dõi lớp.");return draw();}
+ const txt=JSON.stringify(x),nw=x.answers.filter(a=>a.source==="web").length,np=x.answers.length-nw;
+ window.CHI.lastExport=x;
+ let copied=false;try{await navigator.clipboard.writeText(txt);copied=true;}catch(e){}
+ say("export",copied,(copied?"Đã copy":"Trình duyệt không cho copy tự động. Chị bấm vào ô bên dưới, Ctrl+A rồi Ctrl+C để copy")+
+  ` dữ liệu từ ${dm(from)}: ${x.answers.length} câu (web ${nw}, giấy ${np}), ${x.kp_level.length} dòng mức thạo, ${x.plan_board.length} việc dạy, ${x.observations.length} ghi chú (${Math.round(txt.length/1024)} KB).`+(copied?" Chị dán vào chat của project Claude.":""));
+ draw();const o=$("#expOut");if(o){o.value=txt;o.style.display="block";if(!copied)o.select();}
+}
+
+function loopActM2(a,b){
+ const id=b.dataset.id;
+ if(a==="psAll"){pp.all=!pp.all;return draw();}
+ if(a==="psSave")return psAct(b,"anh_review_paper","Đã lưu dòng này. Dòng sẽ được ghi khi chị bấm Xác nhận cả buổi.");
+ if(a==="psAmend")return psAct(b,"anh_amend_paper","Đã lưu bản sửa. Mức thạo tính lại theo bản sửa.");
+ if(a==="psReject")return doAct(b,"paper",async()=>{await rpc("anh_review_paper",{p_id:id,p_patch:{status:"rejected"}});return"Đã bỏ dòng này: dòng không được ghi vào dữ liệu của em.";});
+ if(a==="psConfirm"){const rows=st.loop.paper||[],d=rows.filter(r=>r.status==="draft").length,need=rows.filter(r=>r.status==="draft"&&(r.conf!=="H"||r.mark_conflict)).length;
+  if(!confirm(`Ghi ${d} câu của buổi ${pp.ses} vào dữ liệu của các em?${need?`\nCòn ${need} dòng cần xem chị chưa sửa; các dòng này sẽ được ghi theo kết quả Claude đọc.`:""}\nSau khi ghi vẫn sửa được từng dòng.`))return;
+  return doAct(b,"paper",async()=>{const r=await rpc("anh_confirm_paper",{p_session:pp.ses});
+   return r.events?`Đã ghi ${r.events} câu vào dữ liệu các em, cộng ${r.stars} ★ sao bài giấy.`:`Không có câu mới cần ghi (buổi này đã xác nhận từ trước)${r.stars?`; cộng thêm ${r.stars} ★ còn thiếu`:""}.`;});}
+ if(a==="noteAdd"){const c=b.dataset.c,t=$("#obt-"+CSS.escape(c)),k=$("#obk-"+CSS.escape(c)),txt=(t.value||"").trim();
+  if(!txt){say("notes",false,`Chị gõ nội dung ghi chú cho ${c} trước rồi bấm Lưu.`);return draw();}
+  return doAct(b,"notes",async()=>{await rpc("anh_add_observation",{p_code:c,p_kind:k.value,p_text:txt,p_session:null});t.value="";return`Đã lưu ghi chú cho ${c}.`;});}
+ if(a==="export")return doExport(b);
+}
+function loopChangeM2(e){
+ const x=e.target;
+ if(x.id==="paperSes"){paperPick(x.value);return doAct(null,"paper",async()=>null);}
+ if(x.id==="mxAll"){pp.mxAll=x.checked;return draw();}
 }
 
 /* ---------- màn đăng nhập / không phải chị ---------- */

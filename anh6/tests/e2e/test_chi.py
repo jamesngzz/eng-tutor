@@ -254,3 +254,111 @@ def test_vong_plan_import_decide_and_daily(page, chi_url, chi, db, tmp_path):
         q(db, "delete from star_ledger where student_code='A6-04' and reason_key=%s", "home:" + day)
         if made_ses:
             q(db, "delete from class_sessions where id='anh6-2026-12-13' and not exists (select 1 from paper_items where session_id='anh6-2026-12-13') and not exists (select 1 from observations where session_id='anh6-2026-12-13')")
+
+
+SES = "anh6-2026-12-13-ct"   # buổi riêng của test (id thật: anh6-2026-12-13)
+
+
+def remap_paper():
+    p = json.loads((SEED / "paper_2026-12-13.json").read_text(encoding="utf-8"))
+    p["session"]["id"] = SES
+    for i in p["items"]:
+        i["id"] = "ct-" + i["id"]; i["session_id"] = SES
+    for a in p["answers"]:
+        a["item_id"] = "ct-" + a["item_id"]
+    return p
+
+
+def test_vong_paper_mastery_export(page, chi_url, chi, db, tmp_path):
+    p = remap_paper()
+    codes = ("A6-01", "A6-02", "A6-03")
+    before = set(q(db, "select student_code, reason_key from star_ledger where student_code = any(%s)", list(codes)))
+    try:
+        pg = page()
+        open_vong(pg, chi_url)
+        txt = import_text(pg, p, tmp_path, "paper_test.json")
+        assert "148 câu trên phiếu, 148 dòng" in txt and "12 dòng cần chị xem" in txt, txt
+        until(lambda: pg.input_value("#paperSes") == SES, what="chọn buổi vừa nhập")
+        assert pg.locator("#sPaper tr[data-ps]").count() == 12, "mặc định chỉ dòng cần xem"
+        pg.click("#sPaper button:has-text('Xem tất cả')")
+        until(lambda: pg.locator("#sPaper tr[data-ps]").count() == 148, what="xem tất cả 148 dòng")
+        pg.click("#sPaper button:has-text('Chỉ xem dòng cần xem')")
+        until(lambda: pg.locator("#sPaper tr[data-ps]").count() == 12, what="quay về 12 dòng")
+        # sửa một dòng nháp (A6-01 P1·02, đọc chưa chắc)
+        sid = q(db, "select id::text from paper_staging where item_id='ct-p2612-01-P102' and student_code='A6-01'")[0][0]
+        row = f'#sPaper tr[data-ps="{sid}"]'
+        pg.select_option(f"#pv-{sid}", "P")
+        pg.fill(f"#pe-{sid}", "nope_code")
+        pg.click(row + " button:has-text('Lưu')")
+        pg.wait_for_selector('[data-msg="paper"]:has-text("không có trong danh mục")')
+        ec = q(db, "select code from error_codes order by code limit 1")[0][0]
+        pg.fill(f"#pe-{sid}", ec.lower())
+        pg.click(row + " button:has-text('Lưu')")
+        pg.wait_for_selector('[data-msg="paper"]:has-text("Đã lưu dòng này")')
+        assert q(db, "select verdict, error_codes, edited_by, conf from paper_staging where id=%s", sid) == [("P", [ec], "teacher", "H")]
+        assert pg.locator(row).count() == 1, "dòng chị đã sửa vẫn hiện"
+        # xác nhận cả buổi
+        pg.click("#sPaper button:has-text('Xác nhận cả buổi (148 câu)')")
+        pg.wait_for_selector('[data-msg="paper"]:has-text("Đã ghi 148 câu")')
+        n_paper = lambda: len(chi.get("v_anh_answers_all?select=cid&source=eq.paper&item_id=like.ct-*"))
+        assert n_paper() == 148
+        assert pg.locator("#sPaper button:has-text('Đã xác nhận cả buổi')").is_disabled()
+        r = chi.rpc("anh_confirm_paper", p_session=SES)
+        assert r["events"] == 0 and r["stars"] == 0, r
+        assert n_paper() == 148
+        # sửa sau xác nhận → answer_amend, view theo bản sửa
+        pg.select_option(f"#pv-{sid}", "W")
+        pg.click(row + " button:has-text('Lưu sửa')")
+        pg.wait_for_selector('[data-msg="paper"]:has-text("Đã lưu bản sửa")')
+        v = chi.get("v_anh_answers_all?select=verdict,amended&item_id=eq.ct-p2612-01-P102&student_code=eq.A6-01")
+        assert v == [{"verdict": "W", "amended": True}], v
+        # mức thạo: ma trận có màu theo mức
+        mx = '#sMastery td[data-mx="A6-01|PHV"]'
+        pg.wait_for_selector(mx)
+        assert pg.get_attribute(mx, "data-level") == "2"
+        assert "lv2" in pg.get_attribute(mx, "class")
+        assert pg.locator("#sMastery td.lv1, #sMastery td.lv2, #sMastery td.lv3, #sMastery td.lv4").count() > 0
+        assert pg.locator("#sMastery tr").count() > 5
+        # xuất dữ liệu tuần
+        pg.click("button:has-text('Copy dữ liệu tuần cho Claude') >> nth=-1")
+        pg.wait_for_selector('[data-msg="export"]')
+        until(lambda: pg.input_value("#expOut").startswith("{"), what="JSON xuất")
+        x = json.loads(pg.input_value("#expOut"))
+        assert x["app"] == "anh6-loop-export" and x["v"] == 1
+        for k in ("kp_level", "answers", "plan_board", "mission_days", "observations", "item_pool"):
+            assert isinstance(x[k], list), k
+        ours = [a for a in x["answers"] if a["id"].startswith("ct-")]
+        assert len(ours) == 148 and all(a["source"] == "paper" and a["resp"] is not None for a in ours)
+        a0 = next(a for a in ours if a["id"] == "ct-p2612-01-P102")
+        assert a0["verdict"] == "W" and a0["em"] == "A6-01" and a0["mode"] and a0["kp"] == "PHV" and "seen_before" in a0
+        assert all(r["em"] != "A6-99" for r in x["answers"] + x["item_pool"])
+        assert all(r["student_code"] != "A6-99" for r in x["kp_level"])
+        assert x["item_pool"] and set(x["item_pool"][0]) == {"em", "kp", "typed_total", "unseen"}
+        assert all(0 <= r["unseen"] <= r["typed_total"] for r in x["item_pool"])
+    finally:
+        cids = [r[0] for r in q(db, "select cid from events where kind='answer' and payload->>'session_id'=%s", SES)]
+        q(db, "delete from events where kind='answer_amend' and payload->>'ref_cid' = any(%s)", cids)
+        q(db, "delete from events where kind='answer' and payload->>'session_id'=%s", SES)
+        after = q(db, "select id::text, student_code, reason_key from star_ledger where student_code = any(%s)", list(codes))
+        new = [i for i, c, k in after if (c, k) not in before]
+        if new:
+            q(db, "delete from star_ledger where id = any(%s::uuid[])", new)
+        q(db, "delete from paper_staging where item_id like 'ct-%%'")
+        q(db, "delete from paper_items where session_id=%s", SES)
+        q(db, "delete from class_sessions where id=%s", SES)
+
+
+def test_vong_note_saves(page, chi_url, db):
+    txt = "Test ghi chú " + uuid.uuid4().hex[:8]
+    try:
+        pg = page()
+        open_vong(pg, chi_url)
+        pg.select_option("#obk-A6-02", "motivation")
+        pg.fill("#obt-A6-02", txt)
+        pg.click('[data-notes="A6-02"] button:has-text("Lưu ghi chú")')
+        pg.wait_for_selector('[data-msg="notes"]:has-text("Đã lưu ghi chú cho A6-02")')
+        pg.wait_for_selector(f'[data-notes="A6-02"] li:has-text("{txt}")')
+        assert pg.input_value("#obt-A6-02") == ""
+        assert q(db, "select kind, created_by from observations where student_code='A6-02' and text=%s", txt) == [("motivation", "teacher")]
+    finally:
+        q(db, "delete from observations where text=%s", txt)
