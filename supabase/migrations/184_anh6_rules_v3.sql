@@ -393,10 +393,13 @@ begin
   end if;
   per := coalesce((cg->>'per_student_l2')::int, 6);
   dl := coalesce((cg->>'deadline')::date, date '2026-12-27');
-  select count(*) into my2 from v_anh_kp_level where student_code = p_code and level >= 2;
-  select count(*) into c3 from v_anh_kp_level where student_code = any(mem) and level >= 3;
-  select count(*) into ok from (select m from unnest(mem) m
-     where (select count(*) from v_anh_kp_level l where l.student_code = m and l.level >= 2) >= per) z;
+  -- mức thạo tính MỘT lần cho em + các bạn trong mục tiêu (view nặng)
+  with lv as (select student_code, count(*) filter (where level >= 2) l2, count(*) filter (where level >= 3) l3
+                from v_anh_kp_level where student_code = any(mem || p_code) group by 1)
+  select coalesce((select l2 from lv where student_code = p_code), 0),
+         coalesce((select sum(l3) from lv where student_code = any(mem)), 0),
+         (select count(*) from lv where student_code = any(mem) and l2 >= per)
+    into my2, c3, ok;
   return jsonb_build_object(
     'week', jsonb_build_object('start', wk, 'end', wk + 6, 'days_left', greatest(0, wk + 6 - today + 1),
       'mission_days', md, 'mission_target', coalesce((wg->>'mission_days')::int, 4),
@@ -624,7 +627,11 @@ select s.code as student_code, s.code = 'A6-99' as test,
        (g->'klass'->>'students_ok')::int as students_ok, (g->'klass'->>'deadline')::date as deadline,
        (select count(*) from v_anh_kp_level l where l.student_code = s.code and l.level >= 3)::int as l3_count
 from students s, lateral (select anh__goals_ro(s.code, now()) g) x
-where s.class = 'anh6-hk1' and s.active;
+where s.class = 'anh6-hk1' and s.active
+  and (s.code = 'A6-99'
+       or s.code in (select jsonb_array_elements_text(coalesce(cg.value->'members', '[]'::jsonb)) from app_settings cg
+                      where cg.app = 'anh6-hk1' and cg.key = 'class_goal')
+       or not exists(select 1 from app_settings cg where cg.app = 'anh6-hk1' and cg.key = 'class_goal' and cg.value ? 'members'));
 
 -- ===================================================================== quyền
 revoke all on function anh__is_review(jsonb), anh__set_eval3(text, text, text), anh__mission_state(text, date),
