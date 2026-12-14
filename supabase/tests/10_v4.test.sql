@@ -14,7 +14,7 @@ create function pg_temp.at(d date, hh int default 20) returns timestamptz langua
 create function pg_temp.ans(cid text, d date, kp text, item text, ok boolean, mode text default 'kp', extra jsonb default '{}', ms int default 9000, hh int default 20)
 returns void language sql as $$
   insert into events(student_code, cid, ts, kind, payload) values ('A6-04', cid, pg_temp.at(d, hh), 'answer',
-    jsonb_build_object('mode', mode, 'id', item, 'skill', kp, 'kp', kp, 't', 'txt', 'first', ok, 'wall_ms', ms, 'active_ms', ms, 'day', d) || extra) $$;
+    jsonb_build_object('mode', mode, 'id', item, 'skill', kp, 'kp', kp, 'item_t', 'txt', 'first', ok, 'wall_ms', ms, 'active_ms', ms, 'day', d) || extra) $$;
 create function pg_temp.part(n int, d date) returns jsonb language plpgsql as $$
 begin
   insert into events(student_code, cid, ts, kind, payload) values ('A6-04', 'ev:p' || n || ':' || d, pg_temp.at(d, 21), 'mission_part',
@@ -55,10 +55,10 @@ select pg_temp.ans('i8', '2026-12-13', 'INT', 'INT-a8', false, 'web_check', '{}'
 select is((anh__kp_state('A6-04', pg_temp.at('2026-12-13', 23))->'INT'->>'flag')::boolean, true, 'đứt lần 3 sau khi ôn lý thuyết → cờ cần chị giảng');
 
 -- SUP: mở lại từ đề (≥ 2 câu đề chưa gặp sai trong 7 ngày), kể cả mục chưa từng hổng
-select pg_temp.ans('e1', '2026-12-10', 'SUP', 'G_COMP-x1', false, 'exam', '{"t":"mcq"}');
+select pg_temp.ans('e1', '2026-12-10', 'SUP', 'G_COMP-x1', false, 'exam', '{"item_t":"mcq"}');
 select is((select count(*)::int from jsonb_array_elements(anh__queue('A6-04', '2026-12-11', anh__kp_state('A6-04', pg_temp.at('2026-12-10', 23)))) x where x->>'kp' = 'SUP' and x->'reasons' ? 'exam'), 0,
   'sai 1 câu đề: chưa mở lại');
-select pg_temp.ans('e2', '2026-12-10', 'SUP', 'G_COMP-x2', false, 'exam', '{"t":"mcq"}', 9000, 21);
+select pg_temp.ans('e2', '2026-12-10', 'SUP', 'G_COMP-x2', false, 'exam', '{"item_t":"mcq"}', 9000, 21);
 select ok(anh__queue('A6-04', '2026-12-11', anh__kp_state('A6-04', pg_temp.at('2026-12-10', 23))) @> '[{"kp":"SUP","reasons":["exam"]}]',
   'sai 2 câu đề chưa gặp trong 7 ngày → mục vào hàng luyện (lý do exam)');
 

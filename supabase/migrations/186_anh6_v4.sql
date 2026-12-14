@@ -86,7 +86,7 @@ begin
     lim := coalesce((rush->>(e.p->>'skill'))::int, (rush->>'default')::int, 3000);
     rushed := not is_paper and mode <> 'web_check'
               and coalesce((e.p->>'wall_ms')::bigint, (e.p->>'active_ms')::bigint, 999999) < lim;
-    typed := coalesce(e.p->>'t', case when is_paper then 'txt' when mode in ('kp', 'web_check', 'review') then 'txt' end) in ('txt', 'ord', 'fill')
+    typed := coalesce(e.p->>'item_t', case when is_paper then 'txt' when mode in ('kp', 'web_check', 'review') then 'txt' end) in ('txt', 'ord', 'fill')
              or kp = any(phon);
     d := (e.ts at time zone 'Asia/Ho_Chi_Minh')::date;
     s := coalesce(st->kp, '{}');

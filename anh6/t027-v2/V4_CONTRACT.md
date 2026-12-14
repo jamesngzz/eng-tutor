@@ -50,7 +50,7 @@ Bằng chứng: event `mission_part {key:'pN:<ngày>', part:N, day}` (cid `ev:pN
 
 ### Payload `answer` (mới)
 - mọi câu trong nhiệm vụ: `day`, `part` (1/2/3), `mission_id: 'day:<ngày>'`; câu kiểm `mode:'web_check'` (+ `review:true, stage` nếu là câu ôn); phần ② `mode:'kp'`; phần ③ `mode:'vocab'`.
-- mọi câu: `t` (loại câu: txt/mcq/err/ord), `kp` = mục chính, `kps` = mọi mục gắn (câu đề có gắn mục, file `item_kps.js`), `seen_before`.
+- mọi câu: `item_t` (loại câu: txt/mcq/err/ord; KHÔNG dùng `t` — `t` là mốc thời gian của event), `kp` = mục chính, `kps` = mọi mục gắn (câu đề có gắn mục, file `item_kps.js`), `seen_before`.
 - "Luyện thêm chỗ hổng" sau nhiệm vụ: `mode:'kp'`, không có `part`.
 
 ## Luật đếm "hoài nghi" (server tính trong `anh__kp_state`, web làm theo cùng luật để hiện số ngay)
