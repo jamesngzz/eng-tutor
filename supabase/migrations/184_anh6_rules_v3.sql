@@ -348,7 +348,7 @@ begin
   if p_kind = 'mission' then
     wk := date_trunc('week', day)::date;
     select count(distinct split_part(reason_key, ':', 2)) into wdays from star_ledger
-     where student_code = p_code and app = 'anh6-hk1' and kind = 'mission'
+     where student_code = p_code and app = 'anh6-hk1' and kind = 'mission' and reason_key ~ '^mission:[0-9]{4}-[0-9]{2}-[0-9]{2}$'
        and split_part(reason_key, ':', 2)::date between wk and wk + 6;
     if wdays >= coalesce((mr->>'week_days')::int, 4) then
       wamt := (select amount from reward_rules where app = 'anh6-hk1' and kind = 'mission_week');
@@ -374,9 +374,9 @@ declare wg jsonb := coalesce(anh__setting('week_goals'), '{}'::jsonb); cg jsonb 
 begin
   wk := date_trunc('week', today)::date;
   select count(distinct split_part(reason_key, ':', 2)) into md from star_ledger
-   where student_code = p_code and app = 'anh6-hk1' and kind = 'mission' and split_part(reason_key, ':', 2)::date between wk and wk + 6;
+   where student_code = p_code and app = 'anh6-hk1' and kind = 'mission' and reason_key ~ '^mission:[0-9]{4}-[0-9]{2}-[0-9]{2}$' and split_part(reason_key, ':', 2)::date between wk and wk + 6;
   select count(*) into hm from star_ledger
-   where student_code = p_code and app = 'anh6-hk1' and kind = 'paper_home' and split_part(reason_key, ':', 2)::date between wk and wk + 6;
+   where student_code = p_code and app = 'anh6-hk1' and kind = 'paper_home' and reason_key ~ '^home:[0-9]{4}-[0-9]{2}-[0-9]{2}$' and split_part(reason_key, ':', 2)::date between wk and wk + 6;
   select count(*) into ku from star_ledger
    where student_code = p_code and app = 'anh6-hk1' and kind = 'paper_level2'
      and (created_at at time zone 'Asia/Ho_Chi_Minh')::date between wk and wk + 6;
