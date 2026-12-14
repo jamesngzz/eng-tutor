@@ -11,7 +11,8 @@ ANH6 = pathlib.Path(__file__).resolve().parent.parent
 
 # em A6-99 đã dò xong (mọi mục "Vững" trừ o.st), đồng bộ giả, nhiệm vụ web hôm nay = o.kps
 SETUP = """(o)=>{
- S=fresh("A6-99");S.onboarded=true;ensure();SETST=null;force=null;PR=null;MIS.live=false;MIS.next=null;
+ S=fresh("A6-99");S.onboarded=true;ensure();
+ if(typeof KICHBAN!=="undefined")S.kichban=KICHBAN.v;   // gộp 14/12: testkit.js không dựng lại kịch bản thử của A6-99 khi home()SETST=null;force=null;PR=null;MIS.live=false;MIS.next=null;
  const res={};activeKPs().forEach(k=>res[k]={probes:[],status:(o.st||{})[k]||"VUNG"});
  S.kd={queue:[],pos:0,res,used:{},cur:null,done:true,started:0,mainAt:1};
  const t=Date.now();
@@ -36,7 +37,7 @@ ANSWER = """(ok)=>{
  const right=it.t==="mcq"?it.ans:it.ans[0], wrong=it.t==="mcq"?it.opts.find(x=>x!==it.ans):"zzz";
  const v=ok?right:wrong; const ti=document.getElementById("ti"); if(ti)ti.value=v; sel=v;
  if(chk){misCheckSubmit();return it.id;}
- pracCheck();
+ cur.t0=Date.now()-9000;PR.unlockAt=0;pracCheck();
  if(!ok){sel=v;if(ti)ti.value=v;pracCheck();selfCode("K");}
  return it.id;}"""
 
@@ -47,6 +48,7 @@ RUN_B = """(o)=>{
   const it=PR.it;ids.push({id:it.id,s:it.s,t:it.t,tier:misTier(it)});
   const ok=Array.isArray(o.ok)?!!o.ok[k%o.ok.length]:o.ok!==false;
   const right=it.t==="mcq"?it.ans:it.ans[0];const ti=document.getElementById("ti");
+  cur.t0=Date.now()-9000;PR.unlockAt=0;   // gộp 14/12: bỏ khoá nút Kiểm tra, em nghĩ 9 giây (không tính là vội)
   if(ok){if(ti)ti.value=right;sel=right;pracCheck();}
   else{sel=it.t==="mcq"?it.opts.find(x=>x!==it.ans):"zzz";if(ti)ti.value=sel;pracCheck();pracCheck();selfCode("K");}
   k++;nextPrac();
@@ -181,7 +183,8 @@ def test_dung_khi_du_so_cau(pg):
     assert f["cid"] == "ev:mission:" + day and f["key"] == "mission:" + day and f["day"] == day
     assert f["done"] is True and f["n"] == 6 and f["first"] == 6 and f["first_pct"] == 1
     assert f["assignment_id"] == "aaaaaaaa-0000-4000-8000-000000000001"
-    claims = pg.evaluate("SYNC.q.filter(x=>x.type==='claim')")
+    # gộp 14/12: với luật độ chắc, mục đang "Vững" có thể thạo ngay trong nhiệm vụ (xin sao kp_mastered riêng); ở đây chỉ đếm sao nhiệm vụ
+    claims = pg.evaluate("SYNC.q.filter(x=>x.type==='claim'&&x.kind==='mission')")
     assert len(claims) == 1 and claims[0]["kind"] == "mission" and claims[0]["key"] == "mission:" + day and claims[0]["ev"] == "ev:mission:" + day
     t = pg.inner_text("#app")
     assert t.index("6/6") < t.index("Viết 3 câu về nơi em sống.") < t.index("Chụp gửi chị qua Zalo trước 21:00")
@@ -197,7 +200,7 @@ def test_dung_khi_du_so_cau(pg):
         pg.evaluate(RUN_B, {})
     else:
         pg.evaluate("misFinish()")
-    assert len(pg.evaluate("SYNC.q.filter(x=>x.type==='claim')")) == 1
+    assert len(pg.evaluate("SYNC.q.filter(x=>x.type==='claim'&&x.kind==='mission')")) == 1
     assert "không có thêm sao" in pg.inner_text("#app")
 
 
@@ -244,28 +247,39 @@ def test_cau_da_gap_2_ngay_dung_lai_nhung_khong_tinh_thao(pg):
 
 
 def test_moi_che_do_cau_da_gap_khong_ra_kp_mastered(pg):
-    # luyện tự do (không có nhiệm vụ): 4 câu SVA đều đã gặp 4 ngày trước, đúng hết → không thạo
-    ids = pg.evaluate("ITEMS.filter(i=>i.s==='SVA').map(i=>i.id)")
+    # gộp 14/12: luật thạo bây giờ là độ chắc (adaptive.js, CONF.pass) thay cho "3 câu đúng liền".
+    # Ý giữ nguyên: câu đã gặp mà đúng thì không cộng độ chắc, không tăng chuỗi, không bao giờ ra thạo.
+    # luyện tự do (không có nhiệm vụ): mọi câu của kho SVA (kể cả câu dạng đề gắn thêm, KP_EXTRA) đã gặp 4 ngày trước,
+    # độ chắc đã 95% (trên ngưỡng thạo) → làm đúng 4 câu vẫn không thạo, độ chắc không đổi
+    ids = pg.evaluate("skPool('SVA').map(i=>i.id)")
     setup(pg, nomission=True, st={"SVA": "HONG"}, at=[[i, 4, True] for i in ids])
+    pg.evaluate("mas('SVA').conf=.95")
     pg.evaluate("practiceSkill('SVA')")
     for _ in range(4):
         assert pg.evaluate("PR.it.s") == "SVA"
-        pg.evaluate("(()=>{const it=PR.it;sel=it.ans[0];const ti=document.getElementById('ti');if(ti)ti.value=sel;pracCheck();force='SVA';nextPrac();})()")
+        assert pg.evaluate("seenBefore(PR.it.id)")
+        pg.evaluate("(()=>{const it=PR.it;cur.t0=Date.now()-9000;PR.unlockAt=0;sel=it.ans[0];const ti=document.getElementById('ti');if(ti)ti.value=sel;pracCheck();force='SVA';nextPrac();})()")
     assert not pg.evaluate("S.mastery.SVA.mastered") and pg.evaluate("S.mastery.SVA.streak") == 0
+    assert pg.evaluate("S.mastery.SVA.conf") == 0.95, "câu đã gặp đúng: không cộng độ chắc"
     assert not evs(pg, "kp_mastered")
     assert all(a["seen_before"] for a in evs(pg, "answer"))
-    # đối chứng: câu chưa gặp thì 3 câu đúng liền vẫn thạo như cũ
+    # đối chứng: câu chưa gặp thì đúng ngay (không vội) đủ số câu để độ chắc qua ngưỡng là thạo như cũ
     setup(pg, nomission=True, st={"SVA": "HONG"})
     pg.evaluate("practiceSkill('SVA')")
-    for _ in range(3):
-        pg.evaluate("(()=>{const it=PR.it;sel=it.ans[0];const ti=document.getElementById('ti');if(ti)ti.value=sel;pracCheck();force='SVA';nextPrac();})()")
-    assert pg.evaluate("!!S.mastery.SVA.mastered")
+    n = 0
+    while not pg.evaluate("!!S.mastery.SVA.mastered") and n < 20:
+        assert not pg.evaluate("seenBefore(PR.it.id)")
+        pg.evaluate("(()=>{const it=PR.it;cur.t0=Date.now()-9000;PR.unlockAt=0;sel=it.t==='mcq'?it.ans:it.ans[0];const ti=document.getElementById('ti');if(ti)ti.value=sel;pracCheck();force='SVA';nextPrac();})()")
+        n += 1
+    assert pg.evaluate("!!S.mastery.SVA.mastered") and pg.evaluate("S.mastery.SVA.conf") >= pg.evaluate("CONF.pass")
+    assert n >= 2, "từ Hổng không thạo sau 1 câu"
     assert len(evs(pg, "kp_mastered")) == 1
 
 
 def test_khoa_menu_toi_khi_xong_nhiem_vu(pg):
     setup(pg, kps=["BE"], spec={"max_items": 3})
-    for fn in ("examMenu()", "startPrac('kp')", "startPrac('exam')", "startSet('VOC')", "practiceSkill('SVA')", "startReview()"):
+    for fn in ("examMenu()", "startPrac('kp')", "startPrac('exam')", "startSet('VOC')", "practiceSkill('SVA')", "startReview()",
+               "startChk()", "startVocab()"):   # gộp 14/12: kiểm tra bài cũ, từ vựng mỗi ngày cũng khoá
         pg.evaluate(fn)
         t = pg.inner_text("#app")
         assert "Em làm nhiệm vụ hôm nay trước nhé" in t and "không có sao" in t, fn
@@ -285,6 +299,26 @@ def test_khoa_menu_toi_khi_xong_nhiem_vu(pg):
     pg.evaluate("examMenu()")
     assert "Luyện theo dạng đề" in pg.inner_text("#app")
     assert pg.locator("#misCard").count() == 0 or True
+
+
+def test_roi_va_tam_dung_muc_khong_chen_vao_nhiem_vu(pg):
+    # gộp 14/12: adaptive.js "em đang rối" (đọc lại bài, tạm dừng mục) không làm gián đoạn phần luyện của nhiệm vụ
+    setup(pg, kps=["DO"], spec={"max_items": 8, "minutes": 60})
+    # một mục khác (BE) đang tạm dừng, chờ chị giảng: luyện tự do sẽ hiện màn "Tạm dừng mục này" trước
+    pg.evaluate("S.relearn={BE:{lv:2,why:'rối',park:true,ans:[]}};S.park={BE:Date.now()};save()")
+    pg.evaluate("misStart()")
+    do_checks(pg, [False])
+    pg.evaluate("misToB()")
+    r = pg.evaluate(RUN_B, {"ok": False})   # sai liền → stuckCheck bắt "rối" giữa nhiệm vụ
+    ids = [x["id"] for x in r["ids"]]
+    assert len(ids) == 7 and len(set(ids)) == 7 and {x["s"] for x in r["ids"]} == {"DO"}
+    assert "Xong nhiệm vụ hôm nay" in r["text"]
+    assert "Tạm dừng mục này" not in r["text"] and "Đọc lại trước khi làm tiếp" not in r["text"]
+    st = evs(pg, "stuck")
+    assert st and st[0]["kp"] == "DO", "vẫn ghi sự kiện rối cho chị"
+    assert pg.evaluate("!!(S.relearn&&S.relearn.DO)"), "màn đọc lại để dành cho lần luyện tự do sau"
+    pg.evaluate("practiceSkill('DO')")
+    assert "Đọc lại trước khi làm tiếp" in pg.inner_text("#app") or "Tạm dừng mục này" in pg.inner_text("#app")
 
 
 def test_khong_hua_sao_cho_viec_0_sao(pg):

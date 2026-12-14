@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "6984a57", "cv": "b7a2fd2165fe", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "1fbc2cd", "cv": "b7a2fd2165fe", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -7135,7 +7135,8 @@ hook("home",function(o,a){CHKST=null;const r=o.apply(this,a);try{chkCard();}catc
      sau ≥ 2 ngày (không tính thạo); câu khó trước (viết lại → sửa lỗi → điền); xen kẽ các mục; sai thì vòng sửa lỗi cũ.
    - Dừng khi đủ spec.minutes phút làm thật hoặc spec.max_items câu (tính cả câu kiểm); hết câu thì kết thúc sớm.
    - Xong: mission_finish (cid ev:mission:<ngày VN>) rồi xin sao 'mission' (số sao theo reward_rules, một lần mỗi ngày).
-   - Chưa xong nhiệm vụ hôm nay thì khoá menu dạng đề và luyện tự do (không có nhiệm vụ thì để mở).
+   - Chưa xong nhiệm vụ hôm nay thì khoá menu dạng đề và luyện tự do, kiểm tra bài cũ, từ vựng mỗi ngày (không có nhiệm vụ thì để mở).
+   - Gộp 14/12: thẻ bài học, màn "đọc lại bài"/"tạm dừng mục" (adaptive.js) và lượt kiểm tra bài cũ/ôn lại dở không chen vào phần luyện.
    Không sửa code học: móc vào hàm có sẵn (home, nextPrac, pickSkill, pickItem, record, emit…). */
 const MIS={data:null,at:0,loading:null,live:false,next:null,code:null};
 const MISKEY="anh6_mis";
@@ -7313,6 +7314,7 @@ hook("nextPrac",function(o,a){
  const pk=misPick(r);r.lastWrong=null;save();
  if(!pk)return misFinish(true);
  MIS.next=pk;SETST=null;force=null;pracScope="kp";
+ if(typeof CHKST!=="undefined")CHKST=null;if(typeof ECON!=="undefined")ECON.reviewOnly=false;   // gộp 14/12: lượt kiểm tra bài cũ / ôn lại dở không chen vào
  const res=o.apply(this,a);
  MIS.next=null;
  const tl=document.querySelector("#app .qtitle b");if(tl)tl.textContent="Nhiệm vụ · câu "+(r.n+1)+"/"+r.spec.max_items;
@@ -7322,6 +7324,10 @@ hook("nextPrac",function(o,a){
 });
 // gộp 14/12: thẻ bài học (adaptive.js lessonGate) không chen vào giữa nhiệm vụ; nhiệm vụ đo phần em nhớ được
 if(typeof lessonGate==="function")hook("lessonGate",function(o,a){if(MIS.next)return false;return o.apply(this,a);});
+// gộp 14/12: màn "đọc lại bài" / "tạm dừng mục, chị giảng" (adaptive.js relearnGate) cũng không chen vào nhiệm vụ:
+// nhiệm vụ chỉ ra câu của mục chị giao, kể cả mục đang tạm dừng. stuckCheck vẫn chạy (sự kiện "stuck", cờ cho chị);
+// màn đọc lại hiện ở lần luyện tự do tiếp theo của mục đó.
+if(typeof relearnGate==="function")hook("relearnGate",function(o,a){if(MIS.next)return false;return o.apply(this,a);});
 hook("pickSkill",function(o,a){if(MIS.next){NOREP.note=null;NOREP.dry=[];return{sk:MIS.next.it.s,mode:"prac"};}return o.apply(this,a);});
 hook("pickItem",function(o,a){if(MIS.next&&a[0]===MIS.next.it.s)return MIS.next.it;return o.apply(this,a);});
 hook("record",function(o,a){
@@ -7375,7 +7381,9 @@ function misLockScreen(){
  <p>Xong nhiệm vụ (khoảng ${sp.minutes} phút), phần luyện dạng đề và luyện tự do sẽ mở. Phần luyện thêm đó không có sao.</p>
  <button class="pri big" onclick="misStart()">Làm nhiệm vụ</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
 }
-["examMenu","startSet","startPrac","practiceSkill","startReview"].forEach(n=>hook(n,function(o,a){
+// gộp 14/12: thêm kiểm tra bài cũ (recheck.js startChk) và Từ vựng mỗi ngày (vocab_daily.js startVocab, nút ở trang chủ
+// gọi thẳng, không qua startSet) vào danh sách khoá, cho cùng luật "làm nhiệm vụ trước"
+["examMenu","startSet","startPrac","practiceSkill","startReview","startChk","startVocab"].filter(n=>typeof window[n]==="function").forEach(n=>hook(n,function(o,a){
  MIS.live=false;misCache();
  if(misLocked()){if(SYNC.on)emit("mission_lock",{from:n});return misLockScreen();}
  return o.apply(this,a);
