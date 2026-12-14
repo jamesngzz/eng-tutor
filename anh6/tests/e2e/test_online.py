@@ -195,6 +195,11 @@ def db(q, *args):
         c.close()
 
 
+def rules(pg):
+    """Số sao theo reward_rules hiện tại của server (T-027/182 đổi số: thạo, bộ đề, nhớ lâu = 0). Test không ghim số cũ."""
+    return pg.evaluate("SYNC.srv.rules")
+
+
 def master(pg, sk, limit=12):
     for _ in range(limit):
         if pg.evaluate(f"!!(S.mastery['{sk}']&&S.mastery['{sk}'].mastered)"):
@@ -230,18 +235,21 @@ def test_link_diag_mastery_set_stars(page, site, chi):
         pg.evaluate("practiceSkill('SVA')")
         answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
     synced(pg)
-    assert chi.ledger(code).get("mas:SVA") == 1
+    R = rules(pg)
+    assert chi.ledger(code).get("mas:SVA") == R["kp_mastered"]
 
-    # bộ đề 10 câu mới, làm kỹ (5 giây/câu), đúng hết → +3
+    # bộ đề 10 câu mới, làm kỹ (5 giây/câu), đúng hết → đủ sao bộ + thưởng (luật hiện tại: 0)
     slow_clock(pg)
     do_set(pg, "VOC", skip_ms=5000)
     synced(pg)
     sets = [v for k, v in chi.ledger(code).items() if k.startswith("set:")]
-    assert sets == [3]
-    assert chi.ledger(code).get("mas:VOC") == 1, "đúng 3 câu liền của dạng đề cũng là thạo (+1, có lịch ôn lại)"
+    full = R["exam_set"] + R["exam_set_bonus"]
+    assert sets == [full]
+    assert chi.ledger(code).get("mas:VOC") == R["kp_mastered"], "đúng 3 câu liền của dạng đề cũng là thạo (có lịch ôn lại)"
     pg.reload(); pg.wait_for_function("SYNC.ready")
-    assert pg.evaluate("stars()") == 5 + 1 + 3 + 1
-    assert pg.locator(".starbox .num").first.inner_text() == "★ 10"
+    total = 5 + R["kp_mastered"] + full + R["kp_mastered"]
+    assert pg.evaluate("stars()") == total
+    assert pg.locator(".starbox .num").first.inner_text() == f"★ {total}"
 
 
 def test_offline_10_answers_no_loss_no_dup(page, site, chi):
@@ -304,15 +312,18 @@ def test_legacy_import_no_double_stars(page, site, chi):
     pg.evaluate("s=>localStorage.setItem('anh6hk1_v2',s)", old)
     login(pg, site, code, pw, goto=False)
     synced(pg)
-    assert chi.ledger(code) == {"diag": 5, "mas:SVA": 2, pg.evaluate("'set:'+S.sets[0].ts"): 3}
-    assert pg.evaluate("stars()") == 5 + 2 + 3 - 3  # sticker đang chờ trao
+    # bài "cũ" trong fixture có giờ = bây giờ (sau legacy_cutoff) → server tính theo luật hiện tại, không theo legacy_amounts
+    R = rules(pg)
+    mas, st = R["kp_mastered"], R["exam_set"] + R["exam_set_bonus"]
+    assert chi.ledger(code) == {"diag": 5, "mas:SVA": mas, pg.evaluate("'set:'+S.sets[0].ts"): st}
+    assert pg.evaluate("stars()") == 5 + mas + st - 3  # sticker đang chờ trao
     assert pg.evaluate("S.myGifts.map(g=>[g.name,g.stars])") == [["Gấu", 22]]
     assert len(chi.answers(code)) == 2
     # chạy lại chuyển dữ liệu (máy còn bản cũ chưa đánh dấu) → không cộng trùng
     pg.evaluate("s=>localStorage.setItem('anh6hk1_v2',s)", old)
     pg.goto(site); pg.wait_for_function("SYNC.ready&&S.legacy_imported")
     synced(pg)
-    assert sum(chi.ledger(code).values()) == 10
+    assert sum(chi.ledger(code).values()) == 5 + mas + st
     assert len(chi.get(f"redemptions?student_code=eq.{code}&select=id")) == 1
     assert len(chi.answers(code)) == 2
 
@@ -419,15 +430,17 @@ def test_set_old_or_rushed_items_few_stars(page, site, chi):
       window.__pc0=pickCount;window.__pi0=pickItem;
       window.pickCount=(sk,m)=>sk==='G_PREP'&&m==='set'?q.length:__pc0(sk,m);
       window.pickItem=(sk,m)=>sk==='G_PREP'&&m==='set'?BYID[q.shift()]:__pi0(sk,m);}""")
+    R = rules(pg)
+    paid = R["exam_set"] + R["exam_set_bonus"] > 0   # 182: bộ đề 0 sao → màn xong bộ chỉ nói "không có sao", lý do vẫn ghi ở server
     do_set(pg, "G_PREP", skip_ms=12000)     # làm lại ngay: toàn câu cũ
-    pg.wait_for_selector("text=câu em đã làm trong 3 ngày qua")
+    pg.wait_for_selector("text=câu em đã làm trong 3 ngày qua" if paid else "text=Bộ dạng đề không có sao")
     pg.evaluate("window.pickCount=__pc0;window.pickItem=__pi0")
     do_set(pg, "SIGN")                       # câu mới nhưng bấm liền tay (< 3 giây/câu)
-    pg.wait_for_selector("text=làm vội")
+    pg.wait_for_selector("text=làm vội" if paid else "text=Bộ dạng đề không có sao")
     synced(pg)
     rows = {r["reason_key"]: r for r in chi.get(f"star_ledger?student_code=eq.{code}&kind=eq.exam_set&select=reason_key,delta,reason,created_at&order=created_at")}
     deltas = [r["delta"] for r in sorted(rows.values(), key=lambda r: r["created_at"])]
-    assert deltas == [3, 0, 0], rows
+    assert deltas == [R["exam_set"] + R["exam_set_bonus"], 0, 0], rows
     assert any("câu đã làm trong 3 ngày qua" in r["reason"] for r in rows.values())
     assert any("câu làm vội" in r["reason"] for r in rows.values())
     pg.evaluate("examMenu()")
@@ -442,7 +455,8 @@ def test_review_due_reward_and_lapse_penalty(page, site, chi):
     diag(pg, wrong={"SVA", "DO"})
     master(pg, "SVA"); master(pg, "DO")
     synced(pg)
-    assert chi.ledger(code) == {"diag": 5, "mas:SVA": 1, "mas:DO": 1}
+    R = rules(pg)
+    assert chi.ledger(code) == {"diag": 5, "mas:SVA": R["kp_mastered"], "mas:DO": R["kp_mastered"]}
     # chưa đến hạn: thẻ chỉ báo "sắp đến hạn"
     pg.evaluate("home()")
     assert pg.locator("#reviewCard:has-text('Sắp đến hạn ôn lại')").count() == 1
@@ -473,12 +487,12 @@ def test_review_due_reward_and_lapse_penalty(page, site, chi):
     pg.wait_for_selector("text=Xong phần ôn lại")
     synced(pg)
     L = chi.ledger(code)
-    assert L["rev:SVA:2"] == 2 and L["lapse:DO:1"] == -2
-    assert pg.evaluate("stars()") == 5 + 1 + 1 + 2 - 2
+    assert L["rev:SVA:2"] == R["review"] and L["lapse:DO:1"] == R["lapse"]
+    assert pg.evaluate("stars()") == 5 + 2 * R["kp_mastered"] + R["review"] + R["lapse"]
     # luyện lại DO cho thạo → vòng 2, lại +1
     master(pg, "DO")
     synced(pg)
-    assert chi.ledger(code)["mas:DO:2"] == 1
+    assert chi.ledger(code)["mas:DO:2"] == R["kp_mastered"]
     pg.evaluate("starsHistory()")
     assert pg.locator(".hist:has-text('Quên mục')").count() == 1 and pg.locator(".hist .n.neg:has-text('−2')").count() == 1
 

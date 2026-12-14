@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "ba9d80a", "cv": "d6719b8bf59c", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "2074ed2", "cv": "ffa8b198a27d", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -2290,6 +2290,151 @@ M("W_RW","It is not good for you to stay up late.",["You should go to bed early.
 T("W_RW","Remember to do your homework before going to school.\n→ You mustn't …",["You mustn't forget to do your homework before going to school.", "You mustn't forget to do your homework before you go to school."],"Remember to (nhớ) → mustn't forget to (không được quên).",{"u": 5, "src": "vj-tan-trieu-2526", "pre": "You mustn't"});
 T("W_RW","Watching movies is more interesting than reading books.\n→ Reading books is …",["Reading books is less interesting than watching movies.", "Reading books is not as interesting as watching movies.", "Reading books is not so interesting as watching movies."],"more interesting → đổi chủ ngữ: less interesting than.",{"u": 4, "src": "vj-tan-trieu-2526", "pre": "Reading books is"});
 
+// ---- T-027 (14/12): 140 câu mới tuần 51 (anh6/t027-v2/seed/items_w51.json), 10 câu × 14 mục, mã ghi sẵn (không qua _id) ----
+// Đáp án tương đương trong file nguồn cách nhau bằng " | ". Câu viết lại có "→ X …" (không có chỗ trống) → pre = X (em gõ cả câu hoặc phần sau X đều được).
+function PX(id,kp,q,ans,ex,o){ITEMS.push(Object.assign({id,s:kp,t:"txt",q,ans,ex,pats:[],kind:"kp",src:"w51"},o||{}));}
+function PBX(id,kp,q,opts,ans,ex){ITEMS.push({id,s:kp,t:"mcq",q,opts,ans,ex,kind:"kp",noshuf:true,src:"w51"});}
+PX("PHV-21","PHV","Điền phrasal verb (2 từ): I wore these jeans every day, so they ____ quickly. (quá khứ)",["wore out"],"wear out = dùng đến hỏng; quá khứ: wore out.");
+PX("PHV-22","PHV","Điền phrasal verb (2 từ): Please ____ your coat and sit down. It's warm in here.",["take off"],"take off = cởi (quần áo, giày).");
+PX("PHV-23","PHV","Điền phrasal verb (2 từ): We ____ in our best clothes for the Tet party. (quá khứ)",["dressed up"],"dress up = diện đồ đẹp; quá khứ: dressed up.");
+PX("PHV-24","PHV","Điền phrasal verb (2 từ): The taxi is here. ____, quickly! We're late.",["Get in"],"get in = lên (xe ô tô, taxi).");
+PX("PHV-25","PHV","Điền phrasal verb (3 từ): My mum wants to ____ fast food to stay healthy.",["cut down on"],"cut down on = giảm bớt.");
+PX("PHV-26","PHV","Điền phrasal verb (2 từ): Lan ____ when she heard her name and waved at me. (quá khứ)",["turned around", "turned round"],"turn around = quay người lại.");
+PX("PHV-27","PHV","Điền phrasal verb (2 từ): Nam always ____ his new phone to his classmates.",["shows off"],"show off = khoe khoang; Nam → shows off.");
+PX("PHV-28","PHV","Điền phrasal verb (2 từ): Before every match, the players ____ for ten minutes.",["warm up"],"warm up = khởi động.");
+PX("PHV-29","PHV","Điền phrasal verb (2 từ): Thieves ____ while we were away and took our TV. (quá khứ)",["broke in"],"break in = đột nhập; quá khứ: broke in.");
+PX("PHV-30","PHV","Điền phrasal verb (2 từ): The plane ____ at 7 a.m. and landed in Da Nang at 8:15. (quá khứ)",["took off"],"take off = (máy bay) cất cánh. Khác wear out = dùng đến hỏng.");
+PX("DBL-21","DBL","Điền dạng 'càng ngày càng': Ha Noi is getting ____ (busy).",["busier and busier"],"Tính từ ngắn: -er and -er; busy → busier.");
+PX("DBL-22","DBL","Điền dạng 'càng ngày càng': The streets near the market are becoming ____ (noisy).",["noisier and noisier"],"noisy → noisier and noisier.");
+PX("DBL-23","DBL","Điền dạng 'càng ngày càng': Life in the city is getting ____ (expensive).",["more and more expensive"],"Tính từ dài: more and more + tính từ. Không viết 'more expensive and expensive'.");
+PX("DBL-24","DBL","Điền dạng 'càng ngày càng': The traffic is getting ____ (bad).",["worse and worse"],"bad → worse and worse.");
+PX("DBL-25","DBL","Viết lại bằng 'càng … càng': When it gets colder, more people stay at home.\n→ The colder …",["The colder it gets, the more people stay at home."],"The + so sánh hơn + S + V, the + so sánh hơn + S + V.",{"pre": "The colder"});
+PX("DBL-26","DBL","Viết lại bằng 'càng … càng': If you practise more, you speak English better.\n→ The more …",["The more you practise, the better you speak English.", "The more you practice, the better you speak English."],"The more …, the better …",{"pre": "The more"});
+PX("DBL-27","DBL","Viết lại bằng 'càng … càng': When a city gets bigger, its traffic becomes worse.\n→ The bigger …",["The bigger a city gets, the worse its traffic becomes.", "The bigger the city gets, the worse its traffic becomes."],"The bigger …, the worse …",{"pre": "The bigger"});
+PX("DBL-28","DBL","Điền dạng 'càng ngày càng': More tourists visit Hoi An every year. Hoi An is becoming ____ (famous).",["more and more famous"],"famous là tính từ dài → more and more famous.");
+PX("DBL-29","DBL","Viết lại bằng 'càng … càng': If we leave earlier, we arrive sooner.\n→ The earlier …",["The earlier we leave, the sooner we arrive.", "The earlier we leave, the sooner we will arrive."],"The earlier …, the sooner …",{"pre": "The earlier"});
+PX("DBL-30","DBL","Điền dạng 'càng ngày càng': My grandparents' village is getting ____ (quiet) because young people move to the city.",["quieter and quieter", "more and more quiet"],"quiet → quieter and quieter.");
+PX("RWC-21","RWC","No street in my town is longer than Tran Phu Street.\n→ Tran Phu Street …",["Tran Phu Street is the longest street in my town.", "Tran Phu Street is the longest in my town."],"Không … dài hơn → là … dài nhất.",{"pre": "Tran Phu Street"});
+PX("RWC-22","RWC","I have never seen a more beautiful beach than this one.\n→ This is …",["This is the most beautiful beach I have ever seen.", "This is the most beautiful beach I've ever seen.", "This is the most beautiful beach that I have ever seen."],"never … a more … than → the most … I have ever …",{"pre": "This is"});
+PX("RWC-23","RWC","This is the most interesting book I have ever read.\n→ I have never …",["I have never read a more interesting book than this one.", "I have never read a more interesting book than this.", "I've never read a more interesting book than this one.", "I have never read such an interesting book."],"the most … ever → never … a more … than.",{"pre": "I have never"});
+PX("RWC-24","RWC","My house is nearer to school than Nam's house.\n→ Nam's house …",["Nam's house is farther from school than my house.", "Nam's house is farther from school than mine.", "Nam's house is further from school than my house.", "Nam's house is further from school than mine.", "Nam's house is not as near to school as my house.", "Nam's house is not as near to school as mine."],"near TO ↔ far FROM.",{"pre": "Nam's house"});
+PX("RWC-25","RWC","The suburbs are quieter than the city centre.\n→ The city centre is not …",["The city centre is not as quiet as the suburbs.", "The city centre isn't as quiet as the suburbs."],"A hơn B → B not as … as A.",{"pre": "The city centre is not"});
+PX("RWC-26","RWC","Ha Long Bay is more famous than Lan Ha Bay.\n→ Lan Ha Bay is less …",["Lan Ha Bay is less famous than Ha Long Bay."],"more … → less … (đổi chủ ngữ).",{"pre": "Lan Ha Bay is less"});
+PX("RWC-27","RWC","My bike is not as expensive as yours.\n→ Your bike …",["Your bike is more expensive than mine.", "Your bike is more expensive than my bike."],"not as … as → more … than (đổi chủ ngữ).",{"pre": "Your bike"});
+PX("RWC-28","RWC","Nobody in my class is taller than Minh.\n→ Minh is …",["Minh is the tallest in my class.", "Minh is the tallest student in my class.", "Minh is the tallest person in my class.", "Minh is the tallest boy in my class."],"Không ai … hơn → … nhất.",{"pre": "Minh is"});
+PX("RWC-29","RWC","I have never visited a more peaceful village than this one.\n→ This is …",["This is the most peaceful village I have ever visited.", "This is the most peaceful village I've ever visited.", "This is the most peaceful village that I have ever visited."],"never … a more … than → the most … I have ever …",{"pre": "This is"});
+PX("RWC-30","RWC","Mai's essay is better than mine.\n→ My essay is not …",["My essay is not as good as Mai's.", "My essay isn't as good as Mai's.", "My essay is not as good as Mai's essay."],"better than → not as good as.",{"pre": "My essay is not"});
+PX("INT-21","INT","Thêm từ trong ngoặc vào câu: The city centre is more crowded than the suburbs. (far)\n→ The city centre is ____ than the suburbs.",["far more crowded"],"far + so sánh hơn = hơn nhiều. Không dùng farther.");
+PX("INT-22","INT","Thêm từ trong ngoặc vào câu: Hoi An is older than Da Nang. (much)\n→ Hoi An is ____ than Da Nang.",["much older"],"much + so sánh hơn.");
+PX("INT-23","INT","Thêm từ trong ngoặc vào câu: This flat is cheaper than that one. (a lot)\n→ This flat is ____ than that one.",["a lot cheaper"],"a lot + so sánh hơn.");
+PX("INT-24","INT","Thêm từ trong ngoặc vào câu: My bag is heavier than yours. (slightly)\n→ My bag is ____ than yours.",["slightly heavier"],"slightly = hơn một chút.");
+PX("INT-25","INT","Thêm từ trong ngoặc vào câu: The new road is wider than the old one. (considerably)\n→ The new road is ____ than the old one.",["considerably wider"],"considerably = hơn đáng kể.");
+PX("INT-26","INT","Thêm từ trong ngoặc vào câu: Living in the countryside is less stressful than living in the city. (far)\n→ Living in the countryside is ____ than living in the city.",["far less stressful"],"far đứng trước cả less.");
+PX("INT-27","INT","Chọn much hoặc more: Sa Pa is ____ colder than Ha Noi in winter.",["much"],"colder đã là so sánh hơn → much colder, không 'more colder'.");
+PX("INT-28","INT","Chọn bigger hoặc more bigger: My new school is far ____ than my old one.",["bigger"],"Không dùng more với tính từ đã có -er.");
+PX("INT-29","INT","Câu có 1 lỗi, viết lại từ đúng: The village is farther more peaceful than the city.",["far"],"far = nhấn mạnh (hơn nhiều); farther = xa hơn (khoảng cách).");
+PX("INT-30","INT","Thêm từ trong ngoặc vào câu: This street is more beautiful at night than in the day. (much)\n→ This street is ____ at night than in the day.",["much more beautiful"],"much + more + tính từ dài.");
+PX("LESS-21","LESS","Dùng less hoặc the least: Travelling by bus is ____ (expensive) than travelling by taxi.",["less expensive"],"Có than → less + tính từ.");
+PX("LESS-22","LESS","Dùng less hoặc the least: This is ____ (crowded) beach in Da Nang. You can relax here.",["the least crowded"],"Kém nhất trong nhiều → the least.");
+PX("LESS-23","LESS","Dùng less hoặc the least: My village is ____ (noisy) than the city centre.",["less noisy"],"less + tính từ nguyên dạng (noisy, không noisier).");
+PX("LESS-24","LESS","Dùng less hoặc the least: Of the three bags, the blue one is ____ (heavy).",["the least heavy"],"Of the three → so sánh nhất: the least.");
+PX("LESS-25","LESS","Dùng less hoặc the least: For me, Maths is ____ (difficult) subject. I find it very easy.",["the least difficult"],"the least + tính từ + danh từ.");
+PX("LESS-26","LESS","Viết lại dùng less: The city is more polluted than the countryside.\n→ The countryside is ____ the city.",["less polluted than"],"Đổi chủ ngữ: more → less.");
+PX("LESS-27","LESS","Viết lại dùng the least: All the other cafés in the street are more expensive than this one.\n→ This café is ____ in the street.",["the least expensive", "the least expensive café", "the least expensive one"],"Mọi cái khác đắt hơn → cái này rẻ nhất = the least expensive.");
+PX("LESS-28","LESS","Dùng less hoặc the least: This road is ____ (dangerous) than the main road because there are fewer cars.",["less dangerous"],"less + tính từ + than.");
+PX("LESS-29","LESS","Chọn big hoặc bigger: Our flat is less ____ than yours.",["big"],"Sau less dùng tính từ nguyên dạng.");
+PX("LESS-30","LESS","Dùng less hoặc the least: Of all the rooms in our house, the kitchen is ____ (comfortable).",["the least comfortable"],"Of all … → the least.");
+PX("PREP1-21","PREP1","I'm sitting behind Lan. So Lan is sitting ____ me.",["in front of"],"Tôi ở sau Lan ↔ Lan ở trước tôi. Đổi người làm mốc thì đổi giới từ.");
+PX("PREP1-22","PREP1","Nam is standing in front of Minh. So Minh is standing ____ Nam.",["behind"],"Đổi mốc: trước ↔ sau.");
+PX("PREP1-23","PREP1","The bank is on one side of the street. The post office is on the other side, facing it. The post office is ____ the bank.",["opposite"],"Hai bên đường, quay mặt vào nhau → opposite.");
+PX("PREP1-24","PREP1","The bakery is between the pharmacy and the bookshop. The pharmacy is ____ the bakery.",["next to", "beside"],"Hai cửa hàng sát nhau → next to.");
+PX("PREP1-25","PREP1","In the photo, Mum is on Dad's left and my sister is on Dad's right. Dad is standing ____ Mum and my sister.",["between"],"Ở giữa hai người → between … and …");
+PX("PREP1-26","PREP1","The cat is sleeping ____ the sofa. You can't see it because the sofa is in front of it.",["behind"],"Sofa ở trước con mèo → con mèo ở sau sofa.");
+PX("PREP1-27","PREP1","Our car is parked ____ the house, so you can see it from the front door.",["in front of"],"Nhìn thấy từ cửa trước → ở phía trước nhà.");
+PX("PREP1-28","PREP1","Mai sits in the first row. I sit in the second row, right after her. I sit ____ Mai.",["behind"],"Hàng sau → behind.");
+PX("PREP1-29","PREP1","The school is opposite the park. So the park is ____ the school.",["opposite"],"opposite hai chiều như nhau.");
+PX("PREP1-30","PREP1","The Christmas tree stands ____ the TV and the window. The TV is on its left and the window is on its right.",["between"],"Ở giữa hai vật → between.");
+PX("BE-21","BE","The students in my class ____ (be) very friendly.",["are"],"Chủ ngữ thật là students (số nhiều), không phải class.");
+PX("BE-22","BE","The flowers in the garden ____ (not / be) red. They're yellow.",["aren't", "are not"],"Chủ ngữ thật: flowers → are.");
+PX("BE-23","BE","____ the shops in your street open on Sundays?",["Are"],"open ở đây là tính từ (mở cửa) → dùng be. Chủ ngữ: shops.");
+PX("BE-24","BE","____ the boys in your class like football?",["Do"],"like là động từ thường → do. Chủ ngữ: boys.");
+PX("BE-25","BE","My sister ____ (not / like) crowded places.",["doesn't like", "does not like"],"like là động từ thường → doesn't + V.");
+PX("BE-26","BE","The streets near my house ____ (not / be) very wide.",["aren't", "are not"],"Chủ ngữ: streets → aren't.");
+PX("BE-27","BE","____ your village far from the city?",["Is"],"far là tính từ → dùng be.");
+PX("BE-28","BE","The people in my neighbourhood ____ (be) very kind.",["are"],"people là số nhiều → are.");
+PX("BE-29","BE","____ the girl next to you play the piano?",["Does"],"Chủ ngữ: the girl (số ít); play là động từ thường → Does.");
+PX("BE-30","BE","The book on the table ____ (be) mine.",["is"],"Chủ ngữ: the book (số ít), không phải table.");
+PX("DO-21","DO","____ your parents usually cook dinner?",["Do"],"your parents = they → Do.");
+PX("DO-22","DO","How often ____ your sister go swimming?",["does"],"your sister = she → does.");
+PX("DO-23","DO","My brother ____ (not / play) video games on weekdays.",["doesn't play", "does not play"],"doesn't + V nguyên mẫu.");
+PX("DO-24","DO","Where ____ your cousins live?",["do"],"cousins = they → do.");
+PX("DO-25","DO","____ Lan's mother work in a hospital?",["Does"],"Lan's mother = she → Does.");
+PX("DO-26","DO","We ____ (not / go) to school on Sundays.",["don't go", "do not go"],"we → don't + V.");
+PX("DO-27","DO","What time ____ the shops in your street close?",["do"],"Chủ ngữ: the shops → do.");
+PX("DO-28","DO","Câu có 1 lỗi, viết lại động từ đúng: Does your brother likes noodles?",["like"],"Sau does dùng V nguyên mẫu.");
+PX("DO-29","DO","____ the children in your village go to school by bike?",["Do"],"children = they → Do.");
+PX("DO-30","DO","My grandparents ____ (not / live) in the city.",["don't live", "do not live"],"grandparents = they → don't.");
+PX("DIR2-21","DIR2","Go ____ the bank and turn left. (đi qua, không vào)",["past"],"go past = đi qua.");
+PX("DIR2-22","DIR2","The pharmacy is ____ your right, next to the bakery.",["on"],"on your right / on your left.");
+PX("DIR2-23","DIR2","Go ____ this street until you see the church. (đi dọc theo)",["along"],"go along = đi dọc theo.");
+PX("DIR2-24","DIR2","Turn left ____ the end of the road.",["at"],"at the end of the road.");
+PX("DIR2-25","DIR2","Take the ____ turning on the right. (thứ nhất)",["first"],"the first turning.");
+PX("DIR2-26","DIR2","Go straight ____. The museum is in front of you.",["on", "ahead"],"go straight on / go straight ahead.");
+PX("DIR2-27","DIR2","Cross the road. The bus stop is ____ the park. (đối diện)",["opposite"],"opposite = đối diện.");
+PX("DIR2-28","DIR2","Câu có 1 lỗi, viết từ đúng thay cho 'to': Go to the cinema and then turn right. (ý: đi qua rạp, không vào)",["past"],"Đi qua → go past. go to = đi đến.");
+PX("DIR2-29","DIR2","Câu có 1 lỗi, viết từ đúng thay cho 'in': The post office is in your left.",["on"],"on your left.");
+PX("DIR2-30","DIR2","Turn right ____ the corner of Le Loi Street.",["at"],"at the corner of …");
+PX("ADV-21","ADV","Ha Long Bay ____ (often / be) foggy in spring.",["is often"],"be + trạng từ tần suất.");
+PX("ADV-22","ADV","My uncle ____ (not / usually / open) his shop on Sundays.",["doesn't usually open", "does not usually open"],"doesn't + usually + V.");
+PX("ADV-23","ADV","____ (the streets / always / be) clean in your town?",["Are the streets always"],"Be + S + always + tính từ?");
+PX("ADV-24","ADV","My parents ____ (never / be) late for work.",["are never"],"be + never.");
+PX("ADV-25","ADV","____ (your mum / often / make) banh chung at Tet?",["Does your mum often make"],"Does + S + often + V?");
+PX("ADV-26","ADV","Lan ____ (sometimes / visit) her grandparents at weekends.",["sometimes visits"],"Trạng từ trước động từ thường; Lan → visits.");
+PX("ADV-27","ADV","Câu có 1 lỗi, viết lại phần đúng: The market is usually be crowded before Tet.",["is usually"],"Đã có is thì không thêm be: is usually crowded.");
+PX("ADV-28","ADV","We ____ (not / often / eat) out.",["don't often eat", "do not often eat"],"don't + often + V.");
+PX("ADV-29","ADV","My little brother ____ (always / be) happy at Christmas.",["is always"],"be + always.");
+PX("ADV-30","ADV","Câu có 1 lỗi, viết lại phần đúng: She doesn't usually goes to bed late.",["doesn't usually go", "does not usually go"],"Sau doesn't dùng V nguyên mẫu.");
+PX("CONJ-21","CONJ","Điền although / because / so / however: ____ my village is small, it has a beautiful park.",["Although"],"Hai ý trái ngược trong cùng một câu → Although …, …");
+PX("CONJ-22","CONJ","Điền although / because / so / however: My town is quiet. ____, it doesn't have many shops.",["However"],"Hai câu riêng, ý trái ngược → However, (đầu câu thứ hai, có dấu phẩy).");
+PX("CONJ-23","CONJ","Điền although / because / so / however: There was a lot of traffic, ____ we were late for the fireworks.",["so"],"Kết quả → so.");
+PX("CONJ-24","CONJ","Điền although / because / so / however: I like living in the countryside ____ the air is fresh.",["because"],"Lý do → because.");
+PX("CONJ-25","CONJ","Điền although / because / so / however: The city has many cinemas. ____, it is very noisy.",["However"],"Câu mới, ý trái ngược → However,");
+PX("CONJ-26","CONJ","Điền although / because / so / however: ____ it was cold, many people went to the flower market.",["Although"],"Trái ngược, cùng câu → Although.");
+PX("CONJ-27","CONJ","Điền although / because / so / however: The bus was late, ____ I walked to school.",["so"],"Kết quả → so.");
+PX("CONJ-28","CONJ","Điền although / because / so / however: The streets are crowded ____ many people go shopping before Tet.",["because"],"Lý do → because.");
+PX("CONJ-29","CONJ","Câu có 1 lỗi, viết từ đúng thay cho 'However': However the road is narrow, many people drive on it.",["Although"],"Nối hai vế trong một câu bằng dấu phẩy → Although. However đứng đầu câu mới.");
+PX("CONJ-30","CONJ","Câu có 1 lỗi về dấu câu, viết lại cả câu: Although the park is small. It is very beautiful.",["Although the park is small, it is very beautiful.", "The park is small. However, it is very beautiful."],"Although không đứng một mình thành câu; nối bằng dấu phẩy.");
+PX("ADJ-21","ADJ","The gingerbread smells ____ (wonderful).",["wonderful"],"smell/taste/look + tính từ.");
+PX("ADJ-22","ADJ","Please carry the cake ____ (careful). It is very soft.",["carefully"],"Bổ nghĩa cho động từ carry → trạng từ.");
+PX("ADJ-23","ADJ","Santa looks ____ (happy) in this photo.",["happy"],"look + tính từ.");
+PX("ADJ-24","ADJ","The children sang ____ (beautiful) at the Christmas party.",["beautifully"],"Bổ nghĩa cho sang → trạng từ.");
+PX("ADJ-25","ADJ","This soup tastes ____ (good).",["good"],"taste + tính từ.");
+PX("ADJ-26","ADJ","My cousin plays the guitar very ____ (good).",["well"],"Trạng từ của good là well.");
+PX("ADJ-27","ADJ","The streets look ____ (quiet) on New Year's Day.",["quiet"],"look + tính từ.");
+PX("ADJ-28","ADJ","He walked ____ (slow) because his leg hurt.",["slowly"],"Bổ nghĩa cho walked → trạng từ.");
+PX("ADJ-29","ADJ","Children can play ____ (safe) in the new park.",["safely"],"Bổ nghĩa cho play → trạng từ.");
+PX("ADJ-30","ADJ","My mum felt ____ (tired) after the long trip.",["tired"],"feel + tính từ.");
+PX("SUP-21","SUP","Ha Noi is one of ____ (busy) cities in Viet Nam.",["the busiest"],"busy → the busiest.");
+PX("SUP-22","SUP","This is ____ (good) pho in my street.",["the best"],"good → the best.");
+PX("SUP-23","SUP","Tet is ____ (important) holiday in Viet Nam.",["the most important"],"Tính từ dài → the most.");
+PX("SUP-24","SUP","January is one of ____ (cold) months in Ha Noi.",["the coldest"],"cold → the coldest.");
+PX("SUP-25","SUP","My house is ____ (small) house in the street.",["the smallest"],"small → the smallest.");
+PX("SUP-26","SUP","That was ____ (bad) day of my holiday.",["the worst"],"bad → the worst.");
+PX("SUP-27","SUP","Ben Thanh is ____ (famous) market in Ho Chi Minh City.",["the most famous"],"famous → the most famous.");
+PX("SUP-28","SUP","Lan is ____ (tall) girl in my class.",["the tallest"],"tall → the tallest.");
+PX("SUP-29","SUP","Câu có 1 lỗi, viết lại phần đúng: This is the most cheapest café in town.",["the cheapest"],"Không dùng most với tính từ đã có -est.");
+PX("SUP-30","SUP","My grandmother's village is ____ (peaceful) place I know.",["the most peaceful"],"peaceful → the most peaceful.");
+PBX("PODD-21","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["h[ou]se", "m[ou]th", "c[ou]ntry", "cl[ou]d"],"c[ou]ntry","country /ʌ/; còn lại /aʊ/.");
+PBX("PODD-22","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["b[u]s", "s[u]n", "p[u]t", "c[u]p"],"p[u]t","put /ʊ/; còn lại /ʌ/.");
+PBX("PODD-23","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["ch[ea]p", "m[ea]t", "br[ea]kfast", "t[ea]"],"br[ea]kfast","breakfast /e/; còn lại /iː/.");
+PBX("PODD-24","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["f[a]ther", "c[a]r", "f[a]rm", "c[a]ke"],"c[a]ke","cake /eɪ/; còn lại /ɑː/.");
+PBX("PODD-25","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["sh[ee]p", "sh[i]p", "f[ee]t", "m[ee]t"],"sh[i]p","ship /ɪ/; còn lại /iː/.");
+PBX("PODD-26","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["[s]ugar", "[s]ea", "[s]ister", "[s]ix"],"[s]ugar","sugar /ʃ/; còn lại /s/.");
+PBX("PODD-27","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["br[o]ther", "m[o]ther", "h[o]t", "m[o]ney"],"h[o]t","hot /ɒ/; còn lại /ʌ/.");
+PBX("PODD-28","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["b[oo]k", "l[oo]k", "f[oo]d", "c[oo]k"],"f[oo]d","food /uː/; còn lại /ʊ/.");
+PBX("PODD-29","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["s[i]t", "k[i]te", "b[i]g", "sw[i]m"],"k[i]te","kite /aɪ/; còn lại /ɪ/.");
+PBX("PODD-30","PODD","Chọn từ có phần gạch chân phát âm khác các từ còn lại.",["[sh]op", "[sh]ort", "[s]ure", "[s]chool"],"[s]chool","school /s/ (sk); còn lại /ʃ/.");
+
 const BYID={};ITEMS.forEach(i=>BYID[i.id]=i);
 
 "use strict";
@@ -2767,6 +2912,8 @@ function giveStars(n,why,key){
  const before=stars();S.starLog.push({t:now(),n,why,key:key||null});save();
  const got=stars()-before;if(got>0)starToast(got,why);else toast("Hôm nay em đã đủ "+STAR_RULES.dailyCap+" sao luyện tập. Mai làm tiếp nhé!");
 }
+/* T-027 (14/12): số sao theo luật server (reward_rules qua anh_boot). Việc nào 0 sao thì không hứa sao trên giao diện. */
+function starsOn(){return[...arguments].some(k=>+STAR_RULES[k]>0);}
 function starsFor(price){return Math.ceil(price/STAR_VND);}
 const fmtVND=n=>n.toLocaleString("vi-VN")+"đ";
 const fmt1=x=>x.toFixed(1).replace(".",",");
@@ -2859,7 +3006,7 @@ function onboarding(step){
  const st=stars();
  const dots=`<div class="dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
  if(step===0)return render(`<div class="onb"><div class="emo">👋</div><h1>Chào em! Đây là góc tự ôn thi học kỳ I môn Tiếng Anh của lớp chị Trúc.</h1><p class="mut">Ở đây em biết mình vững chỗ nào, hổng chỗ nào, luyện đúng chỗ đó, và kiếm sao để đổi quà.</p><label class="small" for="nk">Em muốn chị gọi em là gì?</label><input type="text" id="nk" placeholder="Ví dụ: Mèo" value="${esc(S.nick||"")}" maxlength="20" onkeydown="if(event.key==='Enter')this.closest('.onb').querySelector('button.pri').click()">${dots}<button class="pri big" onclick="S.nick=($('#nk').value||'').trim();save();onboarding(1)">Tiếp</button></div>`);
- if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây sao đi theo cái em nhớ được.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li><li><b>Luyện chỗ hổng</b><div class="mut small">Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao. Vài ngày sau ôn lại vẫn đúng: +${STAR_RULES.review} sao mỗi lần (quên thì −${STAR_RULES.lapse}).</div></li><li><b>Luyện dạng đề</b><div class="mut small">Mỗi bộ ${SET_N} câu mới: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}. Câu vừa làm lại hoặc làm vội không tính.</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
+ if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây sao đi theo cái em nhớ được.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li>${STAR_RULES.mission?`<li><b>Nhiệm vụ hôm nay</b><div class="mut small">Mỗi ngày chị giao vài mục. Làm xong nhiệm vụ: +${STAR_RULES.mission} sao.</div></li>`:""}<li><b>Luyện chỗ hổng</b><div class="mut small">${starsOn("kpMastered","review")?`Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao. Vài ngày sau ôn lại vẫn đúng: +${STAR_RULES.review} sao mỗi lần (quên thì −${STAR_RULES.lapse}).`:`Mỗi mục em làm đúng 3 câu liên tiếp, vài ngày sau máy hỏi lại. Phần này không có sao${STAR_RULES.lapse?` (ôn lại mà quên thì −${STAR_RULES.lapse})`:""}.`}</div></li><li><b>Luyện dạng đề</b><div class="mut small">${starsOn("examSet")?`Mỗi bộ ${SET_N} câu mới: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}. Câu vừa làm lại hoặc làm vội không tính.`:`Mỗi bộ ${SET_N} câu mới, mở sau khi xong nhiệm vụ hôm nay. Bộ dạng đề không có sao.`}</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
  return render(`<div class="onb"><div class="emo">✍️</div><h1>Một luật duy nhất: em tự làm.</h1><p>Không mở vở, không hỏi bạn, không tra mạng. Kết quả gửi về chị, và bố mẹ cũng xem.</p><p class="mut">Em làm thật thì máy mới biết đúng chỗ em cần luyện, và điểm dự đoán mới đúng. Luyện sai không bị trừ sao. Chỉ khi mục đã thạo mà ôn lại bị quên mới bị trừ.</p>${dots}<button class="gold big" onclick="S.onboarded=true;save();home()">Em hiểu rồi, bắt đầu</button></div>`);
 }
 function rulerHTML(pr){
@@ -2885,14 +3032,14 @@ function home(){
   <div class="starbox"><div><div class="num">★ ${L.total}</div><div class="lbl">sao của em</div></div><button class="gold" onclick="giftsPage()">Đổi quà</button></div></div>
   ${rulerHTML(pr)}</div>
  <div class="card"><div class="card-h">${pl.need?"🚀 Việc đầu tiên":"🎯 Để lên 9 điểm, em làm những việc này"}</div>
-  ${pl.acts.length?pl.acts.map(a=>`<div class="todo"><div class="gain">${a.gain!=null?"+"+fmt1(Math.max(.1,a.gain))+"đ":"→"}<small>+${a.stars} ★</small></div><div class="txt"><b>${esc(a.t)}</b><div class="mut small">${esc(a.sub||"")}</div></div><button class="pri" onclick="${a.go}">Làm</button></div>`).join(""):`<div class="mut">Em đã vững các mục. Ôn lại đúng hạn để giữ điểm.</div>`}
+  ${pl.acts.length?pl.acts.map(a=>`<div class="todo"><div class="gain">${a.gain!=null?"+"+fmt1(Math.max(.1,a.gain))+"đ":"→"}${a.stars&&a.stars!=="0–0"?`<small>+${a.stars} ★</small>`:""}</div><div class="txt"><b>${esc(a.t)}</b><div class="mut small">${esc(a.sub||"")}</div></div><button class="pri" onclick="${a.go}">Làm</button></div>`).join(""):`<div class="mut">Em đã làm tốt các mục trên web, chị sẽ kiểm tra trên lớp. Ôn lại đúng hạn để giữ điểm.</div>`}
   ${!pl.need&&pl.acts.length?`<div class="mut small" style="margin-top:6px">Làm xong các việc trên: điểm ước tính khoảng <b>${fmt1(pl.reach)}</b>.</div>`:""}
  </div>
  <div class="card"><div class="card-h">🗺️ Lộ trình của em</div><div class="path">
   ${stop(md?"done":"now",1,"Dò kiến thức ngữ pháp và ngữ âm",`+${STAR_RULES.diag} ★ khi làm xong`,md?"Đã xong.":(S.kd?`Em đã làm ${S.kd.pos} câu.`:"Khoảng 20 phút. Không tính điểm, chỉ để biết em cần luyện gì."),md?`<button class="link small" onclick="kdResult()">Xem bản đồ kiến thức</button>`:`<button class="pri big" onclick="goDiag()">${S.kd?"Làm tiếp":"Bắt đầu"}</button>`)}
   ${S.clc?stop(clcDone()?"done":md?"now":"",2,"Bộ nâng cao (lớp CLC)",`+${STAR_RULES.clc} ★ khi làm xong`,clcDone()?"Đã xong.":"So sánh bằng, so sánh kép, biến đổi câu, phrasal verbs, từ nối.",md&&!clcDone()?`<button class="pri big" onclick="clcStart()">Làm bộ nâng cao</button>`:""):""}
-  ${stop(md&&!gaps.length?"done":md?"now":"",S.clc?3:2,"Luyện chỗ hổng kiến thức",`+${STAR_RULES.kpMastered} ★ mỗi mục thạo, +${STAR_RULES.review} ★ mỗi lần ôn đúng hạn`,!md?"Mở sau bài dò.":gaps.length?`Còn ${gaps.length} mục cần luyện.${due?` ${due} mục đến hạn ôn lại.`:""}`:"Không còn mục nào cần luyện.",md&&(gaps.length||due)?`<button class="pri big" onclick="startPrac('kp')">Luyện kiến thức</button>`:"")}
-  ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ ${SET_N} câu mới`,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
+  ${stop(md&&!gaps.length?"done":md?"now":"",S.clc?3:2,"Luyện chỗ hổng kiến thức",starsOn("kpMastered","review")?`+${STAR_RULES.kpMastered} ★ mỗi mục thạo, +${STAR_RULES.review} ★ mỗi lần ôn đúng hạn`:"Không có sao" ,!md?"Mở sau bài dò.":gaps.length?`Còn ${gaps.length} mục cần luyện.${due?` ${due} mục đến hạn ôn lại.`:""}`:"Không còn mục nào cần luyện.",md&&(gaps.length||due)?`<button class="pri big" onclick="startPrac('kp')">Luyện kiến thức</button>`:"")}
+  ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",starsOn("examSet","examSetBonus")?`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ ${SET_N} câu mới`:"Không có sao" ,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
  </div></div>
  </div>
  <div id="homeSide">
@@ -2933,7 +3080,7 @@ function giftDetail(id){
  const s=sheet(`<div class="gift" style="border:0;padding:0"><div class="pic" style="height:120px;font-size:64px">${g.emoji||"🎁"}</div></div>
  <h1>${esc(g.name)}</h1>${g.note?`<div class="mut">${esc(g.note)}</div>`:""}
  ${g.stars==null?`<p>Chị đang định giá món này. Em cứ kiếm sao trước nhé.</p>`:short<=0?`<p><b>Em đủ sao rồi!</b> Món này cần ★ ${g.stars}, em đang có ★ ${t}.</p><button class="gold big" onclick="redeem('${g.id}')">Xin đổi quà</button>`:
- `<p>Món này cần <b>★ ${g.stars}</b>. Em đang có ★ ${t}, <b>còn thiếu ${short} sao</b>.</p><b>Cách kiếm sao nhanh nhất</b>${ways.map(w=>`<div class="todo"><div class="gain">+${w.n} ★</div><div class="txt"><b>${esc(w.t)}</b><div class="mut small">${esc(w.sub)}</div></div><button class="pri" onclick="this.closest('.sheet').remove();${w.go}">Làm</button></div>`).join("")}<div class="mut small">Luyện tập được tối đa ${STAR_RULES.dailyCap} sao mỗi ngày. Sao ôn lại đúng hạn không tính vào mức này.</div>`}
+ `<p>Món này cần <b>★ ${g.stars}</b>. Em đang có ★ ${t}, <b>còn thiếu ${short} sao</b>.</p><b>Cách kiếm sao nhanh nhất</b>${ways.length?"":`<div class="mut small">Sao trên web đến từ nhiệm vụ hôm nay (mỗi ngày một lần). Sao còn lại đến từ bài trên lớp chị chấm.</div>`}${ways.map(w=>`<div class="todo"><div class="gain">+${w.n} ★</div><div class="txt"><b>${esc(w.t)}</b><div class="mut small">${esc(w.sub)}</div></div><button class="pri" onclick="this.closest('.sheet').remove();${w.go}">Làm</button></div>`).join("")}<div class="mut small">${starsOn("kpMastered","examSet")?`Luyện tập được tối đa ${STAR_RULES.dailyCap} sao mỗi ngày. Sao ôn lại đúng hạn không tính vào mức này.`:"Luyện thêm (bộ dạng đề, luyện tự do) không có sao."}</div>`}
  ${g.link?`<p><a href="${esc(g.link)}" target="_blank" rel="noopener">Xem món này trên ${/tiktok/i.test(g.link)?"TikTok Shop":/shopee/i.test(g.link)?"Shopee":"trang bán"}</a></p>`:""}
  ${g.custom?`<p class="mut small">Quà em tự thêm: giá ${fmtVND(g.price)} → ★ ${g.stars} (1 sao = ${fmtVND(STAR_VND)}).</p><button class="link" onclick="delGift('${g.id}')">Xoá món này khỏi danh sách của em</button>`:""}`);
 }
@@ -3003,9 +3150,9 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${starsOn("examSet","examSetBonus")?`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★`:"Không có sao"}</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
- <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.</div>
+ <div class="mut">${starsOn("examSet","examSetBonus")?`Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.`:"Em thích dạng nào thì làm dạng đó trước. Bộ dạng đề là phần luyện thêm, không có sao. Câu em đã làm trong 3 ngày qua không ra lại."}</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
  ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
@@ -3032,7 +3179,7 @@ function finishSet(){
  const bonus=s.first>=Math.ceil(.8*s.n)?STAR_RULES.examSetBonus:0;
  S.sets.push({sk:s.sk,n:s.n,first:s.first,ts});save();
  giveStars(STAR_RULES.examSet+bonus,"Xong bộ "+SKILLS[s.sk].n+(bonus?" (đúng ngay "+s.first+"/"+s.n+")":""),"set:"+ts);
- render(`<div class="onb done"><div class="emo">${bonus?"🏆":"⭐"}</div><h1>Xong bộ ${esc(SKILLS[s.sk].n)}!</h1><div class="bar" style="max-width:420px;width:100%;margin:6px auto 4px"><i style="width:${Math.round(100*s.first/s.n)}%;background:linear-gradient(90deg,#3CCB8C,var(--leaf))"></i></div><p>Em đúng ngay <b>${s.first}/${s.n}</b> câu.${bonus?" Được thêm sao thưởng.":` Đúng ngay từ ${Math.ceil(.8*s.n)} câu là có thêm ${STAR_RULES.examSetBonus} sao.`}</p>
+ render(`<div class="onb done"><div class="emo">${bonus?"🏆":"⭐"}</div><h1>Xong bộ ${esc(SKILLS[s.sk].n)}!</h1><div class="bar" style="max-width:420px;width:100%;margin:6px auto 4px"><i style="width:${Math.round(100*s.first/s.n)}%;background:linear-gradient(90deg,#3CCB8C,var(--leaf))"></i></div><p>Em đúng ngay <b>${s.first}/${s.n}</b> câu.${!starsOn("examSet","examSetBonus")?" Bộ dạng đề không có sao.":bonus?" Được thêm sao thưởng.":` Đúng ngay từ ${Math.ceil(.8*s.n)} câu là có thêm ${STAR_RULES.examSetBonus} sao.`}</p>
  <button class="pri big" onclick="startSet('${s.sk}')">Làm thêm một bộ</button><button class="big" onclick="examMenu()">Chọn dạng khác</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
 }
 
@@ -3110,7 +3257,7 @@ function nextPrac(){
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
- render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
+ render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp&&STAR_RULES.kpMastered?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
  ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
@@ -3124,12 +3271,16 @@ function nextPrac(){
 function focusNext(){setTimeout(()=>{const b=$("#nxt");if(b)try{b.focus({preventScroll:true});}catch(e){}},30);}
 function lockItem(){document.querySelectorAll(".opt,.tile").forEach(b=>b.disabled=true);const ti=$("#ti");if(ti)ti.disabled=true;}
 function markOpts(it,resp){document.querySelectorAll(".opt").forEach(b=>{if(b.dataset.v===it.ans)b.classList.add("right");else if(b.dataset.v===resp)b.classList.add("wrong");});}
+/* T-027 (14/12): câu em đã gặp (mọi chế độ, trên máy này hoặc theo server) không tính vào chuỗi "đúng ngay 3 lần" để thạo.
+   SEEN_SRV: id câu server đã có câu trả lời của em (anh_missions.seen_items), mission.js nạp. */
+const SEEN_SRV=new Set();
+function seenBefore(id){return(S.attempts||[]).some(a=>a.id===id)||SEEN_SRV.has(id);}
 function record(ok1,sol,selfc){
- const it=PR.it;
- S.attempts.push({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"});
+ const it=PR.it,seen=seenBefore(it.id);PR.seen=seen;
+ S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
- else{if(ok1){m.streak++;if(m.streak>=3&&!m.mastered){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}else m.streak=0;}
+ else{if(ok1){if(!seen){m.streak++;if(m.streak>=3&&!m.mastered){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}}else m.streak=0;}  // câu đã gặp mà đúng: chuỗi giữ nguyên, không cộng
  if(SETST&&it.s===SETST.sk){SETST.done++;if(ok1)SETST.first++;}
  const last2=S.attempts.filter(a=>a.s===it.s&&a.mode!=="diag").slice(-2);
  if(last2.length===2&&last2.every(a=>!a.first)){addFlag(it.s,it.id,"sai 2 câu liên tiếp");S.cool[it.s]=sessionCount+6;}
@@ -3370,7 +3521,7 @@ hook("kdRecord",function(o,a){
  if(SYNC.on)emit("answer",Object.assign({mode:"diag",set_cid:null},itemPayload(it),{kp:it.s,
    resps:[x.resp,x.resp2].filter(v=>v!=null),out:x.out,first:x.out==="R"||x.out==="G",correct:x.out!=="W",
    cause:x.cause||null,typo:!!x.typo,unsure:!!x.guess,hints:0,sol:false,self:null,
-   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where}));
+   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,seen_before:seenBefore(it.id)}));
  const before=S;const r=o.apply(this,a);
  if(SYNC.on&&S===before){
   if(!main0&&d.mainAt){emit("diag_finish",{key:"diag",counts:diagCounts(KP_ORDER)},"ev:diag");claimQ("diag","diag","ev:diag",STAR_RULES.diag,"Làm xong bài dò kiến thức");}
@@ -3391,7 +3542,7 @@ hook("record",function(o,a){
  const mode=PR.mode==="review"?"review":(pracScope==="exam"?"exam":"kp"),setc=SETST?String(SETST.t0):null;
  const p=Object.assign({mode,set_cid:setc},itemPayload(it),{resps:PR.resps.slice(),out:ok1?"R":(PR.finalOK?"F":"W"),first:!!ok1,correct:!!PR.finalOK,
    cause:PR.cause||null,typo:false,unsure:false,hints:PR.hints,sol:!!a[1],self:a[2]||null,
-   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where});
+   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,seen_before:seenBefore(it.id)});   // T-027: câu đã gặp (tính trước khi ghi lần này)
  const r=o.apply(this,a);
  if(SYNC.on){
   emit("answer",p);
@@ -3680,6 +3831,10 @@ function freshAvail(sk){const days=freshDays(),t=now(),pool=ITEMS.filter(i=>i.s=
  return{n,back,size:pool.length};}
 function setExplain(s,ev){
  const need=Math.ceil(.8*ev.n),rd=/^R_/.test(s.sk);
+ if(!starsOn("examSet","examSetBonus")){   // T-027: bộ dạng đề 0 sao (reward_rules) → không giải thích chuyện tính sao
+  const t=SYNC.srv&&SYNC.srv.team;
+  return`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ dạng đề không có sao: đây là phần luyện thêm.`+(t?`<br><span class="small">${esc(t.emoji||"🎯")} Cả lớp: ${Math.max(0,t.stars_total)}/${t.stars_target} ★ cho buổi ${esc((t.title||"").toLowerCase())}.</span>`:"");
+ }
  let h=`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ này: <b>★ +${ev.stars}</b>.`;
  if(ev.stars>=STAR_RULES.examSet)h+=ev.bonus?" Có cả sao thưởng vì em đúng ngay nhiều câu mới.":` ${ev.q}/${ev.n} câu mới, làm kỹ. Đúng ngay từ ${need} câu là có thêm ${STAR_RULES.examSetBonus} sao.`;
  const why=[];
@@ -3708,7 +3863,7 @@ hook("finishSet",function(o,a){
  const r=o.apply(this,a);
  const s=ECON.lastSet,ev=ECON.lastEval;ECON.lastSet=null;
  if(SYNC.on&&s&&ev){const p=document.querySelector("#app .onb p");if(p)p.innerHTML=setExplain(s,ev);
-  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=ev.stars>=STAR_RULES.examSet+STAR_RULES.examSetBonus?"🌟":ev.stars?"⭐":"🔁";}
+  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=!starsOn("examSet","examSetBonus")?"⭐":ev.stars>=STAR_RULES.examSet+STAR_RULES.examSetBonus?"🌟":ev.stars?"⭐":"🔁";}
  return r;
 });
 hook("record",function(o,a){
@@ -3733,8 +3888,10 @@ async function econLapseCheck(){
  wait.forEach((nm,sk)=>{
   const row=rec.find(x=>x.kind==="lapse"&&x.reason_key.startsWith("lapse:"+sk+":")&&!ECON.seenLapse.has(x.reason_key));
   if(row){ECON.seenLapse.add(row.reason_key);
-   econToast(`<span class="s">★ −${-row.delta}</span> · Mục ${esc(nm)} em quên mất rồi. Không sao: luyện lại cho thạo (+${STAR_RULES.kpMastered} ★), 2 ngày sau ôn đúng +${STAR_RULES.review} ★, 5 ngày sau thêm +${STAR_RULES.review} ★. Lấy lại nhiều hơn số vừa mất.`,7000);}
-  else econToast(`Mục ${esc(nm)} em chưa nhớ, mục này quay lại phần luyện. Thạo lại: +${STAR_RULES.kpMastered} ★, rồi ôn đúng hạn: +${STAR_RULES.review} ★ mỗi lần.`,6000);
+   econToast(starsOn("kpMastered","review")?`<span class="s">★ −${-row.delta}</span> · Mục ${esc(nm)} em quên mất rồi. Không sao: luyện lại cho thạo (+${STAR_RULES.kpMastered} ★), 2 ngày sau ôn đúng +${STAR_RULES.review} ★, 5 ngày sau thêm +${STAR_RULES.review} ★. Lấy lại nhiều hơn số vừa mất.`
+     :`<span class="s">★ −${-row.delta}</span> · Mục ${esc(nm)} em quên mất rồi. Mục này quay lại phần luyện: luyện lại cho thạo, rồi ôn đúng hạn để nhớ lâu.`,7000);}
+  else econToast(starsOn("kpMastered","review")?`Mục ${esc(nm)} em chưa nhớ, mục này quay lại phần luyện. Thạo lại: +${STAR_RULES.kpMastered} ★, rồi ôn đúng hạn: +${STAR_RULES.review} ★ mỗi lần.`
+     :`Mục ${esc(nm)} em chưa nhớ, mục này quay lại phần luyện. Luyện lại cho thạo, rồi ôn đúng hạn để nhớ lâu.`,6000);
  });
  try{dock();}catch(e){}
 }
@@ -3743,7 +3900,7 @@ hook("nextPrac",function(o,a){
   pracScope=EXAM_SK.includes(d[0])?"exam":"kp";}   // mục kiến thức chỉ được hỏi ôn trong phạm vi kp, dạng đề trong exam
  const r=o.apply(this,a);
  if(SYNC.on&&PR&&PR.mode==="review"){const el=document.querySelector("#app .streak"),line=el&&el.closest(".mut");
-  if(line)line.innerHTML=`Ôn lại mục em đã thạo · nhớ đúng <b>+${STAR_RULES.review} ★</b> · quên <b>−${STAR_RULES.lapse} ★</b> và luyện lại`;}
+  if(line)line.innerHTML=`Ôn lại mục em đã thạo · ${STAR_RULES.review?`nhớ đúng <b>+${STAR_RULES.review} ★</b> · `:""}quên ${STAR_RULES.lapse?`<b>−${STAR_RULES.lapse} ★</b> và `:""}luyện lại`;}
  return r;
 });
 function startReview(){pracScope="exam";sessionCount=0;force=null;SETST=null;ECON.reviewOnly=true;nextPrac();}
@@ -3774,10 +3931,10 @@ function reviewCardHTML(){
  if(!mainDone())return"";
  const d=dueList(),od=d.filter(k=>S.mastery[k].due<now()-2*DAY).length;
  if(d.length)return`<div class="card review-card" id="reviewCard"><b>⏰ ${d.length} mục đến hạn ôn lại</b><div class="mut small">${esc(names(d,3))}</div>
-  <div class="small" style="margin-top:6px">Nhớ đúng: <b>+${STAR_RULES.review} ★</b> mỗi mục, không tính trần ngày. Quên: <b>−${STAR_RULES.lapse} ★</b> (trừ cả vào sao của lớp) và mục đó quay lại phần luyện.${od?` Có ${od} mục quá hạn hơn 2 ngày: để càng lâu càng dễ quên.`:""}</div>
+  <div class="small" style="margin-top:6px">${STAR_RULES.review?`Nhớ đúng: <b>+${STAR_RULES.review} ★</b> mỗi mục, không tính trần ngày. `:"Ôn đúng hạn giúp em nhớ lâu. "}Quên: ${STAR_RULES.lapse?`<b>−${STAR_RULES.lapse} ★</b> (trừ cả vào sao của lớp) và `:""}mục đó quay lại phần luyện.${od?` Có ${od} mục quá hạn hơn 2 ngày: để càng lâu càng dễ quên.`:""}</div>
   <button class="pri big" style="margin-top:8px" onclick="startReview()">Ôn ngay (${d.length} câu)</button></div>`;
  const s=soonList(3*DAY);
- if(s.length)return`<div class="card review-card" id="reviewCard"><b>🗓 Sắp đến hạn ôn lại</b><div class="mut small">${esc(dayLabel(S.mastery[s[0]].due))}: ${esc(names(s,3))}. Quay lại hôm đó, nhớ đúng mỗi mục +${STAR_RULES.review} ★.</div></div>`;
+ if(s.length)return`<div class="card review-card" id="reviewCard"><b>🗓 Sắp đến hạn ôn lại</b><div class="mut small">${esc(dayLabel(S.mastery[s[0]].due))}: ${esc(names(s,3))}. Quay lại hôm đó${STAR_RULES.review?`, nhớ đúng mỗi mục +${STAR_RULES.review} ★`:" để ôn lại"}.</div></div>`;
  return"";
 }
 function teamCardHTML(){
@@ -3789,7 +3946,7 @@ function teamCardHTML(){
  let nudge;
  if(t.stars_done&&t.score_done)nudge="Cả lớp đã đạt! Chị Trúc sẽ hẹn ngày đi ăn 🎉";
  else if(t.over)nudge="Đã hết hạn tháng này.";
- else if(!t.stars_done)nudge=`Mỗi ngày cả lớp cần thêm khoảng <b>${t.per_day} ★</b>. Góp nhiều nhất: ôn lại mục đến hạn (+${STAR_RULES.review} ★ mỗi mục, không tính trần).`;
+ else if(!t.stars_done)nudge=`Mỗi ngày cả lớp cần thêm khoảng <b>${t.per_day} ★</b>. ${STAR_RULES.review?`Góp nhiều nhất: ôn lại mục đến hạn (+${STAR_RULES.review} ★ mỗi mục, không tính trần).`:"Góp nhiều nhất: làm nhiệm vụ hôm nay mỗi ngày và làm tốt bài trên lớp."}`;
  else nudge=`Sao đủ rồi! Giờ cần thêm ${t.score_need-t.n_reached} bạn có điểm dự đoán từ ${fmt1(+t.score_min)}: luyện đúng mục trong "Để lên 9 điểm".`;
  return`<div class="card goal-card" id="goalCard">
  <div class="goal-top"><span class="goal-emo">${esc(t.emoji||"🎯")}</span><div><b>${esc(t.title)}${mon?` cuối tháng ${+mon}`:""}</b><div class="mut small">${t.over?"Đã hết hạn":`Còn ${t.days_left} ngày (đến ${dl}). Cần đạt cả 2 điều:`}</div></div></div>
@@ -5223,6 +5380,285 @@ hook("wordsPage",function(o,a){DX.rev=null;const r=o.apply(this,a);try{dictWords
 hook("home",function(o,a){
  const r=o.apply(this,a);
  try{const b=document.querySelector('#app .shelf button[onclick="wordsPage()"]');const n=S?wDueList().length:0;if(b&&n){dictStyle();b.insertAdjacentHTML("beforeend",`<span class="wdue">${n} từ cần ôn</span>`);}}catch(e){}
+ return r;
+});
+
+/* ============ NHIỆM VỤ HÔM NAY (T-027 §3, mới 14/12) ============
+   Chị giao mỗi em vài mục (bảng assignments, kênh web). Web chỉ làm đúng việc chị giao:
+   - Phần 1 · câu kiểm (mode 'web_check'): mỗi mục 1 câu chưa gặp, tự gõ (mục ngữ âm được trắc nghiệm);
+     không gợi ý, không lý thuyết, không làm lại, chưa báo đúng/sai cho tới hết phần kiểm.
+   - Phần 2 · luyện: chỉ mục kiểm sai hoặc mức thạo < 2; câu chưa gặp, không lặp trong nhiệm vụ; câu đã gặp chỉ dùng lại
+     sau ≥ 2 ngày (không tính thạo); câu khó trước (viết lại → sửa lỗi → điền); xen kẽ các mục; sai thì vòng sửa lỗi cũ.
+   - Dừng khi đủ spec.minutes phút làm thật hoặc spec.max_items câu (tính cả câu kiểm); hết câu thì kết thúc sớm.
+   - Xong: mission_finish (cid ev:mission:<ngày VN>) rồi xin sao 'mission' (số sao theo reward_rules, một lần mỗi ngày).
+   - Chưa xong nhiệm vụ hôm nay thì khoá menu dạng đề và luyện tự do (không có nhiệm vụ thì để mở).
+   Không sửa code học: móc vào hàm có sẵn (home, nextPrac, pickSkill, pickItem, record, emit…). */
+const MIS={data:null,at:0,loading:null,live:false,next:null,code:null};
+const MISKEY="anh6_mis";
+const MIS_REUSE=2*DAY;          // câu đã gặp chỉ dùng lại sau ≥ 2 ngày
+STATUS.VUNG.t="Làm tốt trên web, chị sẽ kiểm tra trên lớp";   // trang em: web chỉ "nghi thạo", lớp mới xác nhận (D-024)
+if(STAR_RULES.mission==null)STAR_RULES.mission=0;
+
+function vnDay(t){return new Date((t==null?now():t)+7*3600000).toISOString().slice(0,10);}
+function misKpName(kp){const d=MIS.data;return KPS[kp]?KPS[kp].n:(d&&d.kp_info&&d.kp_info[kp]&&d.kp_info[kp].name)||kp;}
+function misKind(kp){const d=MIS.data,k=d&&d.kp_info&&d.kp_info[kp];return k&&k.kind?k.kind:(isBtnKP(kp)?"phon":null);}
+function misSpec(m){const s=Object.assign({minutes:10,max_items:12},(m&&m.spec)||{});s.minutes=+s.minutes||10;s.max_items=+s.max_items||12;return s;}
+function misDoneToday(m){return!!m&&(!!m.done_today||!!(S&&S.misDone&&S.misDone[m.id]===vnDay()));}
+/* nhiệm vụ web hôm nay (dữ liệu của đúng em này, đúng ngày VN) */
+function misToday(){
+ const d=MIS.data;if(!d||!S||MIS.code!==S.code||d.today!==vnDay())return null;
+ const web=(d.missions||[]).filter(m=>m.channel==="web");
+ return web.find(m=>!misDoneToday(m))||web[0]||null;
+}
+function misLocked(){const m=misToday();return!!m&&!misDoneToday(m);}
+/* câu dùng được trong nhiệm vụ: tự gõ; trắc nghiệm chỉ cho mục ngữ âm. Không dùng câu xếp thẻ */
+function misTyped(it,kp){return it.t==="txt"||(it.t==="mcq"&&misKind(kp)==="phon");}
+/* độ khó: 0 viết lại cả câu · 1 sửa lỗi · 2 điền · 3 trắc nghiệm */
+function misTier(it){
+ if(it.t==="mcq")return 3;if(it.t==="err")return 1;
+ const q=String(it.q||"");
+ if(it.pre||(q.indexOf("____")<0&&String(it.ans[0]).trim().split(/\s+/).length>=4))return 0;
+ if(/câu có (1|một) lỗi|sửa phần sai|sửa lỗi/i.test(q))return 1;
+ return 2;
+}
+function misLastLocal(id){let t=null;(S.attempts||[]).forEach(a=>{if(a.id===id&&(t==null||a.ts>t))t=a.ts;});return t;}
+/* ứng viên của một mục: câu chưa gặp; hết thì câu đã gặp ≥ 2 ngày (thời điểm biết trên máy) */
+function misCands(kp,used,t){
+ const c=ITEMS.filter(i=>i.s===kp&&misTyped(i,kp)&&!used.has(i.id));
+ const fresh=c.filter(i=>!seenBefore(i.id));
+ if(fresh.length)return{pool:fresh,seen:false};
+ return{pool:c.filter(i=>{const l=misLastLocal(i.id);return l!=null&&t-l>=MIS_REUSE;}),seen:true};
+}
+function misHardest(pool){const m=Math.min(...pool.map(misTier));return shuffle(pool.filter(i=>misTier(i)===m))[0];}
+
+/* ---- tải nhiệm vụ (anh_missions) ---- */
+function misApply(d){
+ MIS.data=d;MIS.code=S?S.code:null;
+ SEEN_SRV.clear();((d&&d.seen_items)||[]).forEach(x=>{if(x)SEEN_SRV.add(x);});
+}
+async function misLoad(){
+ if(!SYNC.on||!S)return;
+ if(MIS.loading)return MIS.loading;
+ MIS.loading=(async()=>{
+  try{const d=await rpc("anh_missions",{p_token:SYNC.token});MIS.at=now();misApply(d);lsSet(MISKEY,{code:S.code,data:d});
+   if(document.getElementById("homeMain"))misHomeCard();}
+  catch(e){MIS.at=now();}   // mất mạng / server chưa có hàm: dùng bản lưu trên máy (nếu đúng ngày), không có thì không khoá gì
+  finally{MIS.loading=null;}
+ })();
+ return MIS.loading;
+}
+function misCache(){
+ if(MIS.data||!S)return;
+ const c=lsGet(MISKEY,null);if(c&&c.code===S.code&&c.data&&c.data.today===vnDay())misApply(c.data);
+}
+
+/* ---- thẻ trang chủ ---- */
+function misStyle(){
+ if(document.getElementById("misCss"))return;
+ const s=document.createElement("style");s.id="misCss";
+ s.textContent=`.mis-kps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mis-kp{background:#fff;border:1px solid var(--line,#e5e0d8);border-radius:999px;padding:4px 10px;font-size:13px}
+.mis-done{color:var(--leaf,#1f9d63);font-weight:700;margin-top:6px}.mis-tbl td{vertical-align:top;padding:6px 4px}.mis-ok{color:var(--leaf,#1f9d63);font-weight:700}.mis-bad{color:#c0392b;font-weight:700}
+.mis-paper{text-align:left;max-width:520px;margin:12px auto}`;
+ document.head.appendChild(s);
+}
+function misCardHTML(){
+ const m=misToday();if(!m)return"";
+ const sp=misSpec(m),done=misDoneToday(m),r=S.mis,resume=!done&&r&&r.aid===m.id&&r.day===vnDay()&&r.step!=="done";
+ return`<div class="card goal-card" id="misCard"><div class="card-h">📌 Nhiệm vụ hôm nay</div>
+ <div class="mis-kps">${(m.kps||[]).map(k=>`<span class="mis-kp">${esc(misKpName(k))}</span>`).join("")}</div>
+ <div class="mut small">Khoảng ${sp.minutes} phút, tự gõ câu trả lời. Đầu tiên là ${(m.kps||[]).length} câu kiểm, sau đó luyện đúng mục em cần.${STAR_RULES.mission?` Làm xong: +${STAR_RULES.mission} ★.`:""}</div>
+ ${done?`<div class="mis-done">✓ Đã xong hôm nay</div><button class="link small" onclick="misStart(true)">Làm thêm câu mới (không có sao)</button>`
+  :`<button class="pri big" style="margin-top:8px" onclick="misStart()">${resume?"Làm tiếp":"Bắt đầu"}</button>`}</div>`;
+}
+function misHomeCard(){
+ if(!S)return;const host=document.getElementById("homeMain");if(!host)return;
+ misStyle();const old=document.getElementById("misCard");const h=misCardHTML();
+ if(!h){if(old)old.remove();return;}
+ const box=document.createElement("div");box.innerHTML=h;const el=box.firstElementChild;
+ if(old)old.replaceWith(el);else host.prepend(el);
+}
+
+/* ---- bắt đầu / làm tiếp ---- */
+function misStart(again){
+ misCache();const m=misToday();if(!m)return home();
+ const day=vnDay();let r=S.mis;
+ if(!(r&&r.aid===m.id&&r.day===day&&r.step!=="done")){
+  const used=new Set(),checks=[],noCheck=[];
+  (m.kps||[]).forEach(kp=>{
+   const fresh=ITEMS.filter(i=>i.s===kp&&misTyped(i,kp)&&!seenBefore(i.id)&&!used.has(i.id));
+   if(!fresh.length){noCheck.push(kp);return;}   // hết câu chưa gặp: không có câu kiểm (phần luyện vẫn có thể dùng câu ≥ 2 ngày)
+   const it=shuffle(fresh)[0];used.add(it.id);checks.push(it.id);
+  });
+  r=S.mis={aid:m.id,day,kps:(m.kps||[]).slice(),spec:misSpec(m),again:!!again||misDoneToday(m),step:"A",checkQ:checks,ci:0,checks:[],
+   used:[],n:0,first:0,active:0,t0:now(),weak:[],empty:[],noCheck,rr:0,lastWrong:null};
+  emit("mission_start",{assignment_id:m.id,kps:r.kps,day,again:r.again});
+  save();
+ }
+ if(r.step==="A")return misShowCheck();
+ MIS.live=true;return nextPrac();
+}
+function misPoolEmpty(r,kp,step){
+ if(r.empty.includes(kp))return;r.empty.push(kp);
+ emit("mission_pool_empty",{assignment_id:r.aid,kp,step,day:r.day});
+}
+
+/* ---- Phần 1: câu kiểm ---- */
+function misShowCheck(){
+ const r=S.mis;MIS.live=false;
+ if(r.ci>=r.checkQ.length)return misCheckSummary();
+ const it=BYID[r.checkQ[r.ci]];curOpts=prepOpts(it);cur={id:it.id,t0:now(),tabs:0};
+ const tot=r.checkQ.length;
+ render(`<div class="top"><b>Nhiệm vụ hôm nay · Phần 1: câu kiểm</b><span class="mut">${r.ci+1}/${tot}</span></div>
+ <div class="bar"><i style="width:${Math.round(100*r.ci/tot)}%"></i></div>
+ <div class="card" id="misCheck">${itemHTML(it,curOpts,true)}
+ <div id="act"><button class="pri big" id="chk" onclick="misCheckSubmit()">Nộp</button></div></div>
+ <div class="mut small">Câu kiểm em tự làm: không gợi ý, không làm lại. Làm hết phần kiểm, chị mới cho xem đúng sai.</div>
+ <button class="link" onclick="home()">Tạm dừng, làm tiếp sau</button>`);
+ bindItem(it);
+}
+function misCheckSubmit(){
+ if(!respOK())return;
+ const r=S.mis,it=BYID[r.checkQ[r.ci]],g=grade(it,sel),ok=!!g.ok,resp=String(sel),act=activeMs(),seen=seenBefore(it.id);
+ emit("answer",Object.assign({mode:"web_check",set_cid:null},itemPayload(it),{kp:it.s,resps:[resp],out:ok?"R":"W",first:ok,correct:ok,
+   cause:g.cause||null,typo:!!g.typo,unsure:false,hints:0,sol:false,self:null,active_ms:act,wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,
+   seen_before:seen,mission_id:r.aid}));
+ S.attempts.push({id:it.id,s:it.s,mode:"web_check",scope:"mission",ts:now(),first:ok,correct:ok,resp,cause:g.cause||null,typo:!!g.typo,hints:0,sol:false,self:null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"});
+ if(!ok)mas(it.s).streak=0;            // câu kiểm sai: chuỗi đúng của mục về 0 (mức thạo trên server cũng bị xoá)
+ r.checks.push({id:it.id,kp:it.s,ok,resp});r.used.push(it.id);r.n++;if(ok)r.first++;r.active+=act;r.ci++;
+ save();misShowCheck();
+}
+function misCheckSummary(){
+ const r=S.mis,lv=(MIS.data&&MIS.data.levels)||{};
+ const wrong=new Set(r.checks.filter(c=>!c.ok).map(c=>c.kp));
+ let weak=r.kps.filter(kp=>wrong.has(kp)||!(+lv[kp]>=2));
+ // các mục đều ổn mà mới có < 3 câu: luyện thêm các mục được giao cho đủ tối thiểu (server cần ≥ 3 câu trả lời)
+ if(!weak.length&&r.n<3)weak=r.kps.slice();
+ r.weak=weak;r.step=weak.length?"B":"A";save();
+ const nOk=r.checks.filter(c=>c.ok).length;
+ render(`<div class="top"><h1>Phần 1 xong: câu kiểm</h1></div>
+ <div class="card"><b>Em đúng ${nOk}/${r.checks.length} câu kiểm.</b>
+ ${r.checks.length?`<table class="mis-tbl">${r.checks.map(c=>{const it=BYID[c.id];return`<tr><td>${c.ok?'<span class="mis-ok">✓</span>':'<span class="mis-bad">✗</span>'}</td><td class="small"><b>${esc(misKpName(c.kp))}</b><br>${ul(it.sent||it.q)}<br>Em viết: <b>${ul(c.resp)}</b>${c.ok?"":`<br>Đúng: <b>${ul(answerText(it))}</b> · ${esc(it.ex)}`}</td></tr>`;}).join("")}</table>`:""}
+ ${(r.noCheck||[]).length?`<div class="mut small">Mục ${esc(r.noCheck.map(misKpName).join(", "))} em đã làm hết câu mới nên không có câu kiểm.</div>`:""}</div>
+ ${weak.length?`<div class="card"><b>Phần 2: luyện</b><div class="mut small">Chị cho em luyện: ${esc(weak.map(misKpName).join(", "))}. Câu mới, câu khó trước. Sai thì em xem gợi ý và làm lại.</div></div>
+ <button class="pri big" id="nxt" onclick="misToB()">Sang phần luyện →</button>`
+ :`<button class="pri big" id="nxt" onclick="misFinish()">Xong nhiệm vụ →</button>`}`);
+ setTimeout(()=>{const b=$("#nxt");if(b)try{b.focus({preventScroll:true});}catch(e){}},30);
+}
+function misToB(){const r=S.mis;if(!r)return home();r.step="B";save();MIS.live=true;nextPrac();}
+
+/* ---- Phần 2: luyện (chọn câu cho nextPrac) ---- */
+function misStop(r){return r.n>=r.spec.max_items||r.active>=r.spec.minutes*60000;}
+function misPick(r){
+ const used=new Set(r.used),t=now();
+ const order=[];
+ if(r.lastWrong&&r.weak.includes(r.lastWrong))order.push([r.lastWrong,false]);   // vừa sai: câu tiếp cùng mục để chốt cách làm
+ for(let k=0;k<r.weak.length;k++)order.push([r.weak[(r.rr+k)%r.weak.length],true]);   // xen kẽ các mục
+ for(const [kp,rr] of order){
+  if(r.empty.includes(kp))continue;
+  const c=misCands(kp,used,t);
+  if(!c.pool.length){misPoolEmpty(r,kp,"practice");continue;}
+  if(rr)r.rr=(r.weak.indexOf(kp)+1)%r.weak.length;
+  return{it:misHardest(c.pool),seen:c.seen};
+ }
+ return null;
+}
+hook("nextPrac",function(o,a){
+ const r=S&&S.mis;
+ if(!(MIS.live&&r&&r.step==="B"))return o.apply(this,a);
+ if(misStop(r))return misFinish();
+ const pk=misPick(r);r.lastWrong=null;save();
+ if(!pk)return misFinish(true);
+ MIS.next=pk;SETST=null;force=null;pracScope="kp";
+ const res=o.apply(this,a);
+ MIS.next=null;
+ const tl=document.querySelector("#app .qtitle b");if(tl)tl.textContent="Nhiệm vụ · câu "+(r.n+1)+"/"+r.spec.max_items;
+ const sl=document.querySelector("#app .qtitle .mut");if(sl&&pk.seen)sl.textContent="Câu em đã gặp từ trước: làm để ôn, không tính thạo.";
+ const ft=document.querySelector("#app .qfoot .mut");if(ft){const left=Math.max(1,Math.ceil((r.spec.minutes*60000-r.active)/60000));ft.textContent=`Nhiệm vụ: còn tối đa ${r.spec.max_items-r.n} câu · khoảng ${left} phút`;}
+ return res;
+});
+hook("pickSkill",function(o,a){if(MIS.next){NOREP.note=null;NOREP.dry=[];return{sk:MIS.next.it.s,mode:"prac"};}return o.apply(this,a);});
+hook("pickItem",function(o,a){if(MIS.next&&a[0]===MIS.next.it.s)return MIS.next.it;return o.apply(this,a);});
+hook("record",function(o,a){
+ const r=S&&S.mis,on=MIS.live&&r&&r.step==="B"&&PR&&PR.it,act=on?activeMs():0,it=on?PR.it:null;
+ const res=o.apply(this,a);
+ if(on){r.used.push(it.id);r.n++;if(a[0])r.first++;r.active+=act;r.lastWrong=a[0]?null:it.s;save();}
+ return res;
+});
+// mọi câu trả lời trong phần luyện của nhiệm vụ mang mission_id (server đếm ≥ 3 câu để cho sao)
+hook("emit",function(o,a){
+ const r=S&&S.mis;
+ if(a[0]==="answer"&&MIS.live&&r&&r.step==="B"&&a[1]&&!a[1].mission_id)a[1]=Object.assign({},a[1],{mission_id:r.aid});
+ return o.apply(this,a);
+});
+
+/* ---- kết thúc ---- */
+function misFinish(empty){
+ const r=S.mis;if(!r)return home();
+ MIS.live=false;
+ const m=(MIS.data&&(MIS.data.missions||[]).find(x=>x.id===r.aid))||null;
+ const day=vnDay(),key="mission:"+day,already=!!(m&&m.done_today)||!!(S.misDone&&S.misDone[r.aid]===day);
+ r.step="done";r.end=now();
+ S.misDone=S.misDone||{};S.misDone[r.aid]=day;
+ const chk=r.checks.length,chkOk=r.checks.filter(c=>c.ok).length;
+ emit("mission_finish",{assignment_id:r.aid,done:true,n:r.n,first:r.first,first_pct:r.n?Math.round(1000*r.first/r.n)/1000:0,active_ms:r.active,
+   key,day,check_n:chk,check_first:chkOk,ended_early:!!empty},"ev:"+key);
+ ensure();
+ let star=0;
+ if(SYNC.on&&!already&&STAR_RULES.mission>0&&!S.starLog.some(e=>e.key===key)){
+  star=STAR_RULES.mission;S.starLog.push({t:now(),n:star,why:"Xong nhiệm vụ hôm nay",key});
+  claimQ("mission",key,"ev:"+key,star,"Xong nhiệm vụ hôm nay");   // gửi sau mission_finish (flush gửi event trước, xin sao sau)
+ }
+ if(m)m.done_today=true;
+ save();
+ const fp=(r.spec&&r.spec.finish_prompt)||"";
+ render(`<div class="onb done"><div class="emo">🎯</div><h1>Xong nhiệm vụ hôm nay!</h1>
+ <p>Em đúng ngay <b>${r.first}/${r.n}</b> câu${chk?` (câu kiểm: ${chkOk}/${chk})`:""}.</p>
+ ${empty?`<p class="mut small">Các mục hôm nay em đã làm hết câu mới nên nhiệm vụ kết thúc sớm. Chị sẽ thêm câu mới.</p>`:""}
+ ${star?`<p><span class="s">★ +${star} sao</span> · xong nhiệm vụ hôm nay.</p>`:already||r.again?`<p class="mut small">Hôm nay em đã nhận sao nhiệm vụ rồi. Làm thêm vẫn tốt, nhưng không có thêm sao.</p>`:""}
+ <div class="card mis-paper" id="misPaper"><b>✍️ Viết ra giấy</b>${fp?`<p style="white-space:pre-line">${esc(fp)}</p>`:""}<p><b>Chụp gửi chị qua Zalo trước 21:00.</b></p></div>
+ <button class="pri big" onclick="home()">Về trang chủ</button>
+ <div class="mut small">Phần luyện dạng đề và luyện tự do đã mở. Phần đó là luyện thêm, không có sao.</div></div>`);
+ misStyle();
+ if(star)starToast(star,"Xong nhiệm vụ hôm nay");
+}
+
+/* ---- khoá menu dạng đề / luyện tự do tới khi xong nhiệm vụ ---- */
+function misLockScreen(){
+ const m=misToday(),sp=misSpec(m);
+ render(`<div class="onb"><div class="emo">🔒</div><h1>Em làm nhiệm vụ hôm nay trước nhé</h1>
+ <p>Xong nhiệm vụ (khoảng ${sp.minutes} phút), phần luyện dạng đề và luyện tự do sẽ mở. Phần luyện thêm đó không có sao.</p>
+ <button class="pri big" onclick="misStart()">Làm nhiệm vụ</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
+}
+["examMenu","startSet","startPrac","practiceSkill","startReview"].forEach(n=>hook(n,function(o,a){
+ MIS.live=false;misCache();
+ if(misLocked()){if(SYNC.on)emit("mission_lock",{from:n});return misLockScreen();}
+ return o.apply(this,a);
+}));
+
+/* ---- trang chủ, kết quả dò, luật sao ---- */
+hook("home",function(o,a){
+ MIS.live=false;
+ if(S&&MIS.code&&MIS.code!==S.code){MIS.data=null;MIS.at=0;}
+ misCache();
+ const r=o.apply(this,a);
+ try{misHomeCard();if(SYNC.on&&SYNC.ready&&now()-MIS.at>60000)misLoad();}catch(e){}
+ return r;
+});
+hook("kdResult",function(o,a){
+ const r=o.apply(this,a);
+ const c=document.querySelector("#app .card");
+ if(c)c.innerHTML=c.innerHTML.replace(/Em <b>vững (\d+\/\d+)<\/b> mục kiến thức\./,"Em <b>làm tốt trên web $1</b> mục kiến thức (chị sẽ kiểm tra trên lớp).");
+ return r;
+});
+hook("earnWays",function(o,a){
+ const w=o.apply(this,a).filter(x=>x.n&&x.n!=="0–0"&&x.n!==0);   // việc 0 sao không nằm trong "cách kiếm sao"
+ const m=misToday();
+ if(m&&!misDoneToday(m)&&STAR_RULES.mission>0)w.unshift({t:"Làm nhiệm vụ hôm nay",n:STAR_RULES.mission,go:"misStart()",sub:`Mỗi ngày một lần, khoảng ${misSpec(m).minutes} phút`});
+ return w;
+});
+hook("applySrv",function(o,a){
+ const r=o.apply(this,a),v=SYNC.srv;
+ if(v&&v.rules&&typeof v.rules.mission==="number")STAR_RULES.mission=v.rules.mission;
  return r;
 });
 
