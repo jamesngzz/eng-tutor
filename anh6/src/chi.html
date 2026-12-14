@@ -47,6 +47,7 @@ label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
 .red{background:var(--coral-soft);color:var(--coral-d)}.yel{background:var(--amber-soft);color:var(--amber)}.grn{background:var(--leaf-soft);color:var(--leaf-d)}
 .tred{color:var(--coral-d);font-weight:800}
 /* mục tiêu lớp (bản 3) */
+#goalWeek .bar{background:#EEF0F5;height:7px;margin:4px 0 0;min-width:90px}#goalWeek .bar>i{min-width:0}
 .goal{background:linear-gradient(135deg,#FFF3D1 0%,#FFE2C4 100%);border:1.5px solid #F6C77A}
 .goal .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .bar{height:14px;background:#FFFFFFAA;border-radius:99px;overflow:hidden;margin:8px 0 4px}
@@ -226,7 +227,7 @@ async function loadOverview(){
   getAll("v_anh_goals_chi?select=*").catch(e=>{if(e&&e.code==="not_logged_in")throw e;return{__err:e};})]);
  if(goals&&goals.__err){st.goalsErr=goals;}else{st.goals=goals;st.goalsErr=null;}
  st.stuck=stuck||[];
- st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.team_goal||null;
+ st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.class_goal&&Array.isArray(st.settings.class_goal.members)?st.settings.class_goal:st.settings.team_goal||null;
 }
 function members(){
  const g=st.goal;const all=(st.ov||[]).filter(r=>!r.test&&r.active);
@@ -852,6 +853,7 @@ const SKEY={daily_cap:"Trần sao luyện đề mỗi ngày (bộ đề + ôn)",
 const SUB={mission_days:"Số ngày xong nhiệm vụ",mission:"Số ngày xong nhiệm vụ",home:"Số bài viết giấy",paper_home:"Số bài viết giấy",kp_up:"Số mục lên mức ≥ 2 trong tuần",
  per_student_l2:"Mỗi em: số mục mức ≥ 2",class_l3:"Cả lớp: số mục mức 3",deadline:"Hạn"};
 const so={week:0,ses:null};
+const editable=v=>typeof v==="number"||isoDate(v)||(typeof v==="string"&&v.trim()!==""&&isFinite(+v));
 const isoDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 const kLabel=k=>(KIND[k]||[k])[0];
 function weekStartOf(ymd){const d=new Date(ymd+"T12:00:00Z");return addDays(ymd,-((d.getUTCDay()+6)%7));}
@@ -1003,7 +1005,7 @@ function settingsHTML(){
  if(bad(Z.sets))return`<h2>Trần, tỉ giá, mốc</h2><div class="card" id="sSet"><div class="banner err">${h(missText(Z.sets))}</div></div>`;
  const S=Z.sets,one=k=>`<div class="kv" data-set="${k}" style="align-items:center;gap:10px"><span>${h(SKEY[k])}</span><span>${S[k]==null?'<span class="mut small">chưa có</span>':`${setInput(k,"v",S[k])} <button data-act="setSave" data-k="${k}">Lưu</button>`}</span></div>`;
  const obj=k=>{const v=S[k];if(!v||typeof v!=="object")return`<div data-set="${k}"><h3 style="margin-top:14px">${h(SKEY[k])}</h3><span class="mut small">chưa có</span></div>`;
-  return`<div data-set="${k}"><h3 style="margin-top:14px">${h(SKEY[k])}</h3><div class="acts">${Object.keys(v).map(x=>`<label class="small">${h(SUB[x]||x)} ${setInput(k,x,v[x])}</label>`).join("")}<button data-act="setSave" data-k="${k}">Lưu</button></div></div>`;};
+  return`<div data-set="${k}"><h3 style="margin-top:14px">${h(SKEY[k])}</h3><div class="acts">${Object.keys(v).filter(x=>editable(v[x])).map(x=>`<label class="small">${h(SUB[x]||x)} ${setInput(k,x,v[x])}</label>`).join("")}<button data-act="setSave" data-k="${k}">Lưu</button></div></div>`;};
  const W=S.exam_weights&&typeof S.exam_weights==="object"?S.exam_weights:null;
  const wl=W?Object.keys(W).sort((a,b)=>(+W[b]-+W[a])||a.localeCompare(b)):[];
  return`<h2>Trần, tỉ giá, mốc</h2><div class="card" id="sSet">${msgHTML("set")}
@@ -1021,7 +1023,7 @@ function editsHTML(){
  const fv=v=>{if(v==null)return"—";if(typeof v!=="object")return String(v);return Object.keys(v).map(k=>`${SUB[k]||k}: ${typeof v[k]==="object"?JSON.stringify(v[k]):v[k]}`).join(" · ");};
  const what=w=>{const s=String(w||""),m=s.match(/^(rule|setting|kind|key)[:.](.+)$/);const k=m?m[2]:s;return KIND[k]?`Sao "${KIND[k][0]}" (${k})`:SKEY[k]?SKEY[k]:s;};
  return`<h2>Lịch sử sửa luật <span class="mut small" style="font-weight:500">(40 lần gần nhất)</span></h2><div class="card" id="sEdits" style="padding:0"><div class="scroll" style="max-height:360px"><table class="dt"><tr><th>Lúc</th><th>Ai sửa</th><th>Sửa gì</th><th>Từ</th><th>Thành</th></tr>
- ${Z.edits.map(e=>`<tr><td>${dt(e.at)}</td><td>${h(e.by_email||"—")}</td><td>${h(what(e.what))}</td><td class="qcell">${h(fv(e.from))}</td><td class="qcell"><b>${h(fv(e.to))}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">Chưa có lần sửa nào.</td></tr>'}</table></div></div>`;
+ ${Z.edits.map(e=>`<tr><td>${dt(e.at)}</td><td>${h(e.by_email||"—")}</td><td>${h(what(e.what))}</td><td class="qcell">${h(fv(e.from_value))}</td><td class="qcell"><b>${h(fv(e.to_value))}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">Chưa có lần sửa nào.</td></tr>'}</table></div></div>`;
 }
 async function saoDo(b,sec,fn){
  if(b)b.disabled=true;
@@ -1039,6 +1041,7 @@ function readSetting(k){
   if(v===""||!isFinite(n)||n<0)throw{local:`Ô "${lab}" cần một số không âm.`};return n;};
  if(old==null||typeof old!=="object"){const n=num(`sv-${k}-v`,SKEY[k]);if(!Number.isInteger(n)||n<=0)throw{local:`"${SKEY[k]}" cần một số nguyên lớn hơn 0.`};return n;}
  const out={};Object.keys(old).forEach(x=>{const id=`sv-${k}-${x}`;
+  if(!editable(old[x])){out[x]=old[x];return;}
   if(isoDate(old[x])){const v=(document.getElementById(id)||{}).value||"";if(!isoDate(v))throw{local:`Chị chọn ngày cho ô "${SUB[x]||x}".`};out[x]=v;}
   else out[x]=num(id,SUB[x]||x);});
  return out;

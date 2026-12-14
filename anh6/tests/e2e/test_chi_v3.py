@@ -78,13 +78,13 @@ def test_settings_edit(page, chi_url, db):
         open_sao(pg, chi_url)
         pg.fill("#sv-daily_cap-v", str(int(old["daily_cap"]) + 1))
         pg.click('[data-set="daily_cap"] button:has-text("Lưu")')
-        pg.wait_for_selector('[data-msg="set"]:has-text("Đã lưu")')
+        pg.wait_for_selector('[data-msg="set"]:has-text("Trần sao luyện")')
         assert get("daily_cap") == int(old["daily_cap"]) + 1
         # trọng số một dạng (bảng theo dạng)
         assert pg.locator("#sSet tr[data-w]").count() == len(old["exam_weights"])
         pg.fill(f"#sv-exam_weights-{sk}", "7")
         pg.click('[data-set="exam_weights"] button:has-text("Lưu trọng số")')
-        pg.wait_for_selector('[data-msg="set"]:has-text("Đã lưu")')
+        pg.wait_for_selector('[data-msg="set"]:has-text("Trọng số dạng")')
         w = get("exam_weights")
         assert w[sk] == 7 and {k: v for k, v in w.items() if k != sk} == {k: v for k, v in old["exam_weights"].items() if k != sk}
         # mục tiêu lớp: số + hạn (ô ngày); ô trống → báo lỗi
@@ -93,14 +93,14 @@ def test_settings_edit(page, chi_url, db):
         pg.wait_for_selector('[data-msg="set"]:has-text("số không âm")')
         pg.fill("#sv-class_goal-class_l3", str(int(old["class_goal"]["class_l3"]) + 1))
         pg.click('[data-set="class_goal"] button:has-text("Lưu")')
-        pg.wait_for_selector('[data-msg="set"]:has-text("Đã lưu")')
+        pg.wait_for_selector('[data-msg="set"]:has-text("Mục tiêu lớp: đi")')
         cg = get("class_goal")
         assert cg["class_l3"] == int(old["class_goal"]["class_l3"]) + 1 and cg["deadline"] == old["class_goal"]["deadline"], cg
         # mốc tuần
         k0 = sorted(old["week_goals"])[0]
         pg.fill(f"#sv-week_goals-{k0}", str(int(old["week_goals"][k0]) + 1))
         pg.click('[data-set="week_goals"] button:has-text("Lưu")')
-        pg.wait_for_selector('[data-msg="set"]:has-text("Đã lưu")')
+        pg.wait_for_selector('[data-msg="set"]:has-text("Mục tiêu tuần của")')
         assert get("week_goals")[k0] == int(old["week_goals"][k0]) + 1
         n = q(db, "select count(*) from rules_edits where at >= %s", t0)[0][0]
         assert n >= 4, n
@@ -140,11 +140,13 @@ def test_goals_and_week_matrix(page, chi_url, chi, db):
     wk = datetime.date(2026, 10, 5)  # thứ 2
     ids = []
     rows = [("exam_set_free", 1, 0), ("exam_set_free", 1, 0), ("exam_set_rec", 1, 1), ("mission", 1, 1)]
+    def key(k, off):  # đúng định dạng khoá thật (view mục tiêu đọc ngày trong khoá nhiệm vụ)
+        return f"mission:{wk + datetime.timedelta(days=off)}" if k == "mission" else f"set:{int(time.time() * 1000) * 1000 + uuid.uuid4().int % 1000}"
     try:
         for i, (k, d, off) in enumerate(rows):
             ids.append(q(db, "insert into star_ledger (student_code, delta, kind, reason, reason_key, created_by, created_at) values "
-                             "('A6-04', %s, %s, 'test v3', %s, 'system', %s) returning id::text",
-                         d, k, f"ct-v3:{uuid.uuid4().hex[:8]}", f"{wk + datetime.timedelta(days=off)}T10:00:00+07")[0][0])
+                             "('A6-04', %s, %s, 'test v3 chi', %s, 'system', %s) returning id::text",
+                         d, k, key(k, off), f"{wk + datetime.timedelta(days=off)}T10:00:00+07")[0][0])
         pg = page()
         open_sao(pg, chi_url)
         # mục tiêu tuần: 4 em, số khớp view
@@ -167,7 +169,7 @@ def test_goals_and_week_matrix(page, chi_url, chi, db):
         pg.click("#sWeek button:has-text('Về tuần này')")
         until(lambda: "tuần này" in pg.inner_text("#sWeek .sec-sub b"), what="về tuần này")
     finally:
-        q(db, "delete from star_ledger where id = any(%s::uuid[])", ids)
+        q(db, "delete from star_ledger where id = any(%s::uuid[]) or reason = 'test v3 chi'", ids)
 
 
 def test_other_tabs_still_work(page, chi_url):
