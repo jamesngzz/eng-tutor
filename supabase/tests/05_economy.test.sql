@@ -9,7 +9,8 @@ select plan(25);
 update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'kp_mastered';
 update reward_rules set amount = 2 where app = 'anh6-hk1' and kind in ('review', 'exam_set');
 update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'exam_set_bonus';
-update reward_rules set amount = -2 where app = 'anh6-hk1' and kind = 'lapse';   -- bản 3: 0; file này kiểm cơ chế ghi phạt
+update reward_rules set amount = -2 where app = 'anh6-hk1' and kind = 'lapse';
+update reward_rules set daily_capped = true where app = 'anh6-hk1' and kind = 'review';   -- 186 bỏ trần cho ôn (0 sao)   -- bản 3: 0; file này kiểm cơ chế ghi phạt
 
 
 -- dọn dữ liệu cũ của 2 em dùng trong test (rollback ở cuối)

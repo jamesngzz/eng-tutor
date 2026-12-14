@@ -133,7 +133,7 @@ table.mx td.c{text-align:center;font-weight:800;min-width:70px}
 (function(){
 "use strict";
 const SES_KEY="anh6_chi_session",TZ="Asia/Ho_Chi_Minh",REFRESH_MS=60000,PAGE=100;
-const MODE={diag:"Dò kiến thức",kp:"Luyện kiến thức",exam:"Bộ đề",review:"Ôn lại"};
+const MODE={diag:"Dò kiến thức",kp:"Luyện kiến thức",exam:"Bộ đề",review:"Ôn lại",web_check:"Câu kiểm / ôn (nhiệm vụ)",vocab:"Từ vựng"};
 const OUT={R:"Đúng ngay",G:"Đúng (em chưa chắc)",F:"Sai → tự sửa đúng",W:"Sai",U:"Sai (chưa rõ lỗi)"};
 // ngưỡng cảnh báo (chỉnh ở đây)
 const AL={awayDays:2,tabsDiagRed:5,tabsDiagYel:2,rushRedPct:.3,rushRedN:10,rushYelPct:.15,rushYelN:5};
@@ -212,7 +212,11 @@ function alerts(r){
  if(r.n_overdue>0)add("red",`${r.n_overdue} mục quá hạn ôn hơn 2 ngày`);
  else if(r.n_due>0)add("yel",`${r.n_due} mục đến hạn ôn lại`);
  if(r.n_error_24h>0)add("red",`Web báo lỗi ${r.n_error_24h} lần trong 24 giờ`);
- if(r.pending_count>0)add("yel",`${r.pending_count} yêu cầu đổi quà đang chờ chị`);
+ if(r.pending_count>0)add("yel",`${r.pending_count} yêu cầu đổi quà đang chờ chị trao (${r.held} ★) · nút Trao quà ở phần Quà chờ trao`);
+ const fl=ksOf(r.student_code).filter(x=>x.flag);
+ if(fl.length)add("red",`Cần chị giảng (đứt chuỗi sau khi đã ôn bài học): ${fl.map(x=>kpName(x.kp)).join(", ")}`);
+ const ls=ksOf(r.student_code).filter(x=>x.lesson&&!x.flag);
+ if(ls.length)add("yel",`Đứt chuỗi 2 lần trong 7 ngày, web bắt ôn lý thuyết: ${ls.map(x=>kpName(x.kp)).join(", ")}`);
  const rs=(st.stuck||[]).filter(x=>x.student_code===r.student_code&&Date.now()-new Date(x.ts)<3*86400000);
  const pk=rs.filter(x=>x.payload&&x.payload.parked),l1=rs.filter(x=>!(x.payload&&x.payload.parked));
  if(pk.length)add("red",`Cần chị giảng: ${[...new Set(pk.map(x=>x.payload.kp_name||x.payload.kp))].join(", ")}`);
@@ -220,12 +224,97 @@ function alerts(r){
  return a;
 }
 
+/* ============ Bản 4 (T027_v4, V4_CONTRACT): quà, cộng/trừ sao tay, hàng luyện + cờ "cần chị giảng" ============ */
+const KREASON={assigned:["Chị giao","s-mas"],exam:["Sai trong đề","red"],diag:["Bài dò","yel"],break:["Đứt chuỗi","red"],fallback:["Dự phòng","s-na"]};
+function arr(v){if(Array.isArray(v))return v;if(v==null||v==="")return[];if(typeof v==="string"){const t=v.replace(/^\{|\}$/g,"");return t?t.split(",").map(x=>x.replace(/^"|"$/g,"")):[];}return[];}
+function normKs(x){return Object.assign({},x,{chain:+x.chain||0,need:+x.need||3,breaks7:+x.breaks7||0,solid:x.solid===true,lesson:x.lesson===true,flag:x.flag===true,in_queue:x.in_queue===true,reasons:arr(x.reasons)});}
+function ksOf(c){return(st.kst||[]).filter(x=>x.student_code===c);}
+function kpName(c){const k=(st.loop&&st.loop.kpm&&st.loop.kpm[c])||(st.kpm&&st.kpm[c]);return k?k.name:skName(c);}
+function reasonChips(rs){return rs.map(r=>{const x=KREASON[r]||[r,"s-na"];return`<span class="chip ${x[1]}" data-reason="${h(r)}">${h(x[0])}</span>`;}).join(" ");}
+function kstMissing(){const c=String(st.kstErr&&st.kstErr.__err&&st.kstErr.__err.code||"");
+ return/does not exist|Could not find|PGRST20[25]|42P01/i.test(c)?"Máy chủ chưa có hàng luyện bản 4 (cần chạy migration 186). Chị báo người làm web.":loopErr(st.kstErr.__err);}
+/* quà chờ trao (tab Theo dõi lớp) */
+function giftQueueHTML(mem){
+ const codes=new Set(mem.map(r=>r.student_code)),list=(st.reds||[]).filter(x=>codes.has(x.student_code));
+ if(!list.length)return msgHTML("gift");
+ return`<h2>Quà chờ trao <span class="mut small" style="font-weight:500">· sao của quà đang được giữ; Trao quà = đã đưa quà cho em, Huỷ = trả sao lại cho em</span></h2>${msgHTML("gift")}
+ <div class="card" id="giftQueue" style="padding:0"><table class="dt"><tr><th>Em</th><th>Quà</th><th class="n">Sao</th><th>Lúc xin</th><th></th></tr>
+ ${list.map(x=>`<tr data-red="${h(x.id)}"><td><a href="#em=${h(x.student_code)}" style="font-weight:800">${h(x.student_code)}</a></td><td>${h(giftName(x))}</td><td class="n">${x.stars}</td><td>${dt(x.requested_at)} <span class="mut small">(${h(ago(x.requested_at))})</span></td><td>${giftBtns(x)}</td></tr>`).join("")}</table></div>`;
+}
+function pendHTML(c){
+ if(!st.pend)return"";const t=todayVN(),L=st.pend.filter(x=>x.student_code===c),a=L.filter(x=>dayVN(x.created_at)===t),b=L.filter(x=>dayVN(x.created_at)!==t);
+ const sm=l=>l.reduce((s,x)=>s+(+x.requested||0),0);
+ return`<div class="kv" data-pend="${h(c)}"><span>Sao chờ hôm nay</span><b>${a.length?sm(a)+" ★ ("+a.length+" bộ đề)":"0"}${b.length?` <span class="mut small">· 7 ngày qua đã mất ${sm(b)} ★</span>`:""}</b></div>`;
+}
+function giftName(x){const g=x.gift_snapshot||{};return(g.emoji?g.emoji+" ":"")+(g.name||"(quà không tên)");}
+function giftBtns(x){return`<div class="acts"><button class="pri" data-act="giftGive" data-id="${h(x.id)}" data-c="${h(x.student_code)}" data-n="${h(giftName(x))}" data-s="${x.stars}">Trao quà</button><button data-act="giftCancel" data-id="${h(x.id)}" data-c="${h(x.student_code)}" data-n="${h(giftName(x))}" data-s="${x.stars}">Huỷ</button></div>`;}
+async function v4Do(b,sec,fn){
+ if(b)b.disabled=true;
+ try{const m=await fn();if(m)say(sec,true,m);await loadOverview();if(st.route.em)await loadDetail();st.updated=new Date();}
+ catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));say(sec,false,e.local||v4Err(e));}
+ draw();
+}
+function v4Err(e){const c=String(e&&e.code||"");
+ if(c==="not_pending")return"Yêu cầu này đã được trao hoặc huỷ từ trước (có thể em tự huỷ). Chị bấm Làm mới để xem trạng thái mới nhất.";
+ if(c==="bad_delta")return"Số sao cần là số nguyên khác 0, tối đa 1000 (cộng hoặc trừ).";
+ if(c==="need_reason")return"Chị ghi lý do cộng/trừ sao (em sẽ thấy lý do này trong lịch sử sao).";
+ if(/Could not find|PGRST202/i.test(c))return"Máy chủ chưa có hàm này. Chị báo người làm web.";
+ return loopErr(e);}
+function v4Act(a,b){
+ const sec=st.route.em?"det":"gift";
+ if(a==="giftGive"||a==="giftCancel"){const give=a==="giftGive",c=b.dataset.c,n=b.dataset.n,s=b.dataset.s;
+  if(!confirm(give?`Trao quà "${n}" (${s} ★) cho ${c}?\nSao của quà đã được giữ từ lúc em xin; trao xong thì trừ hẳn, không trả lại được.`:`Huỷ yêu cầu đổi quà "${n}" của ${c}?\n${s} ★ được trả lại vào số dư của em.`))return true;
+  v4Do(b,sec,async()=>{const r=await rpc("anh_decide_redemption",{p_id:b.dataset.id,p_status:give?"given":"cancelled",p_note:give?"chị trao quà":"chị huỷ"});
+   return(give?`Đã trao "${n}" (${s} ★) cho ${c}.`:`Đã huỷ yêu cầu "${n}" của ${c}, trả lại ${s} ★.`)+(r&&r.balance!=null?` Số dư của em bây giờ: ${num(r.balance)} ★.`:"");});
+  return true;}
+ if(a==="adjStars"){const c=st.route.em,ni=$("#adjN"),ri=$("#adjR"),v=String(ni&&ni.value||"").trim(),n=Number(v),why=String(ri&&ri.value||"").trim();
+  if(v===""||!Number.isInteger(n)||n===0||Math.abs(n)>1000){say("adj",false,"Số sao cần là số nguyên khác 0, từ −1000 đến 1000 (ví dụ 5 hoặc −3).");draw();return true;}
+  if(!why){say("adj",false,"Chị ghi lý do cộng/trừ sao (em sẽ thấy lý do này trong lịch sử sao).");draw();return true;}
+  if(!confirm(`${n>0?"Cộng":"Trừ"} ${Math.abs(n)} ★ ${n>0?"cho":"của"} ${c}?\nLý do: ${why}`))return true;
+  v4Do(b,"adj",async()=>{const r=await rpc("anh_adjust_stars",{p_code:c,p_delta:n,p_reason:why});
+   ni.value="";ri.value="";return`Đã ${n>0?"cộng":"trừ"} ${Math.abs(n)} ★ ${n>0?"cho":"của"} ${c}.`+(r&&r.balance!=null?` Số dư bây giờ: ${num(r.balance)} ★.`:"");});
+  return true;}
+ return false;
+}
+/* hàng luyện + cờ (Vòng học tuần) và phần của từng em (trang chi tiết) */
+function ksStudentHTML(c,mode){
+ const L=ksOf(c),q=L.filter(x=>x.in_queue),fl=L.filter(x=>x.flag),ls=L.filter(x=>x.lesson&&!x.flag),so=L.filter(x=>x.solid);
+ const kpl=x=>typeof kpLabel==="function"&&st.loop?kpLabel(x.kp):`${h(kpName(x.kp))} <span class="mut small">${h(x.kp)}</span>`;
+ const chain=x=>`<b>${x.chain}/${x.need}</b>${x.need>3?' <span class="tag yel">cần 4 câu</span>':""}`;
+ return`<div data-ks="${h(c)}">${mode==="vong"?`<h3 style="margin-top:16px">${h(c)}</h3>`:""}
+ ${fl.length?`<div class="alert red" data-ksflag="${h(c)}" style="margin:6px 0"><b>● Cần chị giảng</b><span>${fl.map(x=>`<b>${h(kpName(x.kp))}</b> <span class="small">(${h(x.kp)} · đứt ${x.breaks7} lần/7 ngày, đã ôn bài học vẫn đứt)</span>`).join(" · ")}</span></div>`:""}
+ ${ls.length?`<div class="alert yel" style="margin:6px 0"><b>● Ôn lý thuyết</b><span>${ls.map(x=>h(kpName(x.kp))).join(", ")} · đứt chuỗi 2 lần trong 7 ngày: web bắt em xem lại bài học trước khi luyện, cần 4 câu</span></div>`:""}
+ ${q.length?`<table class="dt" style="margin-top:4px"><tr><th>Mục trong hàng luyện</th><th>Vì sao vào hàng</th><th class="n">Chuỗi</th><th class="n">Đứt / 7 ngày</th><th></th></tr>
+  ${q.map(x=>`<tr data-q="${h(c)}|${h(x.kp)}"${x.flag?' style="background:var(--coral-soft)"':""}><td>${kpl(x)}</td><td>${reasonChips(x.reasons)||'<span class="mut small">—</span>'}</td><td class="n">${chain(x)}</td><td class="n ${x.breaks7>=2?"tred":""}">${x.breaks7||""}</td><td>${x.flag?'<span class="chip red">cần chị giảng</span>':x.lesson?'<span class="chip yel">phải ôn lý thuyết</span>':x.solid?'<span class="chip grn">chắc</span>':""}</td></tr>`).join("")}</table>`
+  :'<div class="mut small">Hàng luyện trống.</div>'}
+ <div class="small" style="margin-top:6px" data-solid="${h(c)}"><b>Chắc trên web (${so.length}):</b> ${so.map(x=>h(kpName(x.kp))).join(", ")||'<span class="mut">chưa có mục nào</span>'}</div></div>`;
+}
+function queueHTML(){
+ const mem=members();
+ const head=`<h2>Hàng luyện &amp; cờ "cần chị giảng"</h2>`;
+ if(!st.kst)return head+`<div class="card" id="sQueue"><div class="banner err">${h(st.kstErr?kstMissing():"Đang tải…")}</div></div>`;
+ const fl=st.kst.filter(x=>x.flag&&mem.some(r=>r.student_code===x.student_code));
+ return head+`<div class="card" id="sQueue">
+ <div class="mut small">Hàng luyện là các mục web chọn cho phần ② của nhiệm vụ (tối đa 3 mục/ngày). <b>Chuỗi x/y</b>: số câu tính được liền (câu chưa từng gặp, đúng ngay, không vội, câu tự gõ) / số câu cần để <b>chắc</b> (3, hoặc 4 nếu đứt chuỗi ≥ 2 lần trong 7 ngày); câu trong chuỗi phải rải ít nhất 2 ngày. <b>Đứt chuỗi</b> chỉ tính khi sai ở câu kiểm, câu ôn, câu đề hoặc câu giấy không lý thuyết; sai lúc luyện chỉ đưa chuỗi về 0. Đứt lần 3 sau khi em đã ôn bài học → cờ <b>cần chị giảng</b>.</div>
+ ${fl.length?`<div class="alerts" style="margin-top:10px" id="qFlags">${fl.map(x=>`<div class="alert red"><b>● Cần chị giảng</b><span><a href="#em=${h(x.student_code)}" style="color:inherit;font-weight:800">${h(x.student_code)}</a> · ${h(kpName(x.kp))} <span class="small">(${h(x.kp)}, đứt ${x.breaks7} lần trong 7 ngày)</span></span></div>`).join("")}</div>`:'<div class="small" style="margin-top:8px">Chưa em nào có mục cần chị giảng. 👍</div>'}
+ <div class="grid2">${mem.map(r=>`<div>${ksStudentHTML(r.student_code,"vong")}</div>`).join("")}</div></div>`;
+}
+
 /* ---------- tải dữ liệu ---------- */
 async function loadOverview(){
- const [ov,set,stuck,goals]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap,class_goal)"),
+ const sv=p=>p.catch(e=>{if(e&&e.code==="not_logged_in")throw e;return{__err:e};});
+ const [ov,set,stuck,goals,reds,kst,pend]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap,class_goal)"),
   get("events?kind=eq.stuck&select=student_code,ts,payload&order=ts.desc&limit=200").catch(()=>[]),
-  getAll("v_anh_goals_chi?select=*").catch(e=>{if(e&&e.code==="not_logged_in")throw e;return{__err:e};})]);
+  sv(getAll("v_anh_goals_chi?select=*")),
+  // bản 4: quà chờ trao, hàng luyện + cờ "cần chị giảng" (view migration 186), sao chờ (star_ledger.pending, 186)
+  sv(getAll("redemptions?app=eq.anh6-hk1&status=eq.pending&select=id,student_code,stars,requested_at,gift_snapshot&order=requested_at")),
+  sv(getAll("v_anh_kp_state_chi?select=*&order=student_code,kp")),
+  sv(getAll(`star_ledger?app=eq.anh6-hk1&pending=is.true&created_at=gte.${encodeURIComponent(addDays(todayVN(),-7)+"T00:00:00+07:00")}&select=student_code,kind,requested,reason,created_at`))]);
  if(goals&&goals.__err){st.goalsErr=goals;}else{st.goals=goals;st.goalsErr=null;}
+ st.reds=reds&&reds.__err?[]:reds;
+ if(kst&&kst.__err){st.kst=null;st.kstErr=kst;}else{st.kst=kst.map(normKs);st.kstErr=null;}
+ st.pend=pend&&pend.__err?null:pend; // null = máy chủ chưa có cột pending (trước 186)
+ if(!st.kpm)try{const k=await get("kps?select=code,name&app=eq.anh6-hk1");st.kpm={};k.forEach(x=>st.kpm[x.code]=x);}catch(e){if(e&&e.code==="not_logged_in")throw e;}
  st.stuck=stuck||[];
  st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.class_goal&&Array.isArray(st.settings.class_goal.members)?st.settings.class_goal:st.settings.team_goal||null;
 }
@@ -243,10 +332,15 @@ async function loadDetail(){
   get(`v_anh_chi_answers?student_code=eq.${c}${f}${mode}&order=ts.desc&limit=${lim+1}`),
   get(`v_anh_chi_kp?student_code=eq.${c}`),
   get(`v_anh_chi_mastery?student_code=eq.${c}`),
-  get(`star_ledger?student_code=eq.${c}&app=eq.anh6-hk1&order=created_at.desc&limit=300&select=created_at,delta,requested,kind,reason,reason_key,created_by`),
-  get(`redemptions?student_code=eq.${c}&app=eq.anh6-hk1&order=requested_at.desc&select=requested_at,decided_at,stars,status,gift_snapshot`),
+  ledgerQ(c),
+  get(`redemptions?student_code=eq.${c}&app=eq.anh6-hk1&order=requested_at.desc&select=id,student_code,requested_at,decided_at,stars,status,gift_snapshot,note`),
   get(`v_anh_chi_items?student_code=eq.${c}&sai=gt.0&order=sai.desc,luot.desc&limit=15`)]);
  st.det={code:r.em,daily,ans:ans.slice(0,lim),more:ans.length>lim,limit:lim,kp,mas,led,red,items};
+}
+// sổ sao của em; cột pending (sao chờ) có từ migration 186 — máy chủ cũ thì lấy không có cột này
+async function ledgerQ(c){
+ const q=`star_ledger?student_code=eq.${c}&app=eq.anh6-hk1&order=created_at.desc&limit=300&select=created_at,delta,requested,kind,reason,reason_key,created_by`;
+ try{return await get(q+",pending");}catch(e){if(/pending|42703|PGRST100|does not exist/i.test(String(e&&e.code)+String(e&&e.details)))return get(q);throw e;}
 }
 function detFilter(col){const r=st.route;let s="";if(r.from)s+=`&${col}=gte.${r.from}`;if(r.to)s+=`&${col}=lte.${r.to}`;return s;}
 
@@ -286,7 +380,7 @@ function draw(){
 function overviewHTML(){
  const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
  const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
- return classGoalHTML()+stuckHTML(mem)+
+ return classGoalHTML()+giftQueueHTML(mem)+stuckHTML(mem)+
  `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
  <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
  <div class="grid2">${mem.map(cardHTML).join("")}</div>
@@ -312,7 +406,7 @@ function cardHTML(r){
  <div class="secs">
   <div class="sec"><h3>⭐ Sao</h3><div class="big">${num(r.balance)} ★</div><div class="mut small" style="margin-bottom:4px">số dư hiện có</div>
    <div class="kv"><span>Kiếm tháng này</span><b>${signed(+r.earned_month)}</b></div>
-   <div class="kv"><span>Bị trừ vì quên</span><b>${r.lapse_all?signed(+r.lapse_all)+" ("+r.n_lapse+" lần)":"0"}</b></div>
+   ${pendHTML(r.student_code)}
    <div class="kv"><span>Hôm nay (tính trần)</span><b>${r.today_capped} / ${r.daily_cap}</b></div>
    <div class="kv"><span>Số ngày chạm trần</span><b>${r.cap_days}</b></div>
    <div class="kv"><span>Đang giữ chờ đổi quà</span><b>${r.held}${r.pending_count?" ("+r.pending_count+" yêu cầu)":""}</b></div></div>
@@ -337,7 +431,8 @@ function cardHTML(r){
    <div class="kv"><span>Bấm "Em không hiểu"</span><b>${r.n_flag}</b></div></div>
   <div class="sec"><h3>🧠 Kiến thức</h3>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${kpc.map(([k,v])=>`<span class="chip ${STV[k].c}">${h(STV[k].t)}: ${v}</span>`).join("")}</div>
-   <div class="kv"><span>Đã thạo (mục + dạng đề)</span><b>${r.n_mastered}${r.n_long?" · nhớ lâu xong "+r.n_long:""}</b></div>
+   ${st.kst?`<div class="kv"><span>Chắc trên web / hàng luyện</span><b data-ksn="${h(r.student_code)}">${ksOf(r.student_code).filter(x=>x.solid).length} mục / ${ksOf(r.student_code).filter(x=>x.in_queue).length} mục${ksOf(r.student_code).some(x=>x.flag)?` · <span class="tred">${ksOf(r.student_code).filter(x=>x.flag).length} cần chị giảng</span>`:""}</b></div>`:""}
+   <div class="kv"><span>Thạo cũ (trước bản 4, mục + dạng đề)</span><b>${r.n_mastered}${r.n_long?" · nhớ lâu xong "+r.n_long:""}</b></div>
    <div class="kv"><span>Đến hạn ôn / quá hạn &gt; 2 ngày</span><b class="${r.n_overdue?"tred":""}">${r.n_due} / ${r.n_overdue}</b></div>
    <div class="kv"><span>Lần ôn tới</span><b>${r.next_due&&new Date(r.next_due)>Date.now()?dt(r.next_due):r.n_due?"đang đến hạn":"—"}</b></div></div>
   <div class="sec"><h3>🎯 Điểm dự đoán</h3><div class="big">${score(r.score)}</div><div class="mut small">${r.score_at?"tính lúc "+dt(r.score_at):"em chưa làm xong bài dò"}</div></div>
@@ -350,7 +445,7 @@ function legendHTML(){
  <b>Rời tab</b>: số lần em chuyển sang tab/ứng dụng khác trong lúc đang làm một câu. <b>Ẩn trang</b>: mọi lần trang bị ẩn, kể cả lúc không làm câu.<br>
  <b>Làm vội</b>: nộp nhanh hơn ${Math.round((rm.default||3000)/1000)} giây (Đọc hiểu ${Math.round((rm.R_COMP||8000)/1000)} giây, Đọc điền từ ${Math.round((rm.R_CLOZE||6000)/1000)}, viết câu ${Math.round((rm.W_CUE||5000)/1000)}, sắp xếp ${Math.round((rm.W_ORDER||4000)/1000)}) — cùng ngưỡng với luật sao bộ đề.<br>
  <b>Đúng ngay</b>: đúng ở lần trả lời đầu. <b>Sai rồi tự sửa đúng</b>: lần đầu sai, sau đó em tự sửa được. <b>Chưa chắc</b>: em tự đánh dấu khi làm bài dò.<br>
- <b>Kết quả dò</b>: Nghi thạo (web) · Biết nhưng ẩu · Hổng · Cần chị/AI đọc thêm (mỗi mục một kết quả, lấy lần dò mới nhất). <b>Thạo</b>: 3 câu đúng liền; sau đó em phải ôn lại sau 2 ngày và 5 ngày (lấy từ bài lưu gần nhất của em).<br>
+ <b>Kết quả dò</b>: Nghi thạo (web) · Biết nhưng ẩu · Hổng · Cần chị/AI đọc thêm (mỗi mục một kết quả, lấy lần dò mới nhất). <b>Chắc trên web</b> (bản 4): 3 câu tính được liền (câu chưa từng gặp, đúng ngay, không vội, câu tự gõ), rải ít nhất 2 ngày; đứt chuỗi ≥ 2 lần trong 7 ngày thì cần 4 câu. Sau khi chắc, em ôn lại sau 2 ngày và 5 ngày; ôn sai thì mất chắc (không trừ sao). <b>Sao chờ</b>: sao bộ đề em làm khi chưa xong nhiệm vụ hôm nay; xong nhiệm vụ trong ngày thì được cộng, qua ngày thì mất.<br>
  <b>Cảnh báo đỏ</b>: không vào quá ${AL.awayDays} ngày · rời tab ≥ ${AL.tabsDiagRed} lần trong bài dò · làm vội ≥ ${Math.round(AL.rushRedPct*100)}% số câu 7 ngày (≥ ${AL.rushRedN} câu) · có mục quá hạn ôn &gt; 2 ngày · web báo lỗi trong 24 giờ.
  <b>Vàng</b>: rời tab ${AL.tabsDiagYel}–${AL.tabsDiagRed-1} lần trong bài dò · làm vội ≥ ${Math.round(AL.rushYelPct*100)}% (≥ ${AL.rushYelN} câu) · có mục đến hạn ôn · có yêu cầu đổi quà chờ chị.<br>
  Em test A6-99 và tài khoản thử không tính vào số liệu lớp.</div>`;
@@ -369,7 +464,10 @@ function detailHTML(){
   <button data-act="range" data-d="7">7 ngày</button><button data-act="range" data-d="14">14 ngày</button><button data-act="range" data-d="all">Toàn bộ</button>
   <span style="flex:1"></span><button class="pri" data-act="csvOne">⬇ CSV câu trả lời của em (theo bộ lọc)</button></div>`;
  if(!d||d.code!==r.em)return head+`<div class="mut">Đang tải…</div>`;
- return head+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
+ return head+detQueueHTML(r.em)+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
+}
+function detQueueHTML(c){
+ return`<h2>Hàng luyện &amp; chuỗi (bản 4)</h2><div class="card" id="detQueue">${st.kst?ksStudentHTML(c,"det"):`<div class="banner err">${h(st.kstErr?kstMissing():"Đang tải…")}</div>`}</div>`;
 }
 function dayRange(){
  const r=st.route,d=st.det.daily,first=d[0]&&d[0].ngay;let from=r.from||first||todayVN(),to=r.to||todayVN();
@@ -380,13 +478,13 @@ function dailyHTML(d){
  const days=dayRange(),by={};d.daily.forEach(x=>by[x.ngay]=x);
  const rows=days.map(k=>by[k]||{ngay:k,so_cau:0,dung_ngay:0,tu_sua:0,active_ms:0,wall_ms:0,roi_tab:0,lam_voi:0,n_diag:0,n_kp:0,n_exam:0,n_review:0,sao:0,sao_tru:0});
  const S2=[["Số câu",x=>+x.so_cau,v=>v+" câu"],["Phút làm thật",x=>Math.round(x.active_ms/60000),v=>v+" phút"],
-  ["% đúng ngay",x=>x.so_cau?Math.round(100*x.dung_ngay/x.so_cau):null,v=>v==null?"không làm":v+"%"],["Sao kiếm (gồm bị trừ)",x=>+x.sao,v=>signed(v)+" ★"]];
+  ["% đúng ngay",x=>x.so_cau?Math.round(100*x.dung_ngay/x.so_cau):null,v=>v==null?"không làm":v+"%"],["Sao trong ngày",x=>+x.sao,v=>signed(v)+" ★"]];
  const tot=rows.reduce((a,x)=>(a.c+= +x.so_cau,a.f+= +x.dung_ngay,a.a+= +x.active_ms,a.w+= +x.wall_ms,a.s+= +x.sao,a.t+= +x.roi_tab,a.v+= +x.lam_voi,a),{c:0,f:0,a:0,w:0,s:0,t:0,v:0});
  const sums=[tot.c+" câu",dur(tot.a),pct(tot.f,tot.c),signed(tot.s)+" ★"];
  return`<h2>Theo ngày <span class="mut small" style="font-weight:500">(mọi chế độ${st.route.mode?"; bộ lọc chế độ chỉ áp cho bảng câu trả lời":""})</span></h2>
  <div class="card"><div class="charts">${S2.map((s,i)=>`<div class="chart"><h3>${s[0]}</h3><div class="tot">Cả khoảng: ${sums[i]}</div>${barSVG(rows,s[1],s[2],i===2?100:null)}</div>`).join("")}</div>
- <details id="dDaily" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Xem bảng số theo ngày</summary><div class="scroll" id="scDaily" style="margin-top:8px"><table class="dt"><tr><th>Ngày</th><th class="n">Số câu</th><th class="n">Dò</th><th class="n">Luyện</th><th class="n">Bộ đề</th><th class="n">Ôn lại</th><th class="n">Đúng ngay</th><th class="n">Tự sửa</th><th class="n">Làm thật</th><th class="n">Mở bài</th><th class="n">Rời tab</th><th class="n">Làm vội</th><th class="n">Sao</th><th class="n">Bị trừ</th></tr>
- ${rows.slice().reverse().map(x=>`<tr><td>${dm(x.ngay)}</td><td class="n">${x.so_cau}</td><td class="n">${x.n_diag}</td><td class="n">${x.n_kp}</td><td class="n">${x.n_exam}</td><td class="n">${x.n_review}</td><td class="n">${pct(x.dung_ngay,x.so_cau)}</td><td class="n">${pct(x.tu_sua,x.so_cau)}</td><td class="n">${dur(x.active_ms)}</td><td class="n">${dur(x.wall_ms)}</td><td class="n">${x.roi_tab}</td><td class="n">${x.lam_voi}</td><td class="n">${signed(+x.sao)}</td><td class="n">${x.sao_tru?signed(+x.sao_tru):""}</td></tr>`).join("")}</table></div></details></div>`;
+ <details id="dDaily" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Xem bảng số theo ngày</summary><div class="scroll" id="scDaily" style="margin-top:8px"><table class="dt"><tr><th>Ngày</th><th class="n">Số câu</th><th class="n">Dò</th><th class="n">Luyện</th><th class="n">Bộ đề</th><th class="n">Ôn lại</th><th class="n">Đúng ngay</th><th class="n">Tự sửa</th><th class="n">Làm thật</th><th class="n">Mở bài</th><th class="n">Rời tab</th><th class="n">Làm vội</th><th class="n">Sao</th></tr>
+ ${rows.slice().reverse().map(x=>`<tr><td>${dm(x.ngay)}</td><td class="n">${x.so_cau}</td><td class="n">${x.n_diag}</td><td class="n">${x.n_kp}</td><td class="n">${x.n_exam}</td><td class="n">${x.n_review}</td><td class="n">${pct(x.dung_ngay,x.so_cau)}</td><td class="n">${pct(x.tu_sua,x.so_cau)}</td><td class="n">${dur(x.active_ms)}</td><td class="n">${dur(x.wall_ms)}</td><td class="n">${x.roi_tab}</td><td class="n">${x.lam_voi}</td><td class="n">${signed(+x.sao)}</td></tr>`).join("")}</table></div></details></div>`;
 }
 function barSVG(rows,val,lab,fixedMax){
  const W=300,H=150,pb=22,pt=8,n=rows.length,vals=rows.map(val);
@@ -417,9 +515,11 @@ function kpMapHTML(row,d){
   if(m.stage>=3)return'<span class="chip s-ok">Nhớ lâu ✓✓</span>';
   const due=m.due_at&&new Date(m.due_at),od=due&&due<now-2*86400000,isd=due&&due<=now;
   return`<span class="chip ${od?"red":isd?"yel":"s-mas"}">Thạo${m.stage===2?" · ôn 1 ✓":""}</span> <span class="small ${od?"tred":"mut"}">${due?(isd?(od?"quá hạn ôn từ ":"đến hạn ôn từ "):"ôn lại ")+dm(dayVN(due)):""}</span>`;};
- return`<h2>Bản đồ kiến thức</h2><div class="card" style="padding:0"><div><table class="dt"><tr><th>Mục</th><th>Kết quả dò</th><th>Thạo / ôn</th></tr>
- ${list.map(([t,ks])=>`<tr><td colspan="3" style="background:#F7F8FE;font-weight:800">${t}</td></tr>`+ks.map(k=>{const x=kp[k];
-  return`<tr><td>${h(skName(k))} <span class="mut small">${h(k)}</span></td><td>${x&&STV[x.status]?`<span class="chip ${STV[x.status].c}">${h(STV[x.status].t)}</span>`:t==="Dạng đề"?"":'<span class="mut small">chưa dò</span>'}</td><td>${masCell(ma[k])}</td></tr>`;}).join("")).join("")}
+ const ks={};ksOf(row.student_code).forEach(x=>ks[x.kp]=x);
+ const ksCell=x=>!x?"":`${x.solid?'<span class="chip grn">Chắc</span>':`<span class="small">chuỗi <b>${x.chain}/${x.need}</b></span>`}${x.in_queue?' <span class="tag s-mas">hàng luyện</span>':""}${x.flag?' <span class="chip red">cần chị giảng</span>':x.lesson?' <span class="tag yel">ôn lý thuyết</span>':""}`;
+ return`<h2>Bản đồ kiến thức</h2><div class="card" style="padding:0"><div><table class="dt"><tr><th>Mục</th><th>Kết quả dò</th><th>Chuỗi (bản 4)</th><th>Thạo / ôn (cũ)</th></tr>
+ ${list.map(([t,ks2])=>`<tr><td colspan="4" style="background:#F7F8FE;font-weight:800">${t}</td></tr>`+ks2.map(k=>{const x=kp[k];
+  return`<tr><td>${h(skName(k))} <span class="mut small">${h(k)}</span></td><td>${x&&STV[x.status]?`<span class="chip ${STV[x.status].c}">${h(STV[x.status].t)}</span>`:t==="Dạng đề"?"":'<span class="mut small">chưa dò</span>'}</td><td>${ksCell(ks[k])}</td><td>${masCell(ma[k])}</td></tr>`;}).join("")).join("")}
  </table></div></div><div class="mut small">Thạo / ôn lấy từ bài lưu gần nhất của em${d.mas[0]?" ("+dt(d.mas[0].state_at)+")":""}.</div>`;
 }
 function wrongHTML(d){
@@ -427,11 +527,16 @@ function wrongHTML(d){
  ${d.items.map(x=>`<tr><td><b>${h(x.item_id)}</b><div class="mut small">${h(skName(x.skill))}</div></td><td class="qcell">${h(x.q||"")}<div class="mut small">Đáp án: ${h(x.answer_key||"")}</div></td><td class="n">${x.luot}</td><td class="n">${x.sai}</td><td class="n">${x.sai_han}</td><td>${dt(x.lan_cuoi)}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">Chưa có câu nào sai.</td></tr>`}</table></div>`;
 }
 function starsHTML(d){
- const RS={pending:["Đang chờ chị","yel"],given:["Đã trao","grn"],cancelled:["Em huỷ","s-na"]};
- return`<h2>Lịch sử sao</h2><div class="card" style="padding:0"><div class="scroll" style="max-height:420px"><table class="dt"><tr><th>Lúc</th><th>Việc</th><th class="n">Sao</th></tr>
- ${d.led.map(x=>`<tr><td>${dt(x.created_at)}</td><td>${h(x.reason)}${x.requested!=null&&x.delta<x.requested?` <span class="tag yel">chạm trần (luật: ${x.requested})</span>`:""}${x.created_by==="teacher"?' <span class="tag s-mas">chị</span>':""}</td><td class="n ${x.delta<0?"tred":""}">${signed(x.delta)}</td></tr>`).join("")||`<tr><td colspan="3" class="mut">Chưa có.</td></tr>`}</table></div></div>
- <h2>Đổi quà</h2><div class="card" style="padding:0"><table class="dt"><tr><th>Lúc xin</th><th>Quà</th><th class="n">Sao</th><th>Trạng thái</th></tr>
- ${d.red.map(x=>`<tr><td>${dt(x.requested_at)}</td><td>${h((x.gift_snapshot||{}).name||"")}</td><td class="n">${x.stars}</td><td><span class="chip ${(RS[x.status]||["",""])[1]}">${h((RS[x.status]||[x.status])[0])}</span></td></tr>`).join("")||`<tr><td colspan="4" class="mut">Chưa xin đổi quà.</td></tr>`}</table></div>`;
+ const RS={pending:["Đang chờ chị","yel"],given:["Đã trao","grn"],cancelled:["Đã huỷ","s-na"]},t=todayVN();
+ const tag=x=>x.pending===true?(dayVN(x.created_at)===t?` <span class="tag yel">sao chờ ${x.requested} ★: xong nhiệm vụ hôm nay để nhận</span>`:` <span class="tag s-na">sao chờ ${x.requested} ★ đã mất (không xong nhiệm vụ ngày đó)</span>`)
+  :x.requested!=null&&x.delta<x.requested?` <span class="tag yel">chạm trần (luật: ${x.requested})</span>`:"";
+ return`<h2>Cộng / trừ sao tay</h2><div class="card" id="adjBox"><div class="acts"><label class="small" style="font-weight:700">Số sao <input type="number" step="1" id="adjN" data-keep placeholder="ví dụ 5 hoặc -3" style="width:150px"></label>
+ <label class="small" style="font-weight:700;flex:1">Lý do (em thấy trong lịch sử sao) <input id="adjR" data-keep maxlength="200" placeholder="ví dụ: thưởng làm bài trên lớp" style="width:100%"></label>
+ <button class="pri" data-act="adjStars">Ghi sao</button></div><div class="mut small" style="margin-top:6px">Số dương là cộng, số âm là trừ (tối đa 1000). Bắt buộc ghi lý do.</div>${msgHTML("adj")}</div>
+ <h2>Lịch sử sao</h2><div class="card" style="padding:0"><div class="scroll" style="max-height:420px"><table class="dt" id="ledTbl"><tr><th>Lúc</th><th>Việc</th><th class="n">Sao</th></tr>
+ ${d.led.map(x=>`<tr data-led="${h(x.reason_key||"")}"${x.pending?' data-pending="1"':""}><td>${dt(x.created_at)}</td><td>${h(x.reason)} <span class="mut small">${h(kLabel(x.kind))}</span>${tag(x)}${x.created_by==="teacher"?' <span class="tag s-mas">chị</span>':""}</td><td class="n ${x.delta<0?"tred":""}">${signed(x.delta)}</td></tr>`).join("")||`<tr><td colspan="3" class="mut">Chưa có.</td></tr>`}</table></div></div>
+ <h2>Đổi quà</h2>${msgHTML("det")}<div class="card" style="padding:0" id="detRed"><table class="dt"><tr><th>Lúc xin</th><th>Quà</th><th class="n">Sao</th><th>Trạng thái</th></tr>
+ ${d.red.map(x=>`<tr data-red="${h(x.id)}"><td>${dt(x.requested_at)}</td><td>${h(giftName(x))}</td><td class="n">${x.stars}</td><td><span class="chip ${(RS[x.status]||["",""])[1]}">${h((RS[x.status]||[x.status])[0])}</span>${x.decided_at?` <span class="mut small">${dt(x.decided_at)}${x.note?" · "+h(x.note):""}</span>`:""}${x.status==="pending"?giftBtns(x):""}</td></tr>`).join("")||`<tr><td colspan="4" class="mut">Chưa xin đổi quà.</td></tr>`}</table></div>`;
 }
 function bindDetail(){
  const upd=()=>go(Object.assign({},st.route,{from:$("#fFrom").value,to:$("#fTo").value,mode:$("#fMode").value}));
@@ -474,7 +579,7 @@ app.addEventListener("click",e=>{
   else if(a==="range"){const t=todayVN(),d=b.dataset.d;go(Object.assign({},st.route,d==="all"?{from:"2026-01-01",to:t}:{from:addDays(t,-(+d-1)),to:t}));}
   else if(a==="login")doLogin();
   else if(a==="tab")go(b.dataset.t?{tab:b.dataset.t}:{});
-  else loopAct(a,b);
+  else if(!v4Act(a,b))loopAct(a,b);
   return;}
  const c=e.target.closest(".stu[data-em]");if(c&&!e.target.closest("a"))go({em:c.dataset.em});
 });
@@ -515,13 +620,17 @@ function loopErr(e){
 }
 async function loadLoop(){
  const from=addDays(todayVN(),-70);
- const [plan,asg,days,kps]=await Promise.all([
+ const [plan,asg,days,kps,parts,home]=await Promise.all([
   getAll("v_anh_plan_board?select=*&order=student_code,start_on,created_at"),
   getAll("assignments?select=*&order=student_code,start_on,channel"),
   getAll(`v_anh_mission_days?select=*&ngay=gte.${from}`),
-  get("kps?select=code,name,kind,scope,sort&app=eq.anh6-hk1&order=sort")]);
+  get("kps?select=code,name,kind,scope,sort&app=eq.anh6-hk1&order=sort"),
+  // bản 4: phần nhiệm vụ đã xong theo sổ sao (server là nguồn đúng), không theo event mission_finish
+  getAll(`star_ledger?app=eq.anh6-hk1&kind=in.(mis_p1,mis_p2,mis_p3,chest)&created_at=gte.${encodeURIComponent(addDays(from,-1)+"T00:00:00+07:00")}&select=student_code,kind,reason_key,created_at`),
+  get("reward_rules?select=amount&app=eq.anh6-hk1&kind=eq.paper_home").catch(e=>{if(e&&e.code==="not_logged_in")throw e;return[];})]);
  const kpm={};kps.forEach(k=>kpm[k.code]=k);
- st.loop=Object.assign(st.loop||{},{plan,asg,days,kps,kpm});
+ const pd={};parts.forEach(x=>{const m=/:(\d{4}-\d{2}-\d{2})/.exec(x.reason_key||""),d=m?m[1]:dayVN(x.created_at),k=x.student_code+"|"+d;(pd[k]=pd[k]||{})[x.kind]=true;});
+ st.loop=Object.assign(st.loop||{},{plan,asg,days,kps,kpm,pd,homeAmt:home[0]?+home[0].amount:null});
  if(typeof loadLoopM2==="function")await loadLoopM2();
 }
 async function doAct(b,sec,fn){
@@ -532,9 +641,9 @@ async function doAct(b,sec,fn){
 }
 function vongHTML(){
  if(!st.loop)return`<div class="mut" style="padding:30px 0">Đang tải dữ liệu vòng học…</div>`;
- const J=[["sImport","Nhập file"],["sPlan","Kế hoạch"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
+ const J=[["sImport","Nhập file"],["sPlan","Kế hoạch"],["sQueue","Hàng luyện"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
  return`<div class="sec-sub" style="margin-top:10px">${J.map(([i,t])=>`<button class="link" data-act="jump" data-to="${i}">${t}</button>`).join(" · ")}</div>`+
-  importHTML()+planHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
+  importHTML()+planHTML()+queueHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
 }
 
 /* ---------- 5.1 Nhập file từ Claude ---------- */
@@ -615,19 +724,21 @@ function dailyGridHTML(){
  const L=st.loop,t=todayVN(),end=addDays(t,7*lopt.dayOff),days=[];for(let i=6;i>=0;i--)days.push(addDays(end,-i));
  const by={};L.days.forEach(x=>by[x.student_code+"|"+String(x.ngay).slice(0,10)]=x);
  const codes=members().map(r=>r.student_code);
- const has=(c,d,ch)=>L.asg.some(a=>a.student_code===c&&a.channel===ch&&a.status!=="draft"&&a.status!=="cancelled"&&a.start_on<=d&&d<=a.end_on);
  const WD=["CN","T2","T3","T4","T5","T6","T7"];
- const cell=(c,d)=>{const x=by[c+"|"+d]||{};let w,p;
-  if(x.web_done)w=`<span class="chip grn">✓ Xong web${x.web_active_ms?" · "+h(dur(x.web_active_ms)):""}</span>`;
-  else if(has(c,d,"web"))w=d<t?'<span class="chip red">Chưa làm web</span>':d===t?'<span class="chip yel">Chưa làm web</span>':'<span class="mut small">có nhiệm vụ web</span>';
-  else w='<span class="mut small">không giao web</span>';
+ const cell=(c,d)=>{const x=by[c+"|"+d]||{},P=L.pd[c+"|"+d]||{},we=[0,6].includes(new Date(d+"T12:00:00Z").getUTCDay()),need=we?[1,3]:[1,2,3];let w,p;
+  const got=need.filter(n=>P["mis_p"+n]),pc=n=>`<span class="tag ${P["mis_p"+n]?"grn":"s-na"}" data-part="${n}">${["","①","②","③"][n]}${P["mis_p"+n]?" ✓":""}</span>`;
+  if(d>t)w=`<span class="mut small">${we?"① ③ (cuối tuần)":"① ② ③"}</span>`;
+  else if(P.chest||got.length===need.length)w=`<span class="chip grn" data-mis="chest">🎁 Xong nhiệm vụ</span><div>${need.map(pc).join("")}</div>`;
+  else if(got.length)w=`<span class="chip yel" data-mis="part">Xong ${got.length}/${need.length} phần</span><div>${need.map(pc).join("")}</div>`;
+  else if(x.web_done)w='<span class="chip grn" data-mis="old">✓ Xong nhiệm vụ (bản cũ)</span>'; // ngày trước bản 4: chỉ có event mission_finish
+  else w=`<span class="chip ${d<t?"red":"yel"}" data-mis="none">Chưa làm nhiệm vụ</span>`;
   if(x.paper_done)p='<span class="chip grn">✓ Đã nộp bài viết</span>';
   else if(d<=t)p=`<button class="small" data-act="home" data-c="${h(c)}" data-d="${d}" style="padding:4px 9px">Đã nhận bài viết</button>`;
   else p="";
   return`<td data-cell="${h(c)}|${d}"><div>${w}</div><div>${p}</div></td>`;};
  return`<h2>Hằng ngày</h2><div class="card" id="sDaily">
  <div class="sec-sub"><button data-act="dayNav" data-d="-1">← 7 ngày trước</button><button data-act="dayNav" data-d="1" ${lopt.dayOff>=1?"disabled":""}>7 ngày sau →</button>${lopt.dayOff?'<button data-act="dayNav" data-d="0">Về hôm nay</button>':""}
- <span class="mut small">Nhiệm vụ web: em tự bấm xong trên web. Bài viết: khi em gửi ảnh qua Zalo, chị bấm "Đã nhận bài viết" (+ sao theo luật, mỗi ngày một lần).</span></div>${msgHTML("daily")}
+ <span class="mut small">Nhiệm vụ web: phần ①②③ đã có sao trong sổ sao (máy chủ kiểm, không theo nút em bấm); T7, CN chỉ có ① và ③. 🎁 = đủ mọi phần, có rương. Bài viết (phần ④, T4 và T6): khi em gửi ảnh qua Zalo, chị bấm "Đã nhận bài viết" để ghi nhận; từ bản 4 bài viết không có sao.</span></div>${msgHTML("daily")}
  <div class="scroll"><table class="dt grid-d"><tr><th>Em</th>${days.map(d=>{const wd=WD[new Date(d+"T12:00:00Z").getUTCDay()];return`<th${d===t?' style="color:var(--acc-d)"':""}>${wd} ${dm(d)}${d===t?" · hôm nay":""}</th>`;}).join("")}</tr>
  ${codes.map(c=>`<tr><td><b>${h(c)}</b></td>${days.map(d=>cell(c,d)).join("")}</tr>`).join("")}</table></div></div>`;
 }
@@ -649,6 +760,7 @@ function loopAct(a,b){
  if(a==="dayNav"){const d=+b.dataset.d;lopt.dayOff=d===0?0:Math.max(-8,Math.min(1,lopt.dayOff+d));return draw();}
  if(a==="home"){const c=b.dataset.c,d=b.dataset.d;
   return doAct(b,"daily",async()=>{const n=await rpc("anh_grant_home",{p_code:c,p_day:d});
+   if(!st.loop.homeAmt)return`Đã ghi nhận bài viết ngày ${dm(d)} của ${c} (bài viết không có sao).`;
    return n>0?`Đã ghi bài viết ngày ${dm(d)} của ${c}: +${n} ★.`:`Bài viết ngày ${dm(d)} của ${c} đã được ghi từ trước, không cộng thêm sao.`;});}
  if(typeof loopActM2==="function")return loopActM2(a,b);
 }
@@ -825,31 +937,39 @@ function loopChangeM2(e){
 /* ============ Bản 3: luật sao, mục tiêu, sao trong tuần (T027_v3 §5, §3) ============
    Tab "⭐ Sao & mục tiêu" (#tab=sao). Đọc reward_rules, app_settings, rules_edits, v_anh_star_week, v_anh_goals_chi (migration 184);
    ghi qua anh_set_rule, anh_set_setting, anh_grant_mock. Mọi số lấy từ server, không viết cứng. Tab này không tự làm mới. */
-const KIND={ // [nhãn ngắn, khi nào được, giới hạn]
+const KIND={ // [nhãn ngắn, khi nào được, giới hạn] — bản 4 (V4_CONTRACT); loại trong LEGACY giữ cho dữ liệu cũ
  diag:["Bài dò","Làm xong bài dò","Một lần"],
  clc:["Bộ CLC","Làm xong bộ nâng cao CLC","Một lần"],
- mission:["Nhiệm vụ","Xong nhiệm vụ hôm nay (đủ câu kiểm, ≥ 8 câu luyện hoặc ≥ 8 phút, < 20% làm vội)","1 lần/ngày"],
- mission_week:["Đủ tuần","Xong nhiệm vụ ở ≥ 4 ngày khác nhau trong tuần (T2–CN)","1 lần/tuần"],
- exam_set_rec:["Bộ gợi ý","Xong một bộ đề gợi ý, sau khi xong nhiệm vụ, ≥ 70% câu chưa từng gặp","Theo trần ngày"],
- exam_set_free:["Bộ tự chọn","Xong một bộ đề em tự chọn, cùng điều kiện như bộ gợi ý","Theo trần ngày"],
- exam_set:["Bộ đề (cũ)","Mã web gửi khi xin sao bộ đề; server tự đổi thành bộ gợi ý / tự chọn","—"],
- exam_set_bonus:["Thưởng ≥ 80%","Thưởng bộ đề đúng ≥ 80%: đã bỏ, để 0","—"],
- review:["Ôn","Làm câu ôn đúng hạn trong phần câu kiểm, đúng hay sai đều được","Theo trần ngày"],
- paper_home:["Bài viết","Chị bấm \"Đã nhận bài viết\"","1 lần/ngày"],
+ mis_p1:["Phần ① Kiểm và ôn","Xong phần ① của nhiệm vụ hôm nay: mọi câu kiểm (tối đa 3) và câu ôn đến hạn (tối đa 5)","1 lần/ngày"],
+ mis_p2:["Phần ② Luyện chỗ hổng","Xong phần ②: 8 câu hoặc 7 phút ở tối đa 3 mục trong hàng luyện, làm vội < 20% (không có ở T7, CN)","1 lần/ngày"],
+ mis_p3:["Phần ③ Từ vựng","Xong phần ③: 5 câu từ vựng","1 lần/ngày"],
+ chest:["Rương","Máy chủ tự ghi khi xong mọi phần của ngày (T2–T6: ①②③; T7, CN: ① và ③)","1 lần/ngày"],
+ streak3:["Chuỗi 3 ngày","Máy chủ tự ghi: có rương ở 3 ngày khác nhau trong tuần (T2–CN)","1 lần/tuần"],
+ streak5:["Chuỗi 5 ngày","Máy chủ tự ghi: có rương ở 5 ngày khác nhau trong tuần, cộng thêm sau chuỗi 3 ngày","1 lần/tuần"],
+ exam_set_rec:["Bộ gợi ý","Xong một bộ đề gợi ý: ≥ 70% câu chưa từng gặp, không vội. Chưa xong nhiệm vụ hôm nay thì thành sao chờ (xong nhiệm vụ trong ngày mới được cộng)","Trần ngày (gồm cả sao chờ)"],
+ exam_set_free:["Bộ tự chọn","Xong một bộ đề em tự chọn, cùng điều kiện và sao chờ như bộ gợi ý","Trần ngày (gồm cả sao chờ)"],
  paper_exit:["Phiếu cuối","Phiếu cuối buổi đúng ≥ 2/3 số câu","1 lần/buổi"],
- paper_level2:["Mức 2","Một mục lần đầu lên mức 2 trên giấy","1 lần/mục"],
- paper_level3:["Mức 3","Một mục lần đầu lên mức 3 trên giấy","1 lần/mục"],
+ paper_level2:["Mức 2","Một mục lần đầu lên mức 2 (giấy hoặc câu kiểm web)","1 lần/mục"],
+ paper_level3:["Mức 3","Một mục lần đầu lên mức 3","1 lần/mục"],
  paper_mock:["Thi thử","Chị bấm \"Đã làm đủ đề thi thử\"","1 lần/buổi thi thử"],
- kp_mastered:["Thạo web","Thạo trên web: vẫn ghi, không cho sao","—"],
- lapse:["Quên","Quên khi ôn: không trừ sao, mục quay lại phần luyện","—"],
+ paper_home:["Bài viết","Chị bấm \"Đã nhận bài viết\": chỉ ghi nhận, bài viết không có sao","—"],
+ mission:["Nhiệm vụ (cũ)","Xong cả nhiệm vụ hôm nay (bản 3); bản 4 tính sao theo từng phần ①②③ + rương","—"],
+ mission_week:["Đủ tuần (cũ)","Xong nhiệm vụ ≥ 4 ngày trong tuần (bản 3); bản 4 thay bằng chuỗi 3 / 5 ngày","—"],
+ review:["Ôn (cũ)","Câu ôn có sao riêng (bản 3); bản 4 câu ôn nằm trong phần ①","—"],
+ exam_set:["Bộ đề (cũ)","Mã web gửi khi xin sao bộ đề; máy chủ tự đổi thành bộ gợi ý / tự chọn","—"],
+ exam_set_bonus:["Thưởng ≥ 80% (cũ)","Thưởng bộ đề đúng ≥ 80%: đã bỏ","—"],
+ kp_mastered:["Thạo web (cũ)","Thạo trên web: vẫn ghi, không cho sao","—"],
+ lapse:["Quên khi ôn (cũ)","Không trừ sao; ôn sai thì mục mất chắc và quay lại hàng luyện","—"],
  rate_change:["Đổi tỉ giá","Nhân đôi số dư cũ khi đổi tỉ giá (tự tính, một lần)","Một lần"],
  class_start:["Sao đầu kỳ","Chị nhập tay, có lý do","—"],class_adjust:["Chị chỉnh","Chị cộng/trừ tay, có lý do","—"]};
+const LEGACY=new Set(["review","mission","mission_week","kp_mastered","lapse","exam_set","exam_set_bonus","paper_home"]); // không dùng từ bản 4 (luật = 0)
 const KORDER=Object.keys(KIND);
-const KGRP={mission:"Nhiệm vụ",mission_week:"Nhiệm vụ",exam_set_rec:"Bộ đề",exam_set_free:"Bộ đề",exam_set:"Bộ đề",exam_set_bonus:"Bộ đề",review:"Ôn",
+const KGRP={mis_p1:"Nhiệm vụ",mis_p2:"Nhiệm vụ",mis_p3:"Nhiệm vụ",chest:"Nhiệm vụ",streak3:"Nhiệm vụ",streak5:"Nhiệm vụ",mission:"Nhiệm vụ (cũ)",mission_week:"Nhiệm vụ (cũ)",
+ exam_set_rec:"Bộ đề",exam_set_free:"Bộ đề",exam_set:"Bộ đề",exam_set_bonus:"Bộ đề",review:"Ôn (cũ)",
  paper_home:"Giấy",paper_exit:"Giấy",paper_level2:"Giấy",paper_level3:"Giấy",paper_mock:"Giấy"};
-const EXAM_K=new Set(["exam_set_rec","exam_set_free","exam_set","exam_set_bonus"]),CAP_K=new Set(["exam_set_rec","exam_set_free","review"]);
-const WEB_K=new Set(["diag","clc","mission","mission_week","exam_set_rec","exam_set_free","exam_set","exam_set_bonus","review","kp_mastered","lapse"]);
-const SKEY={daily_cap:"Trần sao luyện đề mỗi ngày (bộ đề + ôn)",star_vnd:"Tỉ giá: 1 sao = … đồng",week_goals:"Mục tiêu tuần của từng em",class_goal:"Mục tiêu lớp: đi ăn lẩu",exam_weights:"Trọng số dạng đề trong đề thi (để chọn bộ gợi ý)"};
+const EXAM_K=new Set(["exam_set_rec","exam_set_free","exam_set","exam_set_bonus"]);
+const WEB_K=new Set(["diag","clc","mis_p1","mis_p2","mis_p3","chest","streak3","streak5","mission","mission_week","exam_set_rec","exam_set_free","exam_set","exam_set_bonus","review","kp_mastered","lapse"]);
+const SKEY={daily_cap:"Trần sao luyện đề mỗi ngày (bộ đề, tính cả sao chờ)",star_vnd:"Tỉ giá: 1 sao = … đồng",week_goals:"Mục tiêu tuần của từng em",class_goal:"Mục tiêu lớp: đi ăn lẩu",exam_weights:"Trọng số dạng đề trong đề thi (để chọn bộ gợi ý)"};
 const SUB={mission_days:"Số ngày xong nhiệm vụ",mission:"Số ngày xong nhiệm vụ",home:"Số bài viết giấy",paper_home:"Số bài viết giấy",kp_up:"Số mục lên mức ≥ 2 trong tuần",
  per_student_l2:"Mỗi em: số mục mức ≥ 2",class_l3:"Cả lớp: số mục mức 3",deadline:"Hạn"};
 const so={week:0,ses:null};
@@ -857,7 +977,7 @@ const editable=v=>typeof v==="number"||isoDate(v)||(typeof v==="string"&&v.trim(
 const isoDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 const kLabel=k=>(KIND[k]||[k])[0];
 function weekStartOf(ymd){const d=new Date(ymd+"T12:00:00Z");return addDays(ymd,-((d.getUTCDay()+6)%7));}
-function daysLeft(dl){return dl?Math.max(0,Math.round((new Date(String(dl).slice(0,10)+"T12:00:00Z")-new Date(todayVN()+"T12:00:00Z"))/86400000)):null;}
+function daysLeft(dl){return dl?Math.max(0,1+Math.round((new Date(String(dl).slice(0,10)+"T12:00:00Z")-new Date(todayVN()+"T12:00:00Z"))/86400000)):null;} // tính cả hôm nay, khớp trang em (server: dl − hôm nay + 1)
 const soft=p=>p.catch(e=>{if(e&&e.code==="not_logged_in")throw e;return{__err:e};});
 const bad=x=>x&&!Array.isArray(x)&&x.__err;
 function missText(x){const c=String(x.__err&&x.__err.code||"");
@@ -895,7 +1015,7 @@ function classGoalHTML(){
 
 async function loadSao(){
  const ws=addDays(weekStartOf(todayVN()),7*so.week),we=addDays(ws,6),t0=encodeURIComponent(ws+"T00:00:00+07:00"),t1=encodeURIComponent(addDays(we,1)+"T00:00:00+07:00");
- const [rules,sets,edits,sw,goals,sessions,mock,capLed]=await Promise.all([
+ const [rules,sets,edits,sw,goals,sessions,mock,capLed,pend]=await Promise.all([
   soft(get("reward_rules?select=*&app=eq.anh6-hk1&order=kind")),
   soft(get("app_settings?select=key,value&app=eq.anh6-hk1&key=in.(daily_cap,star_vnd,week_goals,class_goal,exam_weights,rules_version)")),
   soft(get("rules_edits?select=*&order=at.desc&limit=40")),
@@ -903,10 +1023,11 @@ async function loadSao(){
   soft(getAll("v_anh_goals_chi?select=*")),
   soft(get("class_sessions?select=id,held_on,title&app=eq.anh6-hk1&order=held_on.desc,id.desc")),
   soft(getAll("star_ledger?select=student_code,reason_key,delta&app=eq.anh6-hk1&kind=eq.paper_mock")),
-  soft(getAll(`star_ledger?select=student_code,created_at,kind,delta&app=eq.anh6-hk1&kind=in.(exam_set_rec,exam_set_free,review,paper_level2)&created_at=gte.${t0}&created_at=lt.${t1}`))]);
+  soft(getAll(`star_ledger?select=student_code,created_at,kind,delta&app=eq.anh6-hk1&kind=in.(exam_set_rec,exam_set_free,review,paper_level2)&created_at=gte.${t0}&created_at=lt.${t1}`)),
+  soft(getAll(`star_ledger?select=student_code,created_at,kind,requested&app=eq.anh6-hk1&pending=is.true&created_at=gte.${t0}&created_at=lt.${t1}`))]);
  const S={};if(!bad(sets))sets.forEach(x=>S[x.key]=x.value);
  if(!bad(sessions)&&(!so.ses||!sessions.some(s=>s.id===so.ses)))so.ses=sessions[0]?sessions[0].id:null;
- st.sao={ws,we,rules,sets:bad(sets)?sets:S,edits,sw,goals,sessions,mock,capLed};
+ st.sao={ws,we,rules,sets:bad(sets)?sets:S,edits,sw,goals,sessions,mock,capLed,pend:bad(pend)?null:pend};
  if(!bad(goals)){st.goals=goals;st.goalsErr=null;}
 }
 function saoHTML(){
@@ -946,6 +1067,11 @@ function weekHTML(){
  if(bad(Z.sw))return`<h2>Sao trong tuần</h2><div class="card" id="sWeek"><div class="sec-sub">${weekNav()}</div><div class="banner err">${h(missText(Z.sw))}</div></div>`;
  const mem=members(),codes=new Set(mem.map(r=>r.student_code)),rows=Z.sw.filter(r=>codes.has(r.student_code));
  const by={};rows.forEach(r=>{(by[r.student_code]=by[r.student_code]||{})[r.kind]={n:+r.n||0,s:+r.stars||0};});
+ // sao chờ (bản 4): dòng pending có delta 0 → không tính vào "số lần" của ô; hiện riêng ở cột Sao chờ (hôm nay: chờ; ngày trước: đã mất)
+ const P=Z.pend,td=todayVN(),pw={},pl={};if(P)P.forEach(x=>{if(!codes.has(x.student_code))return;const o=by[x.student_code]&&by[x.student_code][x.kind];if(o&&o.n>0)o.n--;
+  const m=dayVN(x.created_at)===td?pw:pl;m[x.student_code]=(m[x.student_code]||0)+(+x.requested||0);});
+ const pendCell=(c,isTot)=>{if(!P)return"";const w=isTot?mem.reduce((a,r)=>a+(pw[r.student_code]||0),0):pw[c]||0,l=isTot?mem.reduce((a,r)=>a+(pl[r.student_code]||0),0):pl[c]||0;
+  return`<td class="c" data-pend="${h(c)}">${w?`<span class="chip yel">${w} ★ chờ</span>`:""}${l?`<div class="mut small">đã mất ${l} ★</div>`:""}${!w&&!l?'<span class="mut">·</span>':""}</td>`;};
  const ks=[...new Set(rows.map(r=>r.kind))].sort((a,b)=>{const i=KORDER.indexOf(a),j=KORDER.indexOf(b);return(i<0?99:i)-(j<0?99:j)||a.localeCompare(b);});
  const cap=+(bad(Z.sets)?0:Z.sets.daily_cap)||0;
  // §8: ngày chạm trần luyện đề trong tuần, và số mục lên mức 2 trong tuần
@@ -959,12 +1085,12 @@ function weekHTML(){
   const flags=[];if(web>0&&sh>.6)flags.push(`<span class="chip red" data-flag="exam">Bộ đề ${Math.round(sh*100)}% sao web (&gt; 60%)</span>`);
   if(!isTot){const hit=capHit(c);if(hit&&!l2[c])flags.push(`<span class="chip yel" data-flag="cap">Chạm trần ${hit} ngày, chưa có mục nào lên mức 2</span>`);}
   return`<tr data-sw="${h(c)}"${isTot?' style="background:#F7F8FE"':""}><td><b>${h(lab)}</b></td>${ks.map(k=>{const x=get(k);return`<td class="c" data-k="${h(k)}" data-tip="${h(lab+" · "+kLabel(k)+": "+x.n+" lần, "+signed(x.s)+" ★")}">${x.n||x.s?signed(x.s):'<span class="mut">·</span>'}${x.n?`<div class="mut small">${x.n} lần</div>`:""}</td>`;}).join("")}
-  <td class="c"><b>${signed(all)}</b></td><td class="c">${signed(web)}</td><td class="c" data-share="${Math.round(sh*100)}">${web>0?Math.round(sh*100)+"%":"—"}</td><td>${flags.join(" ")}</td></tr>`;};
+  <td class="c"><b>${signed(all)}</b></td>${pendCell(c,isTot)}<td class="c">${signed(web)}</td><td class="c" data-share="${Math.round(sh*100)}">${web>0?Math.round(sh*100)+"%":"—"}</td><td>${flags.join(" ")}</td></tr>`;};
  const grp=ks.map(k=>KGRP[k]||"Khác");
  return`<h2>Sao trong tuần</h2><div class="card" id="sWeek"><div class="sec-sub">${weekNav()}</div>
- <div class="mut small">Mỗi ô: tổng sao của loại đó trong tuần (T2–CN, giờ VN) và số lần. "Sao web" = sao kiếm trên web (nhiệm vụ, bộ đề, ôn, bài dò…), không tính giấy và sao chị chỉnh tay. Cờ đỏ khi sao bộ đề &gt; 60% sao web; cờ vàng khi em chạm trần ${cap||"…"} sao luyện đề mà trong tuần chưa có mục nào lên mức 2 (cần xem lại luật, spec §8).</div>
- ${ks.length?`<div class="scroll" style="margin-top:8px"><table class="dt mx"><tr><th></th>${runs(grp).map(([g,n])=>`<th colspan="${n}" style="text-align:center">${h(g)}</th>`).join("")}<th colspan="4"></th></tr>
- <tr><th>Em</th>${ks.map(k=>`<th style="text-align:center" data-tip="${h((KIND[k]||[k,k])[1])}">${h(kLabel(k))}</th>`).join("")}<th style="text-align:center">Tổng</th><th style="text-align:center">Sao web</th><th style="text-align:center">Bộ đề / web</th><th></th></tr>
+ <div class="mut small">Mỗi ô: tổng sao của loại đó trong tuần (T2–CN, giờ VN) và số lần. "Sao web" = sao kiếm trên web (nhiệm vụ ①②③, rương, chuỗi, bộ đề, bài dò…), không tính giấy và sao chị chỉnh tay. "Sao chờ" = sao bộ đề chưa nhận vì em chưa xong nhiệm vụ hôm đó (không tính vào tổng; qua ngày là mất). Cờ đỏ khi sao bộ đề &gt; 60% sao web; cờ vàng khi em chạm trần ${cap||"…"} sao luyện đề mà trong tuần chưa có mục nào lên mức 2 (cần xem lại luật, spec §8).</div>
+ ${ks.length?`<div class="scroll" style="margin-top:8px"><table class="dt mx"><tr><th></th>${runs(grp).map(([g,n])=>`<th colspan="${n}" style="text-align:center">${h(g)}</th>`).join("")}<th colspan="${P?5:4}"></th></tr>
+ <tr><th>Em</th>${ks.map(k=>`<th style="text-align:center" data-tip="${h((KIND[k]||[k,k])[1])}">${h(kLabel(k))}</th>`).join("")}<th style="text-align:center">Tổng</th>${P?'<th style="text-align:center" data-tip="Sao bộ đề em làm khi chưa xong nhiệm vụ hôm nay: xong nhiệm vụ trong ngày thì được cộng, qua ngày thì mất">Sao chờ</th>':""}<th style="text-align:center">Sao web</th><th style="text-align:center">Bộ đề / web</th><th></th></tr>
  ${mem.map(r=>line(r.student_code,r.student_code,k=>(by[r.student_code]||{})[k]||{n:0,s:0})).join("")}
  ${line("lop","Cả lớp",k=>({s:tot[k],n:mem.reduce((a,r)=>a+((by[r.student_code]||{})[k]||{n:0}).n,0)}),true)}</table></div>`
  :'<div class="mut" style="margin-top:8px">Tuần này chưa có sao nào.</div>'}</div>`;
@@ -991,10 +1117,11 @@ function rulesHTML(){
  return`<h2>Luật sao</h2><div class="card" id="sRules">
  <div class="mut small">Số sao server trả cho từng việc. Đổi số rồi bấm Lưu: áp dụng ngay cho lần xin sao sau, chữ trên web em đổi theo. Sao đã cộng không đổi. Màn "luật mới" của em không hiện lại khi chị sửa số.</div>${msgHTML("rules")}
  <table class="dt" style="margin-top:8px"><tr><th>Loại</th><th>Khi nào được</th><th>Giới hạn</th><th>Tính vào trần ngày</th><th class="n">Sao</th><th></th></tr>
- ${R.map(r=>{const k=h(r.kind),info=KIND[r.kind]||[r.kind,"(loại chưa có mô tả)","—"],ro=r.kind==="rate_change";
-  return`<tr data-rule="${k}"><td><b>${h(info[0])}</b><div class="mut small">${k}</div></td><td class="qcell">${h(info[1])}</td><td>${h(info[2])}</td><td>${r.daily_capped?"Có":"Không"}</td>
-  <td class="n">${ro?`<span class="mut small">tự tính</span>`:`<input type="number" step="1" id="rule-${k}" data-keep value="${h(r.amount)}" style="width:76px;text-align:right">`}</td>
-  <td>${ro?"":`<button data-act="ruleSave" data-k="${k}">Lưu</button>`}</td></tr>`;}).join("")}</table></div>`;
+ ${R.map(r=>{const k=h(r.kind),info=KIND[r.kind]||[r.kind,"(loại chưa có mô tả)","—"],old=LEGACY.has(r.kind),ro=r.kind==="rate_change"||old;
+  return`<tr data-rule="${k}"${old?' data-legacy="1" style="opacity:.65"':""}><td><b>${h(info[0])}</b><div class="mut small">${k}</div>${old?'<span class="chip s-na">không dùng từ bản 4</span>':""}</td><td class="qcell">${h(info[1])}</td><td>${h(info[2])}</td><td>${r.daily_capped?"Có":"Không"}</td>
+  <td class="n">${old?`<b>${h(r.amount)}</b>`:ro?`<span class="mut small">tự tính</span>`:`<input type="number" step="1" id="rule-${k}" data-keep value="${h(r.amount)}" style="width:76px;text-align:right">`}</td>
+  <td>${ro?"":`<button data-act="ruleSave" data-k="${k}">Lưu</button>`}</td></tr>`;}).join("")}</table>
+ <div class="mut small" style="margin-top:6px">Dòng mờ "không dùng từ bản 4": luật cũ, giữ lại để đọc sổ sao cũ, không sửa được trên trang.${Z.rules.some(r=>LEGACY.has(r.kind)&&+r.amount!==0)?' <b class="tred">Có luật cũ vẫn khác 0 trên máy chủ: chị báo người làm web.</b>':""}</div></div>`;
 }
 function setInput(key,k,v){
  const id=`sv-${key}-${k}`;
