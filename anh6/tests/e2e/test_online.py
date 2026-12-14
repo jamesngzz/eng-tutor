@@ -314,7 +314,8 @@ def test_legacy_import_no_double_stars(page, site, chi):
     synced(pg)
     # bài "cũ" trong fixture có giờ = bây giờ (sau legacy_cutoff) → server tính theo luật hiện tại, không theo legacy_amounts
     R = rules(pg)
-    mas, st = R["kp_mastered"], R["exam_set"] + R["exam_set_bonus"]
+    # bộ cũ: câu trả lời của bộ không nằm trong events dưới set_cid của bộ → server tự chấm ra 0 (từ khi qua legacy_cutoff)
+    mas, st = R["kp_mastered"], 0
     assert chi.ledger(code) == {"diag": 5, "mas:SVA": mas, pg.evaluate("'set:'+S.sets[0].ts"): st}
     assert pg.evaluate("stars()") == 5 + mas + st - 3  # sticker đang chờ trao
     assert pg.evaluate("S.myGifts.map(g=>[g.name,g.stars])") == [["Gấu", 22]]

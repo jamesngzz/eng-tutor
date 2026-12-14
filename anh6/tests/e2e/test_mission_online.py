@@ -146,7 +146,9 @@ def test_a699_nhiem_vu_sao_mot_lan_va_khoa_menu(page, site, fixture_a699):
     assert "Đã xong hôm nay" in pg.inner_text("#misCard")
     pg.evaluate("examMenu()")
     t = pg.inner_text("#app")
-    assert "Luyện theo dạng đề" in t and "không có sao" in t
+    assert "Luyện theo dạng đề" in t
+    if pg.evaluate("SYNC.srv.rules.exam_set") == 0:
+        assert "không có sao" in t
 
     # làm lại cùng ngày: không thêm sao
     pg.evaluate("home()")
