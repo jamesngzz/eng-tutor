@@ -11,14 +11,16 @@
      (bỏ trống, phần quá vội < 15 giây/câu, quá chậm > 2 lần thời gian chia đều), xem lại từng câu có đáp án + giải thích.
    - Trang chủ (§5): thẻ "📝 Đề thi thử", điểm dự đoán = trung bình 2 đề gần nhất, thẻ "Phần em mất nhiều điểm nhất" (thay "Để lên 9 điểm"). */
 const MOCK_DEF={minutes:60,hypothesis:true,sections:[
+ {key:"listen",name:"Nghe",pts:1.0,slots:[["LISTEN",4,"passage"]]},
  {key:"phon",name:"Ngữ âm",pts:1.0,slots:[["PRON",2],["STRESS",2]]},
- {key:"lexgr",name:"Từ vựng – Ngữ pháp",pts:3.5,slots:[["VOC",4],["G_COMP",2],["G_PS",1],["G_PC",1],["G_MOD",1],["G_QTY",1],["G_PREP|G_THERE|G_WILL",1],["WF",3]]},
+ {key:"lexgr",name:"Từ vựng – Ngữ pháp",pts:2.5,slots:[["VOC",3],["G_COMP",2],["G_PS",1],["G_PC",1],["G_MOD|G_QTY",1],["G_PREP|G_THERE|G_WILL",1],["WF",1]]},
  {key:"comm",name:"Giao tiếp – Biển báo",pts:1.0,slots:[["COMM",2],["SIGN",2]]},
  {key:"read",name:"Đọc hiểu",pts:2.5,slots:[["R_CLOZE",5,"passage"],["R_COMP",5,"passage"]]},
  {key:"err",name:"Tìm lỗi",pts:0.5,slots:[["ERR",2]]},
  {key:"write",name:"Viết",pts:1.5,slots:[["W_RW",3],["W_CUE",2],["W_ORDER",1]]}]};
 // câu kho cũng bỏ khỏi KP_EXTRA (kpmap.js nằm sau mock_pool.js; skPool vốn đã lọc theo ITEMS, đây là cho chắc và cho đúng hợp đồng)
 if(typeof KP_EXTRA!=="undefined")Object.keys(KP_EXTRA).forEach(k=>{KP_EXTRA[k]=KP_EXTRA[k].filter(id=>!MOCK_POOL.has(id));});
+const MK_PLAYS=2;   // 189: phần Nghe — mỗi bài nghe tối đa 2 lượt trong đề thi thử
 const MKKEY="anh6_mock",MKSKEY="anh6_mocks",MK_FAST=15000;
 const MKS={data:null,at:0,loading:null,code:null};   // anh_mocks (cache theo em)
 let MK=null;                                          // đề đang làm
@@ -53,7 +55,8 @@ function mkPassage(sks,n,used,seen,r){
  c.pool.concat(c.gen).filter(i=>i.pas).forEach(i=>{(g[i.pas]=g[i.pas]||[]).push(i);});
  const ps=shuffle(Object.keys(g),r).map(p=>({p,its:g[p].sort((a,b)=>mkIdNum(a.id)-mkIdNum(b.id)),pool:MOCK_PASSAGES.has(p)?1:0}));
  ps.sort((a,b)=>{const fa=a.its.length>=n,fb=b.its.length>=n;if(fa!==fb)return fb-fa;if(fa)return b.pool-a.pool;return(b.its.length-a.its.length)||(b.pool-a.pool);});
- const out=[];for(const x of ps){if(out.length>=n)break;out.push(...x.its.slice(0,n-out.length));}
+ const one=sks.includes("LISTEN");   // bài nghe: không bao giờ ghép hai bài (một file âm thanh, một lệnh)
+ const out=[];for(const x of ps){if(out.length>=n||(one&&out.length))break;out.push(...x.its.slice(0,n-out.length));}
  out.forEach(i=>used.add(i.id));return out;
 }
 function mkCompose(struct,seen,r){
@@ -160,7 +163,7 @@ async function mockBegin(){
   const t0=now(),r=await rpc("anh_mock_start",{p_token:SYNC.token,p_mock:{mock_id:id,items:m.items,sections:m.sections,minutes:m.minutes}}),t1=now();
   const off=Date.parse(r.server_time)-Math.round((t0+t1)/2);
   MK={code:S.code,mock_id:id,items:m.items,sections:m.sections,minutes:+r.minutes||m.minutes,started:Date.parse(r.started_at),deadline:Date.parse(r.deadline),
-   off:isFinite(off)?off:0,i:0,ans:{},seq:{},flag:{},ms:{},opts:{},tab:0,t:now()};
+   off:isFinite(off)?off:0,i:0,ans:{},seq:{},flag:{},ms:{},opts:{},plays:{},tab:0,t:now()};
   mkSave();MIS.live=null;MIS.next=null;SETST=null;
   mkShow();
  }catch(e){say(e&&e.code==="offline"?"Cần có mạng để bắt đầu đề thi thử (chị ghi giờ bắt đầu trên máy chủ). Em kiểm tra mạng (wifi hoặc 4G) rồi bấm lại.":errVI(e));}
@@ -200,6 +203,7 @@ function mkCapture(){
  if(sel!=null&&String(sel).trim()!==""){MK.ans[id]=String(sel);if(it&&it.t==="ord")MK.seq[id]=ordSeq.slice();}
  else{delete MK.ans[id];delete MK.seq[id];}
  MK.ms[id]=(MK.ms[id]||0)+Math.max(0,t-(MK.t||t));MK.t=t;
+ if(it&&it.audio&&it.pas&&typeof LP!=="undefined"){const k=mkAudioKey(it);MK.plays=MK.plays||{};MK.plays[it.pas]=Math.max(MK.plays[it.pas]||0,LP.plays[k]||0);}
  mkSave();
 }
 function mkGo(d){
@@ -239,7 +243,7 @@ function mkSubmit(auto,quiet){
   S.attempts.push({id,s:it.s,mode:"mock",scope:"exam",ts:t,first:r.ok,correct:r.ok,resp:r.resp,hints:0,sol:false,self:null,guess:false,ms,tabs:0,where:S.where,mock:m.mock_id,blank:r.blank});
   v4Count(it,{ok1:r.ok,seen:false,mode:"exam",cid,kp:itemKps(it)[0]||null});
  });
- const sum={mock_id:m.mock_id,n:N,answered,score:sc.score,sections:sc.sections,used_ms:used,tab_leaves:m.tab||0,careless,blanks,slow,fast,wrong,auto:!!auto};
+ const sum={mock_id:m.mock_id,n:N,answered,score:sc.score,sections:sc.sections,used_ms:used,tab_leaves:m.tab||0,careless,blanks,slow,fast,wrong,auto:!!auto,plays:mkPlays(m)};
  emit("mock_submit",sum,"ev:"+m.mock_id);
  const stars=mkStars();
  if(stars)claimQ("mock",m.mock_id,"ev:"+m.mock_id,stars,"Đề thi thử");
@@ -271,6 +275,23 @@ function mkTick(){
 setInterval(()=>{try{mkTick();}catch(e){}},1000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&MK&&!MK.done&&mkOnScreen()){MK.tab=(MK.tab||0)+1;mkCapture();}});
 window.addEventListener("pagehide",()=>{try{mkCapture();}catch(e){}});
+
+/* ---- phần Nghe (189): trình phát của listen.js, tối đa MK_PLAYS lượt mỗi bài, đếm theo khoá riêng của đề ----
+   Một bài nghe (pas) = một file; mọi câu của bài dùng chung một khoá nên chuyển câu trong bài không được thêm lượt.
+   render() nào cũng audioStop(): rời câu / rời phần là tắt tiếng. Đoạn văn của câu nghe là lệnh của đề, không có lời bài nghe. */
+function mkAudioKey(it){return"mock:"+(MK?MK.mock_id:"")+":"+it.pas;}
+function mkPlays(m){
+ const out=Object.assign({},m.plays||{});
+ if(typeof LP!=="undefined")m.items.forEach(id=>{const it=BYID[id];if(it&&it.audio&&it.pas){const k="mock:"+m.mock_id+":"+it.pas;out[it.pas]=Math.max(out[it.pas]||0,LP.plays[k]||0);}});
+ return out;
+}
+function mkMountAudio(it){
+ const slot=document.querySelector("#mkQ .lp-slot");if(!slot||!it||!it.audio||typeof audioPlayer!=="function")return null;
+ const first=BYID[MK.items.find(x=>BYID[x]&&BYID[x].pas===it.pas)]||it,k=mkAudioKey(it);
+ LP.plays[k]=Math.max(LP.plays[k]||0,(MK.plays||{})[it.pas]||0);   // tải lại trang vẫn giữ số lượt đã nghe
+ return audioPlayer(slot,first,{maxPlays:MK_PLAYS,key:k,ctx:"mock"});
+}
+if(typeof lpMount==="function")hook("lpMount",function(o,a){if(MK&&!MK.done&&mkOnScreen())return mkMountAudio(a[0]);return o.apply(this,a);});
 
 /* ---- kết quả + xem lại ---- */
 function mkFind(mid){return((MKS.data&&MKS.data.mocks)||[]).find(m=>m.mock_id===mid)||null;}

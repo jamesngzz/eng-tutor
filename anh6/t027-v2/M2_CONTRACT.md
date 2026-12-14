@@ -5,25 +5,28 @@ Quyết định của chị (ghi đè spec khi khác):
 - **Đề ghép theo cấu trúc**, không cần đủ 40 câu như đề thật nhưng **phủ hết các dạng**. Đề cũ trong kho đều thiếu (17–48 câu, không đề nào đủ phần), nên **bỏ bước "đề cũ em gặp ≤ 10%"**: mọi đề thi thử đều ghép.
 - A5 chưa trả lời → theo spec: **5 sao/đề, tối đa 2 đề/ngày**, có sao chờ. Để trong `reward_rules`/`app_settings`, chị sửa được.
 
-## 1. Cấu trúc đề (`app_settings.exam_structure`, giả thuyết theo đề lgh — ghi rõ là giả thuyết)
-60 phút, 40 câu × 0,25 điểm:
+## 1. Cấu trúc đề (`app_settings.exam_structure`, giả thuyết theo đề lgh — ghi rõ là giả thuyết; **bản 189 có phần Nghe**)
+60 phút, 40 câu × 0,25 điểm (migration 189 thay giá trị của 187):
 | # | Phần | Dạng (số câu) | Điểm |
 |---|---|---|---|
-| 1 | Ngữ âm | PRON 2, STRESS 2 | 1,0 |
-| 2 | Từ vựng – Ngữ pháp | VOC 4, G_COMP 2, G_PS 1, G_PC 1, G_MOD 1, G_QTY 1, (G_PREP \| G_THERE \| G_WILL) 1, WF 3 | 3,5 |
-| 3 | Giao tiếp – Biển báo | COMM 2, SIGN 2 | 1,0 |
-| 4 | Đọc hiểu | R_CLOZE 5 (một đoạn), R_COMP 5 (một đoạn) | 2,5 |
-| 5 | Tìm lỗi | ERR 2 | 0,5 |
-| 6 | Viết | W_RW 3, W_CUE 2, W_ORDER 1 | 1,5 |
+| 1 | Nghe | LISTEN 4 (một bài nghe) | 1,0 |
+| 2 | Ngữ âm | PRON 2, STRESS 2 | 1,0 |
+| 3 | Từ vựng – Ngữ pháp | VOC 3, G_COMP 2, G_PS 1, G_PC 1, (G_MOD \| G_QTY) 1, (G_PREP \| G_THERE \| G_WILL) 1, WF 1 | 2,5 |
+| 4 | Giao tiếp – Biển báo | COMM 2, SIGN 2 | 1,0 |
+| 5 | Đọc hiểu | R_CLOZE 5 (một đoạn), R_COMP 5 (một đoạn) | 2,5 |
+| 6 | Tìm lỗi | ERR 2 | 0,5 |
+| 7 | Viết | W_RW 3, W_CUE 2, W_ORDER 1 | 1,5 |
 ```json
 {"minutes":60,"hypothesis":true,"sections":[
+ {"key":"listen","name":"Nghe","pts":1.0,"slots":[["LISTEN",4,"passage"]]},
  {"key":"phon","name":"Ngữ âm","pts":1.0,"slots":[["PRON",2],["STRESS",2]]},
- {"key":"lexgr","name":"Từ vựng – Ngữ pháp","pts":3.5,"slots":[["VOC",4],["G_COMP",2],["G_PS",1],["G_PC",1],["G_MOD",1],["G_QTY",1],["G_PREP|G_THERE|G_WILL",1],["WF",3]]},
+ {"key":"lexgr","name":"Từ vựng – Ngữ pháp","pts":2.5,"slots":[["VOC",3],["G_COMP",2],["G_PS",1],["G_PC",1],["G_MOD|G_QTY",1],["G_PREP|G_THERE|G_WILL",1],["WF",1]]},
  {"key":"comm","name":"Giao tiếp – Biển báo","pts":1.0,"slots":[["COMM",2],["SIGN",2]]},
  {"key":"read","name":"Đọc hiểu","pts":2.5,"slots":[["R_CLOZE",5,"passage"],["R_COMP",5,"passage"]]},
  {"key":"err","name":"Tìm lỗi","pts":0.5,"slots":[["ERR",2]]},
  {"key":"write","name":"Viết","pts":1.5,"slots":[["W_RW",3],["W_CUE",2],["W_ORDER",1]]}]}
 ```
+- **Nghe:** một bài (`pas`) có ≥ 4 câu chưa gặp → 4 câu đầu theo thứ tự đề; không có thì bài nhiều câu chưa gặp nhất; **không bao giờ ghép hai bài**. Trình phát `audioPlayer` (listen.js), tối đa **2 lượt mỗi bài** (khoá `mock:<mock_id>:<pas>`, giữ qua tải lại trong bài làm), rời câu/phần là tắt tiếng; không lời bài nghe, không đáp án khi đang làm. `mock_submit` thêm `plays:{<pas>: n}`. Em không còn câu nghe chưa gặp → bỏ phần Nghe, điểm quy về thang 10.
 - Ghép (web làm): mỗi ô lấy câu **em chưa từng gặp** (`seen_items` của `anh_today` ∪ lịch sử máy), ưu tiên câu trong kho đề thi thử rồi tới kho chung. Ô đọc hiểu: chọn **một đoạn** có đủ câu chưa gặp (thiếu thì lấy đoạn có nhiều câu nhất, rồi đoạn thứ hai). Dạng hết câu → ô đó lấy dạng khác cùng phần; phần vẫn thiếu thì đề ngắn lại, **điểm phần giữ nguyên** (mỗi câu = điểm phần / số câu của phần). Không có câu ẩn (`HIDDEN_IDS`).
 
 ## 2. Kho đề thi thử (`mock_pool`)

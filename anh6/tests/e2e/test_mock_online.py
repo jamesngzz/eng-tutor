@@ -41,6 +41,11 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
 
     # ---- đề 1: server ghi giờ bắt đầu; gọi lại cùng mã không đặt lại giờ ----
     mid = start(pg)
+    # 189: đề mở đầu bằng phần Nghe, có trình phát (tối đa 2 lượt), file âm thanh tải được qua HTTP
+    assert pg.evaluate("BYID[MK.items[0]].s") == "LISTEN" and pg.locator("#mkQ .lp").count() == 1
+    assert "còn 2 lượt nghe" in pg.inner_text("#mkQ .lp")
+    pg.click("#mkQ .lp-play")
+    poll(pg, "Object.values(LP.plays).some(n=>n>=1)")
     row = db("select ts, received_at, jsonb_array_length(payload->'items'), payload->>'minutes' from events where student_code=%s and cid=%s and kind='mock_start'", code, mid)
     assert row and row[0][0] == row[0][1] and row[0][2] == pg.evaluate("MK.items.length") and row[0][3] == "60"
     n = row[0][2]
@@ -50,6 +55,7 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
     db("update events set ts = ts - interval '40 minutes', received_at = received_at - interval '40 minutes' where student_code=%s and cid=%s", code, mid)
     k = int(n * 0.9)
     pg.evaluate(FILL, k)
+    assert pg.locator(".lp").count() == 0 or pg.evaluate("BYID[MK.items[MK.i]].s") == "LISTEN"
     assert pg.locator("#fb").count() == 0
     pg.click("#mkSubmitBtn"); pg.click("#mkConfirm")
     assert "Kết quả đề thi thử" in pg.inner_text("#app")
@@ -59,6 +65,9 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
              "from events where student_code=%s and kind='answer' and payload->>'mode'='mock' and payload->>'mock_id'=%s", code, mid)[0]
     assert ans == (n, n - k, k)
     assert db("select payload->>'answered' from events where student_code=%s and cid=%s and kind='mock_submit'", code, "ev:" + mid)[0][0] == str(k)
+    plays = db("select payload->'plays' from events where student_code=%s and cid=%s", code, "ev:" + mid)[0][0]
+    assert list(plays.values()) == [1], plays
+    assert db("select count(*) from events where student_code=%s and kind='audio_play' and payload->>'ctx'='mock'", code)[0][0] == 1
     assert db("select delta, requested, pending from star_ledger where student_code=%s and reason_key=%s", code, mid)[0] == (0, 5, True)
 
     # ---- đề 2: nộp ngay (chưa dùng nửa thời gian) → không sao ----

@@ -62,8 +62,8 @@ def test_ghep_de_phu_moi_phan_cau_chua_gap_doan_van(pg):
     setup(pg)
     m = compose(pg)
     keys = [s["key"] for s in m["sections"]]
-    assert keys == ["phon", "lexgr", "comm", "read", "err", "write"]
-    want = {"phon": 4, "lexgr": 14, "comm": 4, "read": 10, "err": 2, "write": 6}
+    assert keys == ["listen", "phon", "lexgr", "comm", "read", "err", "write"], "189: phần Nghe đứng đầu"
+    want = {"listen": 4, "phon": 4, "lexgr": 10, "comm": 4, "read": 10, "err": 2, "write": 6}
     for s in m["sections"]:
         assert len(s["ids"]) == want[s["key"]], s
     assert len(m["items"]) == 40 and len(set(m["items"])) == 40 and m["minutes"] == 60
@@ -77,13 +77,19 @@ def test_ghep_de_phu_moi_phan_cau_chua_gap_doan_van(pg):
         assert len(by[sk]) == 5 and len({x["pas"] for x in by[sk]}) == 1, (sk, by[sk])
     assert by["R_CLOZE"][0]["pool"], "đoạn đọc điền từ trong kho có ≥ 5 câu → lấy đoạn kho"
     slot = [x["s"] for x in info if x["s"] in ("G_PREP", "G_THERE", "G_WILL")]
-    assert len(slot) == 1
+    assert len(slot) == 1 and len([x for x in info if x["s"] in ("G_MOD", "G_QTY")]) == 1
+    # Nghe: một bài, 4 câu đầu theo thứ tự đề
+    li = by["LISTEN"]
+    assert len(li) == 4 and len({x["pas"] for x in li}) == 1
+    order = pg.evaluate("p=>ITEMS.filter(i=>i.pas===p).map(i=>i.id)", li[0]["pas"])
+    assert [x["id"] for x in li] == order[:4]
+    assert abs(pg.evaluate("MOCK_DEF.sections.reduce((a,s)=>a+s.pts,0)") - 10) < 1e-9
 
 
 def test_ghep_de_chi_cau_chua_gap(pg):
     setup(pg)
-    # em đã gặp: mọi câu kho + nửa kho chung (theo máy hoặc theo server)
-    pg.evaluate("""(()=>{let k=0;ITEMS.forEach(i=>{if(EXAM_SK.includes(i.s)&&k++%2===0)SEEN_SRV.add(i.id);});
+    # em đã gặp: mọi câu kho + nửa kho chung (dạng thường; câu nghe giữ để phần Nghe còn bài) (theo máy hoặc theo server)
+    pg.evaluate("""(()=>{let k=0;ITEMS.forEach(i=>{if(EXAM_SK.includes(i.s)&&i.s!=='LISTEN'&&k++%2===0)SEEN_SRV.add(i.id);});
       MOCK_ITEMS.slice(0,30).forEach(i=>SEEN_SRV.add(i.id));MOCK_ITEMS.slice(30).forEach(i=>S.attempts.push({id:i.id,s:i.s,mode:'prac',ts:Date.now()-9*DAY,first:true}));})()""")
     m = pg.evaluate("mkCompose(MOCK_DEF)")
     assert len(m["items"]) == 40
@@ -93,11 +99,11 @@ def test_ghep_de_chi_cau_chua_gap(pg):
 
 def test_ghep_de_dang_het_cau_va_doan_thieu(pg):
     setup(pg)
-    # G_PS, G_PC hết câu → lấy dạng khác cùng phần (Từ vựng – Ngữ pháp vẫn đủ 14 câu)
+    # G_PS, G_PC hết câu → lấy dạng khác cùng phần (Từ vựng – Ngữ pháp vẫn đủ 10 câu)
     m = compose(pg, "id=>['G_PS','G_PC'].includes(BYID[id].s)")
     lex = next(s for s in m["sections"] if s["key"] == "lexgr")
     sk = pg.evaluate("ids=>ids.map(id=>BYID[id].s)", lex["ids"])
-    assert len(lex["ids"]) == 14 and "G_PS" not in sk and "G_PC" not in sk
+    assert len(lex["ids"]) == 10 and "G_PS" not in sk and "G_PC" not in sk
     # đọc hiểu: chỉ còn 3 câu đoạn A + 2 câu đoạn B chưa gặp → đoạn nhiều câu nhất trước, rồi đoạn thứ hai
     ab = pg.evaluate("""(()=>{const g={};ITEMS.concat(MOCK_ITEMS).filter(i=>i.s==='R_COMP'&&i.pas).forEach(i=>(g[i.pas]=g[i.pas]||[]).push(i.id));
       const ps=Object.keys(g).filter(p=>g[p].length>=3);return[g[ps[0]].slice(0,3),g[ps[1]].slice(0,2)];})()""")
@@ -111,19 +117,37 @@ def test_ghep_de_dang_het_cau_va_doan_thieu(pg):
     assert "err" not in [s["key"] for s in m["sections"]]
 
 
+def test_ghep_de_phan_nghe_khong_ghep_hai_bai(pg):
+    setup(pg)
+    # mỗi bài nghe chỉ còn 2 câu chưa gặp (bài A còn 3) → lấy 3 câu của bài A, không ghép bài khác
+    g = pg.evaluate("""(()=>{const g={};ITEMS.filter(i=>i.s==='LISTEN').forEach(i=>(g[i.pas]=g[i.pas]||[]).push(i.id));return g;})()""")
+    ps = sorted(g)
+    keep = set(g[ps[0]][:3])
+    for p in ps[1:]:
+        keep |= set(g[p][:2])
+    m = pg.evaluate("keep=>mkCompose(MOCK_DEF,id=>BYID[id].s==='LISTEN'&&!keep.includes(id))", sorted(keep))
+    li = next(s for s in m["sections"] if s["key"] == "listen")
+    assert li["ids"] == g[ps[0]][:3]
+    # không còn câu nghe chưa gặp → bỏ phần Nghe, điểm quy về thang 10
+    m = compose(pg, "id=>BYID[id].s==='LISTEN'")
+    assert "listen" not in [s["key"] for s in m["sections"]] and len(m["items"]) == 36
+    r = pg.evaluate("""(m)=>{const ans={};m.items.forEach(id=>{const it=BYID[id];ans[id]=it.t==='mcq'||it.t==='err'?it.ans:it.ans[0];});return mkScore(m,mkGrade(m,ans)).score;}""", m)
+    assert r == 10
+
+
 def test_cham_diem_theo_diem_phan(pg):
     setup(pg)
     r = pg.evaluate("""(()=>{const m=mkCompose(MOCK_DEF),ans={};m.items.forEach(id=>{const it=BYID[id];ans[id]=it.t==='mcq'||it.t==='err'?it.ans:it.ans[0];});
       const all=mkScore(m,mkGrade(m,ans));
       const a2=Object.assign({},ans);m.sections.find(s=>s.key==='read').ids.forEach(id=>delete a2[id]);   // bỏ trống cả phần đọc
       const r2=mkScore(m,mkGrade(m,a2));
-      const m3=JSON.parse(JSON.stringify(m));m3.sections[1].ids=m3.sections[1].ids.slice(0,7);m3.items=m3.sections.flatMap(s=>s.ids);  // phần ngắn lại
+      const m3=JSON.parse(JSON.stringify(m)),lx=m3.sections.find(s=>s.key==='lexgr');lx.ids=lx.ids.slice(0,5);m3.items=m3.sections.flatMap(s=>s.ids);  // phần ngắn lại
       const r3=mkScore(m3,mkGrade(m3,ans));
-      return{all:all.score,secs:all.sections.map(s=>[s.key,s.got,s.pts]),r2:r2.score,read:r2.sections.find(s=>s.key==='read'),r3:r3.score,lex3:r3.sections[1]};})()""")
+      return{all:all.score,secs:all.sections.map(s=>[s.key,s.got,s.pts]),r2:r2.score,read:r2.sections.find(s=>s.key==='read'),r3:r3.score,lex3:r3.sections.find(s=>s.key==='lexgr')};})()""")
     assert r["all"] == 10
     assert [x[1] for x in r["secs"]] == [x[2] for x in r["secs"]]
     assert r["r2"] == 7.5 and r["read"]["blank"] == 10 and r["read"]["got"] == 0
-    assert r["r3"] == 10 and r["lex3"]["got"] == 3.5 and r["lex3"]["n"] == 7, "điểm phần giữ nguyên khi phần ngắn lại"
+    assert r["r3"] == 10 and r["lex3"]["got"] == 2.5 and r["lex3"]["n"] == 5, "điểm phần giữ nguyên khi phần ngắn lại"
 
 
 # ---------------- làm bài + nộp ----------------
@@ -140,7 +164,7 @@ def test_lam_bai_khong_bao_dung_sai_nhay_cau_danh_dau_nop(pg):
     setup(pg)
     start_mock(pg)
     args = pg.evaluate("window.__mockArgs")
-    assert args["p_mock"]["mock_id"].startswith("mock:") and len(args["p_mock"]["items"]) == 40 and len(args["p_mock"]["sections"]) == 6
+    assert args["p_mock"]["mock_id"].startswith("mock:") and len(args["p_mock"]["items"]) == 40 and len(args["p_mock"]["sections"]) == 7
     txt = pg.inner_text("#app")
     for s in ("Kiểm tra", "Em không hiểu", "Xem lý thuyết", "Em gặp từ mới", "Gợi ý", "Mẹo:"):
         assert s not in txt, s
@@ -180,7 +204,9 @@ def test_lam_bai_khong_bao_dung_sai_nhay_cau_danh_dau_nop(pg):
     assert sum(1 for e in mock if e["blank"]) == 6 and sum(1 for e in mock if e["ok"]) == 30
     sub = evs(pg, "mock_submit")[-1]
     assert sub["cid"] == "ev:" + sub["mock_id"] and sub["n"] == n and sub["answered"] == 34
-    assert len(sub["sections"]) == 6 and len(sub["blanks"]) == 6 and len(sub["wrong"]) == 4
+    assert len(sub["sections"]) == 7 and len(sub["blanks"]) == 6 and len(sub["wrong"]) == 4
+    li = [e["id"] for e in mock if e["s"] == "LISTEN"]
+    assert len(li) == 4 and list(sub["plays"]) == [pg.evaluate(f"BYID['{li[0]}'].pas")], "lượt nghe theo bài vào mock_submit"
     assert abs(sub["score"] - sum(s["got"] for s in sub["sections"])) < 0.02
     assert [c for c in claims(pg) if c["kind"] == "mock"] == [{"kind": "mock", "key": sub["mock_id"], "ev": "ev:" + sub["mock_id"], "n": 5}]
     assert pg.evaluate("localStorage.getItem('anh6_mock')") is None
@@ -190,6 +216,32 @@ def test_lam_bai_khong_bao_dung_sai_nhay_cau_danh_dau_nop(pg):
     assert "chờ: xong nhiệm vụ hôm nay" in pg.inner_text("#mkStar")
     pg.evaluate("(k)=>claimFail({kind:'mock',key:k},{code:'no_evidence',hint:'rush'})", sub["mock_id"])
     assert "nộp bài sớm quá" in pg.inner_text("#mkStar")
+    toasts(pg)
+
+
+def test_phan_nghe_trinh_phat_toi_da_2_luot(pg):
+    setup(pg)
+    start_mock(pg)
+    assert pg.evaluate("BYID[MK.items[MK.i]].s") == "LISTEN", "câu 1 là phần Nghe"
+    assert "Phần 1: Nghe" in pg.inner_text(".mk-top")
+    assert pg.locator("#mkQ .lp").count() == 1 and "còn 2 lượt nghe" in pg.inner_text("#mkQ .lp")
+    pas = pg.evaluate("BYID[MK.items[0]].pas")
+    key = pg.evaluate("mkAudioKey(BYID[MK.items[0]])")
+    assert key == pg.evaluate("'mock:'+MK.mock_id+':'+BYID[MK.items[0]].pas")
+    # nghe 2 lượt ở câu 1 → sang câu 2 cùng bài: hết lượt, nút mờ; lời bài nghe không có trên màn
+    pg.evaluate("k=>{LP.plays[k]=2;}", key)
+    pg.click("#chk")
+    assert pg.evaluate("BYID[MK.items[MK.i]].pas") == pas
+    assert "Em đã nghe đủ 2 lần" in pg.inner_text("#mkQ .lp") and pg.evaluate("document.querySelector('#mkQ .lp-re').disabled")
+    assert pg.evaluate(f"MK.plays['{pas}']") == 2, "số lượt nghe lưu trong bài làm"
+    # tải lại trang (LP.plays mất) → số lượt lấy lại từ bài làm đã lưu
+    pg.evaluate("k=>{delete LP.plays[k];MK=null;mkLocal();mkShow();}", key)
+    assert "Em đã nghe đủ 2 lần" in pg.inner_text("#mkQ .lp")
+    # rời phần Nghe: không còn trình phát
+    pg.evaluate("mkJump(MK.items.findIndex(id=>BYID[id].s!=='LISTEN'))")
+    assert pg.locator(".lp").count() == 0
+    pg.evaluate("MK.deadline=Date.now()-1000;mkSave();home()")
+    assert evs(pg, "mock_submit")[-1]["plays"] == {pas: 2}
     toasts(pg)
 
 
