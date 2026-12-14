@@ -26,6 +26,8 @@ function giveStars(n,why,key){
  const before=stars();S.starLog.push({t:now(),n,why,key:key||null});save();
  const got=stars()-before;if(got>0)starToast(got,why);else toast("Hôm nay em đã đủ "+STAR_RULES.dailyCap+" sao luyện tập. Mai làm tiếp nhé!");
 }
+/* T-027 (14/12): số sao theo luật server (reward_rules qua anh_boot). Việc nào 0 sao thì không hứa sao trên giao diện. */
+function starsOn(){return[...arguments].some(k=>+STAR_RULES[k]>0);}
 function starsFor(price){return Math.ceil(price/STAR_VND);}
 const fmtVND=n=>n.toLocaleString("vi-VN")+"đ";
 const fmt1=x=>x.toFixed(1).replace(".",",");
@@ -118,7 +120,7 @@ function onboarding(step){
  const st=stars();
  const dots=`<div class="dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
  if(step===0)return render(`<div class="onb"><div class="emo">👋</div><h1>Chào em! Đây là góc tự ôn thi học kỳ I môn Tiếng Anh của lớp chị Trúc.</h1><p class="mut">Ở đây em biết mình vững chỗ nào, hổng chỗ nào, luyện đúng chỗ đó, và kiếm sao để đổi quà.</p><label class="small" for="nk">Em muốn chị gọi em là gì?</label><input type="text" id="nk" placeholder="Ví dụ: Mèo" value="${esc(S.nick||"")}" maxlength="20" onkeydown="if(event.key==='Enter')this.closest('.onb').querySelector('button.pri').click()">${dots}<button class="pri big" onclick="S.nick=($('#nk').value||'').trim();save();onboarding(1)">Tiếp</button></div>`);
- if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây sao đi theo cái em nhớ được.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li><li><b>Luyện chỗ hổng</b><div class="mut small">Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao. Vài ngày sau ôn lại vẫn đúng: +${STAR_RULES.review} sao mỗi lần (quên thì −${STAR_RULES.lapse}).</div></li><li><b>Luyện dạng đề</b><div class="mut small">Mỗi bộ ${SET_N} câu mới: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}. Câu vừa làm lại hoặc làm vội không tính.</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
+ if(step===1)return render(`<div class="onb"><div class="emo">⭐</div><h1>${st?`Em đang có ★ ${st} sao. `:""}Ở đây sao đi theo cái em nhớ được.</h1><ol class="steps3"><li><b>Dò kiến thức</b><div class="mut small">Khoảng 20 phút. Làm xong: +${STAR_RULES.diag} sao, đúng hay sai cũng được.</div></li>${STAR_RULES.mission?`<li><b>Nhiệm vụ hôm nay</b><div class="mut small">Mỗi ngày chị giao vài mục. Làm xong nhiệm vụ: +${STAR_RULES.mission} sao.</div></li>`:""}<li><b>Luyện chỗ hổng</b><div class="mut small">${starsOn("kpMastered","review")?`Mỗi mục em làm đúng 3 câu liên tiếp: +${STAR_RULES.kpMastered} sao. Vài ngày sau ôn lại vẫn đúng: +${STAR_RULES.review} sao mỗi lần (quên thì −${STAR_RULES.lapse}).`:`Mỗi mục em làm đúng 3 câu liên tiếp, vài ngày sau máy hỏi lại. Phần này không có sao${STAR_RULES.lapse?` (ôn lại mà quên thì −${STAR_RULES.lapse})`:""}.`}</div></li><li><b>Luyện dạng đề</b><div class="mut small">${starsOn("examSet")?`Mỗi bộ ${SET_N} câu mới: +${STAR_RULES.examSet} sao, đúng ngay từ 8 câu trở lên thêm +${STAR_RULES.examSetBonus}. Câu vừa làm lại hoặc làm vội không tính.`:`Mỗi bộ ${SET_N} câu mới, mở sau khi xong nhiệm vụ hôm nay. Bộ dạng đề không có sao.`}</div></li><li><b>Đổi quà</b><div class="mut small">Sticker 3 sao, truyện tranh 5 sao, sổ tay 10–20 sao…</div></li></ol>${dots}<button class="pri big" onclick="onboarding(2)">Tiếp</button></div>`);
  return render(`<div class="onb"><div class="emo">✍️</div><h1>Một luật duy nhất: em tự làm.</h1><p>Không mở vở, không hỏi bạn, không tra mạng. Kết quả gửi về chị, và bố mẹ cũng xem.</p><p class="mut">Em làm thật thì máy mới biết đúng chỗ em cần luyện, và điểm dự đoán mới đúng. Luyện sai không bị trừ sao. Chỉ khi mục đã thạo mà ôn lại bị quên mới bị trừ.</p>${dots}<button class="gold big" onclick="S.onboarded=true;save();home()">Em hiểu rồi, bắt đầu</button></div>`);
 }
 function rulerHTML(pr){
@@ -144,14 +146,14 @@ function home(){
   <div class="starbox"><div><div class="num">★ ${L.total}</div><div class="lbl">sao của em</div></div><button class="gold" onclick="giftsPage()">Đổi quà</button></div></div>
   ${rulerHTML(pr)}</div>
  <div class="card"><div class="card-h">${pl.need?"🚀 Việc đầu tiên":"🎯 Để lên 9 điểm, em làm những việc này"}</div>
-  ${pl.acts.length?pl.acts.map(a=>`<div class="todo"><div class="gain">${a.gain!=null?"+"+fmt1(Math.max(.1,a.gain))+"đ":"→"}<small>+${a.stars} ★</small></div><div class="txt"><b>${esc(a.t)}</b><div class="mut small">${esc(a.sub||"")}</div></div><button class="pri" onclick="${a.go}">Làm</button></div>`).join(""):`<div class="mut">Em đã vững các mục. Ôn lại đúng hạn để giữ điểm.</div>`}
+  ${pl.acts.length?pl.acts.map(a=>`<div class="todo"><div class="gain">${a.gain!=null?"+"+fmt1(Math.max(.1,a.gain))+"đ":"→"}${a.stars&&a.stars!=="0–0"?`<small>+${a.stars} ★</small>`:""}</div><div class="txt"><b>${esc(a.t)}</b><div class="mut small">${esc(a.sub||"")}</div></div><button class="pri" onclick="${a.go}">Làm</button></div>`).join(""):`<div class="mut">Em đã làm tốt các mục trên web, chị sẽ kiểm tra trên lớp. Ôn lại đúng hạn để giữ điểm.</div>`}
   ${!pl.need&&pl.acts.length?`<div class="mut small" style="margin-top:6px">Làm xong các việc trên: điểm ước tính khoảng <b>${fmt1(pl.reach)}</b>.</div>`:""}
  </div>
  <div class="card"><div class="card-h">🗺️ Lộ trình của em</div><div class="path">
   ${stop(md?"done":"now",1,"Dò kiến thức ngữ pháp và ngữ âm",`+${STAR_RULES.diag} ★ khi làm xong`,md?"Đã xong.":(S.kd?`Em đã làm ${S.kd.pos} câu.`:"Khoảng 20 phút. Không tính điểm, chỉ để biết em cần luyện gì."),md?`<button class="link small" onclick="kdResult()">Xem bản đồ kiến thức</button>`:`<button class="pri big" onclick="goDiag()">${S.kd?"Làm tiếp":"Bắt đầu"}</button>`)}
   ${S.clc?stop(clcDone()?"done":md?"now":"",2,"Bộ nâng cao (lớp CLC)",`+${STAR_RULES.clc} ★ khi làm xong`,clcDone()?"Đã xong.":"So sánh bằng, so sánh kép, biến đổi câu, phrasal verbs, từ nối.",md&&!clcDone()?`<button class="pri big" onclick="clcStart()">Làm bộ nâng cao</button>`:""):""}
-  ${stop(md&&!gaps.length?"done":md?"now":"",S.clc?3:2,"Luyện chỗ hổng kiến thức",`+${STAR_RULES.kpMastered} ★ mỗi mục thạo, +${STAR_RULES.review} ★ mỗi lần ôn đúng hạn`,!md?"Mở sau bài dò.":gaps.length?`Còn ${gaps.length} mục cần luyện.${due?` ${due} mục đến hạn ôn lại.`:""}`:"Không còn mục nào cần luyện.",md&&(gaps.length||due)?`<button class="pri big" onclick="startPrac('kp')">Luyện kiến thức</button>`:"")}
-  ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ ${SET_N} câu mới`,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
+  ${stop(md&&!gaps.length?"done":md?"now":"",S.clc?3:2,"Luyện chỗ hổng kiến thức",starsOn("kpMastered","review")?`+${STAR_RULES.kpMastered} ★ mỗi mục thạo, +${STAR_RULES.review} ★ mỗi lần ôn đúng hạn`:"Không có sao" ,!md?"Mở sau bài dò.":gaps.length?`Còn ${gaps.length} mục cần luyện.${due?` ${due} mục đến hạn ôn lại.`:""}`:"Không còn mục nào cần luyện.",md&&(gaps.length||due)?`<button class="pri big" onclick="startPrac('kp')">Luyện kiến thức</button>`:"")}
+  ${stop(md?"now":"",S.clc?4:3,"Luyện theo dạng đề thi",starsOn("examSet","examSetBonus")?`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★ mỗi bộ ${SET_N} câu mới`:"Không có sao" ,md?"Em chọn dạng em thích làm trước.":"Mở sau bài dò.",md?`<button class="${gaps.length?"":"pri "}big" onclick="examMenu()">Chọn dạng đề</button>`:"")}
  </div></div>
  </div>
  <div id="homeSide">
@@ -192,7 +194,7 @@ function giftDetail(id){
  const s=sheet(`<div class="gift" style="border:0;padding:0"><div class="pic" style="height:120px;font-size:64px">${g.emoji||"🎁"}</div></div>
  <h1>${esc(g.name)}</h1>${g.note?`<div class="mut">${esc(g.note)}</div>`:""}
  ${g.stars==null?`<p>Chị đang định giá món này. Em cứ kiếm sao trước nhé.</p>`:short<=0?`<p><b>Em đủ sao rồi!</b> Món này cần ★ ${g.stars}, em đang có ★ ${t}.</p><button class="gold big" onclick="redeem('${g.id}')">Xin đổi quà</button>`:
- `<p>Món này cần <b>★ ${g.stars}</b>. Em đang có ★ ${t}, <b>còn thiếu ${short} sao</b>.</p><b>Cách kiếm sao nhanh nhất</b>${ways.map(w=>`<div class="todo"><div class="gain">+${w.n} ★</div><div class="txt"><b>${esc(w.t)}</b><div class="mut small">${esc(w.sub)}</div></div><button class="pri" onclick="this.closest('.sheet').remove();${w.go}">Làm</button></div>`).join("")}<div class="mut small">Luyện tập được tối đa ${STAR_RULES.dailyCap} sao mỗi ngày. Sao ôn lại đúng hạn không tính vào mức này.</div>`}
+ `<p>Món này cần <b>★ ${g.stars}</b>. Em đang có ★ ${t}, <b>còn thiếu ${short} sao</b>.</p><b>Cách kiếm sao nhanh nhất</b>${ways.length?"":`<div class="mut small">Sao trên web đến từ nhiệm vụ hôm nay (mỗi ngày một lần). Sao còn lại đến từ bài trên lớp chị chấm.</div>`}${ways.map(w=>`<div class="todo"><div class="gain">+${w.n} ★</div><div class="txt"><b>${esc(w.t)}</b><div class="mut small">${esc(w.sub)}</div></div><button class="pri" onclick="this.closest('.sheet').remove();${w.go}">Làm</button></div>`).join("")}<div class="mut small">${starsOn("kpMastered","examSet")?`Luyện tập được tối đa ${STAR_RULES.dailyCap} sao mỗi ngày. Sao ôn lại đúng hạn không tính vào mức này.`:"Luyện thêm (bộ dạng đề, luyện tự do) không có sao."}</div>`}
  ${g.link?`<p><a href="${esc(g.link)}" target="_blank" rel="noopener">Xem món này trên ${/tiktok/i.test(g.link)?"TikTok Shop":/shopee/i.test(g.link)?"Shopee":"trang bán"}</a></p>`:""}
  ${g.custom?`<p class="mut small">Quà em tự thêm: giá ${fmtVND(g.price)} → ★ ${g.stars} (1 sao = ${fmtVND(STAR_VND)}).</p><button class="link" onclick="delGift('${g.id}')">Xoá món này khỏi danh sách của em</button>`:""}`);
 }
@@ -262,9 +264,9 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${starsOn("examSet","examSetBonus")?`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★`:"Không có sao"}</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
- <div class="mut">Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.</div>
+ <div class="mut">${starsOn("examSet","examSetBonus")?`Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.`:"Em thích dạng nào thì làm dạng đó trước. Bộ dạng đề là phần luyện thêm, không có sao. Câu em đã làm trong 3 ngày qua không ra lại."}</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
  ${PARTS.slice(0,6).map((p,i)=>`<h2 class="parth"><span class="e">${["🗣️","🧩","💬","📖","🔍","✍️"][i]}</span>${esc(p)}</h2><div class="grid2">${EXAM_SK.filter(sk=>SKILLS[sk].p===i).map(tile).join("")}</div>`).join("")}`);
 }
@@ -291,7 +293,7 @@ function finishSet(){
  const bonus=s.first>=Math.ceil(.8*s.n)?STAR_RULES.examSetBonus:0;
  S.sets.push({sk:s.sk,n:s.n,first:s.first,ts});save();
  giveStars(STAR_RULES.examSet+bonus,"Xong bộ "+SKILLS[s.sk].n+(bonus?" (đúng ngay "+s.first+"/"+s.n+")":""),"set:"+ts);
- render(`<div class="onb done"><div class="emo">${bonus?"🏆":"⭐"}</div><h1>Xong bộ ${esc(SKILLS[s.sk].n)}!</h1><div class="bar" style="max-width:420px;width:100%;margin:6px auto 4px"><i style="width:${Math.round(100*s.first/s.n)}%;background:linear-gradient(90deg,#3CCB8C,var(--leaf))"></i></div><p>Em đúng ngay <b>${s.first}/${s.n}</b> câu.${bonus?" Được thêm sao thưởng.":` Đúng ngay từ ${Math.ceil(.8*s.n)} câu là có thêm ${STAR_RULES.examSetBonus} sao.`}</p>
+ render(`<div class="onb done"><div class="emo">${bonus?"🏆":"⭐"}</div><h1>Xong bộ ${esc(SKILLS[s.sk].n)}!</h1><div class="bar" style="max-width:420px;width:100%;margin:6px auto 4px"><i style="width:${Math.round(100*s.first/s.n)}%;background:linear-gradient(90deg,#3CCB8C,var(--leaf))"></i></div><p>Em đúng ngay <b>${s.first}/${s.n}</b> câu.${!starsOn("examSet","examSetBonus")?" Bộ dạng đề không có sao.":bonus?" Được thêm sao thưởng.":` Đúng ngay từ ${Math.ceil(.8*s.n)} câu là có thêm ${STAR_RULES.examSetBonus} sao.`}</p>
  <button class="pri big" onclick="startSet('${s.sk}')">Làm thêm một bộ</button><button class="big" onclick="examMenu()">Chọn dạng khác</button><button class="link" onclick="home()">Về trang chủ</button></div>`);
 }
 
@@ -369,7 +371,7 @@ function nextPrac(){
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
- render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
+ render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp&&STAR_RULES.kpMastered?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
  ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
@@ -383,12 +385,16 @@ function nextPrac(){
 function focusNext(){setTimeout(()=>{const b=$("#nxt");if(b)try{b.focus({preventScroll:true});}catch(e){}},30);}
 function lockItem(){document.querySelectorAll(".opt,.tile").forEach(b=>b.disabled=true);const ti=$("#ti");if(ti)ti.disabled=true;}
 function markOpts(it,resp){document.querySelectorAll(".opt").forEach(b=>{if(b.dataset.v===it.ans)b.classList.add("right");else if(b.dataset.v===resp)b.classList.add("wrong");});}
+/* T-027 (14/12): câu em đã gặp (mọi chế độ, trên máy này hoặc theo server) không tính vào chuỗi "đúng ngay 3 lần" để thạo.
+   SEEN_SRV: id câu server đã có câu trả lời của em (anh_missions.seen_items), mission.js nạp. */
+const SEEN_SRV=new Set();
+function seenBefore(id){return(S.attempts||[]).some(a=>a.id===id)||SEEN_SRV.has(id);}
 function record(ok1,sol,selfc){
- const it=PR.it;
- S.attempts.push({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"});
+ const it=PR.it,seen=seenBefore(it.id);PR.seen=seen;
+ S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
- else{if(ok1){m.streak++;if(m.streak>=3&&!m.mastered){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}else m.streak=0;}
+ else{if(ok1){if(!seen){m.streak++;if(m.streak>=3&&!m.mastered){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}}else m.streak=0;}  // câu đã gặp mà đúng: chuỗi giữ nguyên, không cộng
  if(SETST&&it.s===SETST.sk){SETST.done++;if(ok1)SETST.first++;}
  const last2=S.attempts.filter(a=>a.s===it.s&&a.mode!=="diag").slice(-2);
  if(last2.length===2&&last2.every(a=>!a.first)){addFlag(it.s,it.id,"sai 2 câu liên tiếp");S.cool[it.s]=sessionCount+6;}
