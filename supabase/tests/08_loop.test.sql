@@ -2,6 +2,11 @@
 -- Kiểm với dữ liệu web thật: anh6/t027-v2/run_local_test.sh.
 begin;
 select plan(51);
+-- số sao giấy của bản 2 (file này kiểm cơ chế); số bản 3 kiểm ở 09
+update reward_rules set amount = 2 where app = 'anh6-hk1' and kind in ('paper_exit', 'paper_level2');
+update reward_rules set amount = 3 where app = 'anh6-hk1' and kind = 'paper_level3';
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind in ('paper_home', 'mission');
+update app_settings set value = '{"min_items":3,"min_minutes":8,"max_rush":0.2,"min_pool":3,"week_days":4}' where app = 'anh6-hk1' and key = 'mission_rules';
 
 -- dọn dữ liệu của 2 em dùng trong test (rollback ở cuối)
 delete from star_ledger where student_code in ('A6-03','A6-04') and kind <> 'class_start';
@@ -157,6 +162,8 @@ select anh_log_events('', jsonb_build_array(jsonb_build_object('cid','ev:mission
   'key','mission:' || (select v from r where k = 'day'), 'day', (select v from r where k = 'day'))));
 select throws_ok($$select anh_claim_stars('', 'mission', 'mission:' || (select v from r where k = 'day'), 'ev:mission:' || (select v from r where k = 'day'))$$,
   'P0001', 'no_evidence', 'mission_finish mà server không thấy câu nào → không sao');
+select anh_log_events('', '[{"cid":"t-mc-1","k":"answer","mode":"web_check","id":"ADJ-29","skill":"ADJ","kp":"ADJ","first":true,"mission_id":"bbbbbbbb-0000-4000-8000-000000000001"},
+  {"cid":"t-mc-2","k":"answer","mode":"web_check","id":"SUP-29","skill":"SUP","kp":"SUP","first":false,"mission_id":"bbbbbbbb-0000-4000-8000-000000000001"}]'::jsonb);
 select anh_log_events('', (select jsonb_agg(jsonb_build_object('cid','t-ma-' || g, 'k','answer', 't', extract(epoch from now()) * 1000,
   'mode','kp','id','ADJ-2' || g, 'skill','ADJ','kp','ADJ','first',true,'mission_id','bbbbbbbb-0000-4000-8000-000000000001')) from generate_series(3, 5) g));
 select is((anh_claim_stars('', 'mission', 'mission:' || (select v from r where k = 'day'), 'ev:mission:' || (select v from r where k = 'day'))->>'delta')::int, 1,
