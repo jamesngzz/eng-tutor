@@ -501,6 +501,7 @@ def test_set_old_or_rushed_items_few_stars(page, site, chi):
 def test_goal_cards_own_and_class_numbers(page, site, chi):
     """§3.2/§4.3: thẻ Mục tiêu tuần + Mục tiêu lớp + Gợi ý hôm nay; em chỉ thấy số của mình và số chung của lớp."""
     had_rec = bool(db("select 1 from events where student_code='A6-99' and cid=%s", "rec:" + vn_day()))
+    had_plan = bool(db("select 1 from events where student_code='A6-99' and cid=%s", "plan:" + vn_day()))   # bản 4: trang chủ gọi anh_today
     pg = page()
     login(pg, site, "99", "hs-a6-99")
     sid = pg.evaluate("SYNC.sid")
@@ -537,6 +538,8 @@ def test_goal_cards_own_and_class_numbers(page, site, chi):
         db("delete from events where student_code='A6-99' and sid=%s", sid)
         if not had_rec:
             db("delete from events where student_code='A6-99' and cid=%s", "rec:" + vn_day())
+        if not had_plan:
+            db("delete from events where student_code='A6-99' and cid=%s", "plan:" + vn_day())
 
 
 def test_rules_screen_once_ack_reopen(page, site, chi):
