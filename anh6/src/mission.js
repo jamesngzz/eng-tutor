@@ -164,7 +164,7 @@ hook("emit",function(o,a){
   if(!p.kp&&tag.length)p.kp=tag[0];
   if(!Array.isArray(p.kps))p.kps=[...new Set([p.kp].concat(tag).filter(Boolean))];
   if(p.seen_before==null)p.seen_before=false;
-  if(p.mode!=="diag"&&p.mode!=="web_check"){const c=misCtx();if(c)Object.assign(p,c);}
+  if(p.mode!=="diag"&&p.mode!=="web_check"&&p.mode!=="mock"){const c=misCtx();if(c)Object.assign(p,c);}   // M2: câu đề thi thử không thuộc nhiệm vụ
   return o.apply(this,[a[0],p].concat([].slice.call(a,2)));
  }
  return o.apply(this,a);

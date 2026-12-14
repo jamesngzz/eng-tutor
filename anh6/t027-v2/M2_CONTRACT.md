@@ -48,6 +48,13 @@ Quyết định của chị (ghi đè spec khi khác):
 - Thẻ **"Phần em mất nhiều điểm nhất"** (thay "Để lên 9 điểm"): phần mất nhiều điểm nhất (trung bình 2 đề gần nhất); nút: phần có mục kiến thức (câu sai có `kp`) → "Luyện thêm chỗ hổng" với các mục đó; không có → mở bộ đề dạng em sai nhiều nhất trong phần.
 - Trang chị: view `v_anh_mocks_chi(student_code, mock_id, day, score, sections, n, answered, used_ms, tab_leaves, stars, pending)`; mục "Đề thi thử" ở Theo dõi lớp.
 
+## Ghi chú triển khai §1–5 (agent M2, 14/12 — migration 187)
+- Đề thứ 3 trong ngày: không ném lỗi; ghi dòng `delta 0, requested 5`, trả `why:'cap'`. Thiếu câu / vội: lỗi `no_evidence` hint `few` / `rush`.
+- `answered` server tự đếm từ event `answer` (mode mock, không `blank`); `n` = số câu đề server ghi lúc bắt đầu; số phút theo `exam_structure` của server (web gửi `minutes` chỉ để ghi lại).
+- Dòng sao đề thi thử không có `cap_day` (ngày = ngày VN của `created_at`); `anh__chest` tạo lại để cộng cả sao chờ đề thi thử.
+- Payload `answer` thêm `first`/`correct` (= ok, `anh__kp_state` đọc `first`); `mock_submit` thêm `wrong:[id…]`, `auto`. `anh_mock_start` trả thêm `items`, `sections`, `again`, `server_time`.
+- Câu khác cùng đoạn văn với câu kho (VOCR) cũng rút khỏi `ITEMS`. Phần kho cạn hẳn (0 câu): bỏ phần, điểm quy về thang 10.
+
 ## 6. Nhập câu mới (migration 188)
 - Bảng `extra_items(id text pk, item jsonb, passage_id text, passage text, src text, added_at, added_by, active bool default true)`. RLS: chỉ teacher SELECT.
 - `anh_import_items(p_items jsonb)` (teacher): mảng câu **dạng web** (đã chuyển); upsert theo id; trả `{inserted, updated}`. `anh_set_item_active(p_id, p_active)`.

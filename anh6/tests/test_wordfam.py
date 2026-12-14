@@ -120,7 +120,8 @@ def test_tu_moi_trong_bai_doc(pg):
     r = pg.evaluate("""()=>{const its=ITEMS.filter(i=>i.s==='VOCR');
       const bad=its.filter(i=>i.opts.length!==4||!i.opts.includes(i.ans)||!grade(i,i.ans).ok||i.opts.filter(o=>o!==i.ans).some(o=>grade(i,o).ok)).map(i=>i.id);
       return{n:its.length,hard:its.filter(i=>i.hard).length,bad,pas:new Set(its.map(i=>i.pas2)).size};}""")
-    assert r["n"] >= 250 - 21 and r["pas"] >= 60 and not r["bad"], r
+    # M2 (mock_pool.js): từ mới của 8 đoạn văn trong kho đề thi thử (27 câu) chỉ dùng trong đề thi thử
+    assert r["n"] >= 250 - 21 - 27 and r["pas"] >= 60 - 8 and not r["bad"], r
     pg.evaluate(SETUP, {"st": {}})
     assert pg.evaluate("dictPolicy(ITEMS.find(i=>i.s==='VOCR')).off")                                 # không tra từ trong câu hỏi nghĩa
     # đã đọc một đoạn → ưu tiên từ của đoạn đó

@@ -316,6 +316,8 @@ async function loadOverview(){
  st.pend=pend&&pend.__err?null:pend; // null = máy chủ chưa có cột pending (trước 186)
  if(!st.kpm)try{const k=await get("kps?select=code,name&app=eq.anh6-hk1");st.kpm={};k.forEach(x=>st.kpm[x.code]=x);}catch(e){if(e&&e.code==="not_logged_in")throw e;}
  st.stuck=stuck||[];
+ // M2 (187): đề thi thử (view mới; máy chủ chưa có view thì báo, trang vẫn chạy)
+ try{st.mocks=await getAll("v_anh_mocks_chi?select=*&order=started_at.desc");st.mocksErr=null;}catch(e){if(e&&e.code==="not_logged_in")throw e;st.mocks=null;st.mocksErr=e;}
  st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.class_goal&&Array.isArray(st.settings.class_goal.members)?st.settings.class_goal:st.settings.team_goal||null;
 }
 function members(){
@@ -380,12 +382,25 @@ function draw(){
 function overviewHTML(){
  const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
  const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
- return classGoalHTML()+giftQueueHTML(mem)+stuckHTML(mem)+
+ return classGoalHTML()+giftQueueHTML(mem)+stuckHTML(mem)+mocksChiHTML(mem)+
  `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
  <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
  <div class="grid2">${mem.map(cardHTML).join("")}</div>
  ${legendHTML()}
  ${others.length?`<details class="test" ${st.showTest?"open":""}><summary>Tài khoản thử, không tính vào số liệu lớp (${others.length}): ${others.slice(0,6).map(r=>h(r.student_code)).join(", ")}${others.length>6?", …":""}</summary><div class="grid2">${others.map(cardHTML).join("")}</div></details>`:""}`;
+}
+/* M2 (187): đề thi thử có giờ của các em, view v_anh_mocks_chi */
+function mocksChiHTML(mem){
+ const head=`<h2>Đề thi thử <span class="mut small" style="font-weight:500">· 60 phút, ghép từ câu em chưa gặp; điểm /10, từng phần, sao (chờ = chưa xong nhiệm vụ hôm đó)</span></h2>`;
+ if(st.mocksErr)return head+`<div class="card" id="sMocks"><div class="banner err">${h(/does not exist|Could not find|PGRST20[25]|42P01/i.test(String(st.mocksErr.code||""))?"Máy chủ chưa có đề thi thử (cần chạy migration 187). Chị báo người làm web.":errText(st.mocksErr))}</div></div>`;
+ const codes=new Set(mem.map(r=>r.student_code)),known=new Set((st.ov||[]).map(r=>r.student_code)),L=(st.mocks||[]).filter(x=>known.has(x.student_code)).sort((a,b)=>(codes.has(b.student_code)-codes.has(a.student_code))).slice(0,60);   // các em trong lớp trước, rồi tài khoản thử
+ if(!L.length)return head+`<div class="card" id="sMocks"><div class="mut">Chưa em nào làm đề thi thử.</div></div>`;
+ const secs=s=>(Array.isArray(s)?s:[]).map(x=>`${h(x.name||x.key)} ${score(x.got)}/${score(x.pts)}`).join(" · ");
+ return head+`<div class="card" id="sMocks" style="padding:0"><div class="scroll" style="max-height:420px"><table class="dt"><tr><th>Em</th><th>Ngày</th><th class="n">Điểm</th><th>Từng phần</th><th class="n">Trả lời</th><th class="n">Thời gian</th><th class="n">Rời tab</th><th class="n">Sao</th></tr>
+ ${L.map(x=>`<tr data-mock="${h(x.mock_id)}"><td><a href="#em=${h(x.student_code)}" style="font-weight:800">${h(x.student_code)}</a></td><td>${dm(String(x.day||""))}</td>
+  <td class="n"><b>${x.score==null?'<span class="mut">chưa nộp</span>':score(x.score)}</b></td><td class="small">${secs(x.sections)}</td>
+  <td class="n">${x.answered==null?"—":x.answered+"/"+x.n}</td><td class="n">${x.used_ms==null?"—":dur(x.used_ms)}</td><td class="n ${+x.tab_leaves>=3?"tred":""}">${x.tab_leaves==null?"—":x.tab_leaves}</td>
+  <td class="n">${x.stars==null?"—":x.pending?(String(x.day)===todayVN()?"chờ "+num(x.stars):"đã mất"):num(x.stars)}</td></tr>`).join("")}</table></div></div>`;
 }
 /* em đang rối (sự kiện "stuck", 10/12): lần 1 = máy bắt đọc lại bài; lần 2 = máy tạm dừng mục, cần chị giảng */
 function stuckHTML(mem){
