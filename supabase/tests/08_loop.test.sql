@@ -1,7 +1,7 @@
 -- T-027 vòng học lớp – web (migration 180–182) trên schema thật, dữ liệu tự dựng (không cần file xuất).
 -- Kiểm với dữ liệu web thật: anh6/t027-v2/run_local_test.sh.
 begin;
-select plan(45);
+select plan(51);
 
 -- dọn dữ liệu của 2 em dùng trong test (rollback ở cuối)
 delete from star_ledger where student_code in ('A6-03','A6-04') and kind <> 'class_start';
@@ -25,6 +25,14 @@ select is((select count(*)::int from plan_items), 0, 'người lạ không thấ
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000603","role":"authenticated"}', true);
 select throws_ok($$select anh_grant_home('A6-03', current_date)$$, 'P0001', 'not_teacher', 'em không tự cộng sao bài viết');
 select throws_ok($$select anh_claim_stars('', 'paper_exit', 'paper:x', null)$$, 'P0001', 'bad_kind', 'em không xin được sao giấy');
+reset role;
+
+-- ===== 183: nhập kế hoạch TRƯỚC bài giấy: ghi chú trỏ buổi chưa có → vẫn nhập, gắn buổi khi nhập lại =====
+set local role authenticated;
+select set_config('request.jwt.claims', '{"email":"chi@test.local","role":"authenticated"}', true);
+select is(anh_import_plan('{"observations":[{"id":"cccccccc-0000-4000-8000-0000000000aa","app":"anh6-hk1","student_code":"A6-03","session_id":"t-sess-1","kind":"other","text":"t"}]}')->>'observations',
+  '1', 'ghi chú trỏ buổi chưa nhập: vẫn nhập được');
+select is((select session_id from observations where id = 'cccccccc-0000-4000-8000-0000000000aa'), null, 'session_id để trống');
 reset role;
 
 -- ===== chị nhập buổi giấy =====
@@ -56,7 +64,7 @@ insert into j values ('paper', $J${
   {"item_id":"t1-04-e","student_code":"A6-04","response":"r","verdict":"P","conf":"M"}]}$J$);
 insert into r select 'imp', anh_import_paper((select v from j where k = 'paper'))::text;
 select is((select v::jsonb->>'need_review' from r where k = 'imp')::int, 3, 'nhập: 3 dòng cần chị xem (conf ≠ H hoặc lệch dấu chấm)');
-select is((select count(*)::int from events where kind = 'answer' and payload->>'source' = 'paper'), 0, 'chưa xác nhận: chưa vào events');
+select is((select count(*)::int from events where kind = 'answer' and payload->>'source' = 'paper' and payload->>'id' like 't1-%'), 0, 'chưa xác nhận: chưa vào events');
 -- nhập lại không đè dòng chị đã sửa
 select anh_review_paper((select id from paper_staging where item_id = 't1-04-e'), '{"verdict":"W","error_codes":["PHV_FORM"]}');
 select anh_import_paper((select v from j where k = 'paper'));
@@ -84,10 +92,16 @@ select is((select count(*)::int from star_ledger where student_code = 'A6-03' an
 select is((select count(*)::int from star_ledger where student_code = 'A6-04' and kind = 'paper_level2'), 2, 'A6-04: ADJ, SUP lên mức 2 → 2 lần sao');
 select is((select sum(delta)::int from star_ledger where student_code = 'A6-04' and kind = 'paper_level2'), 4, 'mỗi lần +2');
 
+select is(anh_import_plan('{"observations":[{"id":"cccccccc-0000-4000-8000-0000000000aa","app":"anh6-hk1","student_code":"A6-03","session_id":"t-sess-1","kind":"other","text":"t"}]}')->>'observations',
+  '1', 'nhập lại sau khi có buổi: gắn buổi');
+select is((select session_id from observations where id = 'cccccccc-0000-4000-8000-0000000000aa'), 't-sess-1', 'ghi chú đã gắn buổi');
+select is((select count(*)::int from v_anh_chi_answers where item_id like 't1-%'), 0, 'trang Theo dõi lớp (170) không tính câu giấy');
+
 -- ===== sửa sau xác nhận =====
 select anh_amend_paper((select id from paper_staging where item_id = 't1-03-d'), '{"verdict":"R"}');
 select is((select verdict from v_anh_answers_all where item_id = 't1-03-d'), 'R', 'sửa sau xác nhận: view dùng bản mới');
 select is((select payload->>'verdict' from events where kind = 'answer' and payload->>'id' = 't1-03-d'), 'W', 'event gốc giữ nguyên');
+select is((select delta from star_ledger where student_code = 'A6-03' and reason_key = 'lvl2:CONJ'), 2, '183: sửa làm mục lên mức 2 → có sao mức 2');
 select throws_ok($$select anh_review_paper((select id from paper_staging where item_id = 't1-03-d'), '{"verdict":"W"}')$$,
   'P0001', 'not_draft', 'đã xác nhận thì không dùng anh_review_paper');
 

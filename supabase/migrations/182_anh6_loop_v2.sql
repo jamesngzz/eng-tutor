@@ -154,4 +154,4 @@ insert into reward_rules (app, kind, amount, daily_capped, evidence_kind, key_pa
 on conflict (app, kind) do update set amount = excluded.amount, daily_capped = excluded.daily_capped,
   evidence_kind = excluded.evidence_kind, key_pattern = excluded.key_pattern;
 -- Tắt sao theo khối lượng luyện trên web (bộ dạng đề, ôn lại, "thạo" trên web): đây là chỗ kéo em về câu dễ và câu lặp.
-update reward_rules set amount = 0 where app = 'anh6-hk1' and kind in ('kp_mastered', 'exam_set', 'exam_set_bonus', 'review');
+-- (14/12) KHÔNG chạy: chị đang soạn luật sao mới → xem supabase/pending/cat_sao_t027.sql

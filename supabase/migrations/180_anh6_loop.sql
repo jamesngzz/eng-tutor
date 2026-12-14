@@ -705,5 +705,4 @@ on conflict (app, kind) do update set amount = excluded.amount, daily_capped = e
   evidence_kind = excluded.evidence_kind, key_pattern = excluded.key_pattern;
 -- Hạ sao luyện tự do trên web để sao đi theo việc được giao (chống lạm phát sao).
 -- kp_mastered đã = 1 từ 160. Bộ đề: 2/+1 → 1/0 (anh__set_eval ở trên đọc số này).
-update reward_rules set amount = 1 where app = 'anh6-hk1' and kind in ('kp_mastered', 'exam_set');
-update reward_rules set amount = 0 where app = 'anh6-hk1' and kind = 'exam_set_bonus';
+-- (14/12) KHÔNG chạy: chị đang soạn luật sao mới → xem supabase/pending/cat_sao_t027.sql
