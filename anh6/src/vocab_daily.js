@@ -5,7 +5,7 @@
      1) từ em đã lưu trong Sổ từ mới đến lượt ôn (ôn cách quãng 1, 3, 7, 14, 30 ngày; sai thì mai hỏi lại);
      2) họ từ (câu WFX), ưu tiên họ của từ em đã lưu / gặp trong bài đọc;
      3) từ mới trong bài đọc (câu VOCR), ưu tiên đoạn em đã đọc. Câu khó tối đa 1 câu mỗi nhóm.
-   - Chạy như một bộ đề (SETST, mode exam, set_cid) nên máy chủ chấm và thưởng sao như bộ đề (+2, +1 nếu đúng ngay ≥ 80%),
+   - Chạy như một bộ đề (SETST, mode exam, set_cid) nên máy chủ chấm và thưởng sao như bộ đề (bản 3: thường là bộ tự chọn, exam_set_free; chỉ sau khi xong nhiệm vụ),
      tính vào trần ngày. Không cần sửa máy chủ.
    - Không tính độ chắc / thạo mục cho câu trong bộ này (không phải mục kiến thức). */
 SKILLS.TUVUNG={n:"Từ vựng mỗi ngày",p:6,w:1,hint:"Ôn từ em đã lưu, họ từ và từ mới trong bài đọc."};
@@ -76,7 +76,7 @@ function startVocab(){
  if(q.length<5){render(`<div class="onb done"><div class="emo">📚</div><h1>Chưa đủ câu từ vựng mới</h1><p class="mut">Em đã làm hết câu từ vựng mới trong mấy ngày qua. Em làm thêm bài đọc hiểu và lưu từ mới, mai quay lại nhé.</p><button class="pri big" onclick="home()">Về trang chủ</button></div>`);return;}
  pracScope="exam";sessionCount=0;force=null;
  SETST={sk:"TUVUNG",n:q.length,done:0,first:0,t0:now(),queue:q};
- if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("set_start",{set_cid:String(SETST.t0),skill:"TUVUNG",n:SETST.n});
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("set_start",{set_cid:String(SETST.t0),skill:"TUVUNG",n:SETST.n,recommended:typeof v3IsRec==="function"&&v3IsRec("TUVUNG")});
  nextPrac();
 }
 hook("startSet",function(o,a){if(a[0]==="TUVUNG")return startVocab();return o.apply(this,a);});
@@ -107,16 +107,16 @@ function vdCard(){
  const sky=document.querySelector("#homeMain .sky")||document.querySelector("#app .sky");if(!sky)return;
  const due=wDueList().length,today=vdToday();
  const d=document.createElement("div");d.className="card vd-card"+(today?"":" todo");d.id="vdCard";
- d.innerHTML=`<div class="vd-h"><b>📚 Từ vựng mỗi ngày</b><span class="vd-st">${setStarsNext("TUVUNG")} ★${today?" bộ tiếp":" bộ đầu hôm nay"}</span></div>
+ d.innerHTML=`<div class="vd-h"><b>📚 Từ vựng mỗi ngày</b><span class="vd-st">${setStarsNext("TUVUNG")} ⭐ mỗi bộ</span></div>
  <div class="vd-sub">${today?`✓ Hôm nay em đã làm ${today} bộ. Mai làm tiếp nhé.`:"Hôm nay em chưa ôn từ."} Mỗi bộ 10 câu trắc nghiệm: ${due?`<b>${due}</b> từ trong Sổ từ mới đến lượt ôn, `:""}họ từ và từ mới trong các bài em đã đọc.</div>
- <button class="${today?"big":"gold big"}" onclick="startVocab()">${today?"Làm thêm một bộ ("+setStarsNext("TUVUNG")+" ★)":"Làm bộ từ vựng hôm nay"}</button>`;
+ <button class="${today?"big":"gold big"}" onclick="startVocab()">${today?"Làm thêm một bộ ("+setStarsNext("TUVUNG")+" ⭐)":"Làm bộ từ vựng hôm nay"}</button>`;
  sky.insertAdjacentElement("afterend",d);
 }
 hook("home",function(o,a){const r=o.apply(this,a);try{vdCard();}catch(e){console.warn("vd",e);}return r;});
 // Sổ từ mới: nút ôn → bộ Từ vựng mỗi ngày (không còn thẻ lật tự chấm)
 hook("dictWordsExtra",function(o,a){
  const r=o.apply(this,a);const go=document.getElementById("wrvGo");
- if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày (+"+"1–3"+" ★)";go.onclick=()=>startVocab();
+ if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày ("+setStarsNext("TUVUNG")+" ⭐)";go.onclick=()=>startVocab();
   const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Em ôn bằng câu trắc nghiệm trong bộ Từ vựng mỗi ngày.`;}
  return r;
 });

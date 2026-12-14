@@ -11,8 +11,10 @@ const KICHBAN={v:4,
 function testScenario(force){
  if(!S||S.code!=="A6-99")return false;
  if(!force&&S.kichban===KICHBAN.v)return false;
- const t=now(),keep={code:S.code,nick:S.nick,where:S.where,starLog:S.starLog||[]};
- S=Object.assign(fresh(keep.code),{nick:keep.nick,where:keep.where||"nha",onboarded:true,clc:true,kichban:KICHBAN.v});
+ const t=now(),keep={code:S.code,nick:S.nick,where:S.where,starLog:S.starLog||[],online_since:S.online_since,rulesAck:S.rulesAck};
+ // 14/12: giữ online_since (không thì lần mở sau sync.js tưởng là bài bản cũ trên máy và "chuyển lên" thành event legacy) và rulesAck
+ S=Object.assign(fresh(keep.code),{nick:keep.nick,where:keep.where||"nha",onboarded:true,clc:true,kichban:KICHBAN.v},
+  keep.online_since?{online_since:keep.online_since}:{},keep.rulesAck!=null?{rulesAck:keep.rulesAck}:{});
  ensure();S.starLog=keep.starLog;   // giữ sổ sao trên máy để không xin lại sao đã có trên server
  const res={};
  KP_ORDER.concat(KP_CLC).forEach(k=>{res[k]={probes:[],status:"VUNG"};});
