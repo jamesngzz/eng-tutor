@@ -38,8 +38,18 @@ def test_bang_ho_tu_va_cau_luyen(pg):
 
 
 def test_ho_tu_cua_cac_cau_tu_loai_cu(pg):
-    miss = pg.evaluate("""()=>ITEMS.filter(i=>['WF','WF4','ADJ'].includes(i.s)).map(i=>answerText(i).split(/\\s*\\/\\s*/)[0]).filter(a=>!wfKey(a))""")
+    # gộp 14/12: chỉ câu từ loại cũ; 10 câu ADJ mới của T-027 (src "w51") có 3 đáp án chưa có họ (quiet, slowly, safely):
+    # WFAM đã đủ 90 họ (trần của check_wordfam.js) và mỗi họ cần câu WFX riêng → để chị duyệt thêm sau. Không có họ thì
+    # wfAfter/hintFor bỏ qua phần họ từ (không lỗi). Câu mới có họ vẫn được kiểm ở test_cau_moi_co_ho_tu_hien_dung.
+    miss = pg.evaluate("""()=>ITEMS.filter(i=>['WF','WF4','ADJ'].includes(i.s)&&i.src!=="w51").map(i=>answerText(i).split(/\\s*\\/\\s*/)[0]).filter(a=>!wfKey(a))""")
     assert not miss, miss
+
+
+def test_cau_moi_co_ho_tu_hien_dung(pg):
+    # câu từ loại mới (w51): đáp án nào có họ trong WFAM thì họ đó phải chứa đúng dạng đáp án; chỉ 3 từ đã biết là chưa có họ
+    r = pg.evaluate("""()=>{const out={miss:[],bad:[]};ITEMS.filter(i=>['WF','WF4','ADJ'].includes(i.s)&&i.src==="w51").forEach(i=>{
+      const a=answerText(i).split(/\s*\/\s*/)[0],k=wfKey(a);if(!k){out.miss.push(a);return;}if(!wfForm(k,a))out.bad.push(i.id+":"+a);});return out;}""")
+    assert r["bad"] == [] and sorted(r["miss"]) == ["quiet", "safely", "slowly"], r
 
 
 def test_ho_tu_va_tu_moi_khong_phai_muc_kien_thuc(pg):

@@ -54,9 +54,10 @@ def run_mission(pg, check_ok):
         done.append((it["id"], it["t"], "kp", it["s"]))
         ok = n % 3 != 2
         answer_ui(pg, it, ok)
-        if not ok and pg.locator("#chk").count():   # sai: gợi ý, làm lại → em bấm "Em không hiểu", chọn lý do
+        if not ok and pg.locator("#chk").count():   # sai: gợi ý, làm lại → em bấm "Em không hiểu" → lời giải
             pg.click("#act >> text=Em không hiểu")
-            pg.locator(".codes button").first.click()
+            if pg.locator(".codes button").count():   # gộp 14/12: bước "Em sai vì sao?" đã bỏ (10/12), còn thì bấm
+                pg.locator(".codes button").first.click()
         pg.click("#nxt"); n += 1
     assert "Xong nhiệm vụ hôm nay" in pg.inner_text("#app")
     return done
