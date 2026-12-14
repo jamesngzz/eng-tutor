@@ -201,7 +201,7 @@ def test_pending_stars_shown(page, chi_url, db):
         pg = page()
         overview(pg, chi_url)
         t = pg.inner_text('.stu[data-em="A6-04"] [data-pend="A6-04"]')
-        assert "2 ★ (1 bộ đề)" in t and "đã mất 1 ★" in t, t
+        assert "2 ★ (1 bộ đề / đề thi thử)" in t and "đã mất 1 ★" in t, t
         pg.click(".stu[data-em='A6-04']")
         pg.wait_for_selector("#ledTbl tr[data-pending]")
         assert pg.locator(f'#ledTbl tr[data-pending]:has-text("{tag}") :text("xong nhiệm vụ hôm nay để nhận")').count() == 1

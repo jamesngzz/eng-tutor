@@ -14,7 +14,9 @@ ANH6 = pathlib.Path(__file__).resolve().parent.parent
 FEW = {"G_THERE": 8, "G_WILL": 6}  # dạng vốn < 10 câu: số câu hiện tối thiểu sau lọc
 
 DUMP = r"""() => ({items: ITEMS.map(i => Object.assign({}, i)), all: Object.keys(BYID), passages: PASSAGES,
-  hidden: HIDDEN_IDS, exam: EXAM_SK, kind: Object.fromEntries(Object.values(BYID).map(i => [i.id, i.kind || null]))})"""
+  hidden: HIDDEN_IDS, exam: EXAM_SK,
+  pooled: typeof MOCK_ITEMS === "undefined" ? [] : Object.values(BYID).filter(i => !HIDDEN_IDS[i.id] && !ITEMS.includes(i)
+    && (MOCK_POOL.has(i.id) || MOCK_PASSAGES.has(i.pas) || MOCK_PASSAGES.has(i.pas2))).map(i => i.id), kind: Object.fromEntries(Object.values(BYID).map(i => [i.id, i.kind || null]))})"""
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +35,8 @@ def data():
 
 
 def test_an_dung_cho(data):
-    vis = {i["id"] for i in data["items"]}
+    # M2: câu kho đề thi thử (và câu cùng đoạn văn) rút khỏi ITEMS sang MOCK_ITEMS (mock_pool.js) — vẫn là câu "được giữ"
+    vis = {i["id"] for i in data["items"]} | set(data["pooled"])
     bad = []
     for i, why in data["hidden"].items():
         if i not in data["all"]:
@@ -46,7 +49,7 @@ def test_an_dung_cho(data):
             if k not in vis:
                 bad.append((i, "câu giữ " + k + " không hiện"))
     assert not bad, bad[:10]
-    assert len(data["items"]) + len(data["hidden"]) == len(data["all"])
+    assert len(data["items"]) + len(data["hidden"]) + len(data["pooled"]) == len(data["all"])
 
 
 def test_khong_con_cau_lap(data):
