@@ -1,72 +1,19 @@
 
-/* ============ ĐỘ CHẮC TỪNG MỤC (10/12, chị: "tối ưu accuracy, không tối ưu thời gian") ============
-   Thay luật "đúng 3 câu liền là thạo" bằng độ chắc 0–100% cho mỗi mục/dạng:
-   - đúng ngay câu MỚI (chưa gặp bao giờ), không vội → tăng nhiều (câu tự viết tăng nhiều hơn trắc nghiệm, vì trắc nghiệm đoán được);
-   - đúng lại câu đã gặp → tăng rất ít (có thể chỉ nhớ đáp án); đúng mà làm vội → không tăng;
-   - sai rồi tự sửa được → giảm nhẹ; sai hẳn → giảm; xem lời giải / "Em không hiểu" → giảm mạnh;
-     sai mà làm vội → giảm mạnh nhất; lặp lại đúng lỗi cũ → giảm thêm;
-   - đạt CONF.pass (90%) thì thạo. Số câu cần làm vì thế co giãn theo từng em.
-   - Câu dạng đề gắn với một mục (KP_EXTRA): làm sai trong bộ đề cũng kéo độ chắc của mục đó xuống;
-     mục đã thạo mà xuống dưới CONF.unmaster (60%) thì mất thạo, quay lại phần luyện (không trừ sao).
-   Bài dò, chấm điểm, luật sao server không đổi. Độ chắc lưu trong S.mastery[sk].conf (đồng bộ qua save_state). */
-const CONF={pass:.9,unmaster:.6,seed:{VUNG:.85,AU:.5,CHUA:.35,HONG:.15},seedNone:.35,
- gain:{txt:.45,ord:.45,mcq:.3,err:.3},seenGain:.08,fix:.85,wrong:.65,sol:.6,rushWrong:.5,repeatCause:.85,asked:.75,crossWrong:.85,crossGain:.5};
-const KP_OF={};if(typeof KP_EXTRA!=="undefined")for(const k in KP_EXTRA)KP_EXTRA[k].forEach(id=>{KP_OF[id]=k;});
+/* ============ KHOÁ NÚT, LÀM VỘI, EM ĐANG RỐI, THẺ BÀI HỌC (10/12; bản 4 14/12 bỏ độ chắc %) ============
+   Bản 4 (T027_v4 §1.4): bỏ "độ chắc 0–100%, ≥ 90% là thạo" (CONF, confGet/confStep/confRecord/confNeed/confLine/confNote,
+   thạo theo độ chắc ở cả mục kiến thức lẫn dạng đề, mất thạo khi độ chắc < 60% ở câu dạng đề gắn mục). Thay bằng luật đếm
+   "hoài nghi" của server (kp_state) + đếm tạm trên máy (mission.js: kpNow, kpLine). File này giữ: khoá nút Kiểm tra vài giây,
+   cú gõ búa khi làm vội, màn "em đang rối" (đọc lại bài / tạm dừng mục + cờ cho chị), thẻ bài học. */
 function rushMs(it){try{return typeof rushLimit==="function"?rushLimit(it.xs||it.s):3000;}catch(e){return 3000;}}
 // chặn nút Kiểm tra vài giây đầu: theo độ dài câu, tối đa 60% ngưỡng "làm vội" của dạng (khoảng giữa vẫn bị tính là vội)
 function lockMs(it){const txt=String(it.sent||it.q||"")+" "+(it.opts?it.opts.join(" "):"");const w=txt.trim().split(/\s+/).length;
  return Math.min(Math.round(.6*rushMs(it)),Math.max(1500,700+110*w));}
-function confSeed(sk){const st=kpStatus(sk);return st&&CONF.seed[st]!=null?CONF.seed[st]:CONF.seedNone;}
-function confStep(p,e){
- if(e.ok1){if(e.rush)return p;return p+(1-p)*(e.fresh?(CONF.gain[e.t]||.3):CONF.seenGain);}
- let f=e.sol?CONF.sol:(e.final?(e.asked?CONF.asked:CONF.fix):CONF.wrong);
- if(e.rush)f=Math.min(f,CONF.rushWrong);
- if(e.repeat)f*=CONF.repeatCause;
- return p*f;
-}
-// lần đầu gặp mục (dữ liệu cũ chưa có độ chắc): tính lại từ lịch sử bài làm
-function confGet(sk){
- const m=mas(sk);if(m.conf!=null)return m.conf;
- let p=confSeed(sk);const seen=new Set(),causes=new Set();
- (S.attempts||[]).forEach(a=>{
-  if(a.s===sk&&a.mode!=="diag"){const it=BYID[a.id]||{};
-   p=confStep(p,{t:it.t,fresh:!seen.has(a.id),ok1:!!a.first,final:!!a.correct,sol:!!a.sol,rush:a.ms!=null&&a.ms<rushMs(it),repeat:!!a.cause&&causes.has(a.cause)});
-   if(a.cause)causes.add(a.cause);}
-  seen.add(a.id);
- });
- if(m.mastered)p=Math.max(p,CONF.pass);
- return m.conf=p;
-}
-function confGainOf(sk){const pool=skPool(sk);if(!pool.length)return .3;return pool.reduce((s,i)=>s+(CONF.gain[i.t]||.3),0)/pool.length;}
-function confNeed(sk){let p=confGet(sk),n=0;const g=confGainOf(sk);while(p<CONF.pass&&n<20){p+=(1-p)*g;n++;}return n;}
-function confPct(p){return Math.round(100*p);}
-function confLine(sk,mode){
- const p=confGet(sk),need=confNeed(sk),m=mas(sk);
- return `<div class="mut small confline">Độ chắc <span class="streak">${confPct(p)}%</span><span class="confbar" aria-hidden="true"><i style="width:${confPct(p)}%"></i><b style="left:${confPct(CONF.pass)}%"></b></span>${mode==="review"?"":m.mastered?"đã thạo":`còn ~<b>${need}</b> câu đúng`}</div>`;
-}
-// gọi trong record(), trước khi ghi attempt
-function confRecord(it,ok1,sol){
- const sk=it.s,m=mas(sk),p0=confGet(sk);
- const fresh=!(S.attempts||[]).some(a=>a.id===it.id);
- const rush=PR.t1!=null&&PR.t1-cur.t0<rushMs(it);
- const repeat=!!PR.cause&&(S.attempts||[]).some(a=>a.s===sk&&a.cause===PR.cause);
- const p1=confStep(p0,{t:it.t,fresh,ok1,final:!!PR.finalOK,sol:!!sol,rush,repeat,asked:!!PR.asked});
- m.conf=p1;
- PR.conf={p0,p1,rush,fresh,repeat,ok1};
- // câu dạng đề gắn với một mục kiến thức: cập nhật cả mục đó
- const k=KP_OF[it.id];
- if(k&&k!==sk&&KPS[k]){const mk=mas(k),q=confGet(k);
-  if(ok1&&!rush&&fresh)mk.conf=q+(1-q)*(CONF.gain[it.t]||.3)*CONF.crossGain;
-  else if(!ok1){mk.conf=q*(rush?CONF.rushWrong:CONF.crossWrong);
-   if(mk.mastered&&mk.conf<CONF.unmaster){mk.mastered=null;mk.stage=0;mk.streak=0;PR.lost=k;}}}
- return PR.conf;
-}
 
 /* ---- giao diện: khoá nút, cú gõ búa, dòng độ chắc sau mỗi câu ---- */
 function adaptStyle(){
  if(document.getElementById("adaptCss"))return;
  const s=document.createElement("style");s.id="adaptCss";
- s.textContent=`.confline{white-space:nowrap}.confbar{display:inline-block;position:relative;width:64px;height:8px;border-radius:4px;background:#E6E2F5;vertical-align:middle;margin:0 4px;overflow:visible}
+ s.textContent=`.confline{white-space:normal}.confbar{display:inline-block;position:relative;width:64px;height:8px;border-radius:4px;background:#E6E2F5;vertical-align:middle;margin:0 4px;overflow:visible}
 .confbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#8B7CF6,#3CCB8C);transition:width .4s}
 .confbar b{position:absolute;top:-3px;width:2px;height:14px;background:#5B4BC4;border-radius:1px}
 #chk.locked{opacity:.55;cursor:wait;position:relative;overflow:hidden}
@@ -120,35 +67,27 @@ function lockBlocks(){
 function rushOnWrong(){
  if(!PR||PR.t1==null||PR.t1-cur.t0>=rushMs(PR.it))return;
  const fb=$("#fb");if(!fb)return;
- fb.insertAdjacentHTML("afterbegin",owlBox("Bốp! Chậm lại nào!",`Em làm câu này trong <b style="display:inline;font-size:inherit">${rushSecs()} giây</b>, chưa kịp đọc hết câu và nghĩa của câu. Sai vì vội làm độ chắc của mục giảm mạnh, em sẽ phải làm thêm nhiều câu hơn. Đọc kỹ rồi hãy chọn nhé.`,true));
+ fb.insertAdjacentHTML("afterbegin",owlBox("Bốp! Chậm lại nào!",`Em làm câu này trong <b style="display:inline;font-size:inherit">${rushSecs()} giây</b>, chưa kịp đọc hết câu và nghĩa của câu. Câu làm vội không được đếm, chuỗi đúng của phần này lại về 0. Đọc kỹ rồi hãy chọn nhé.`,true));
 }
-function confNote(){
- const c=PR&&PR.conf;if(!c)return;const fb=$("#fb");if(!fb)return;
- const d=confPct(c.p1)-confPct(c.p0),sk=PR.it.s,m=mas(sk),need=confNeed(sk);
- let h;
- if(c.ok1&&c.rush)h=owlBox("Đúng, nhưng nhanh quá!",`Em làm trong ${rushSecs()} giây. Câu làm vội không được tính vào độ chắc, dù đúng. Đọc kỹ từng câu thì mới lên thạo được.`,false);
- else{
-  const why=c.ok1?(c.fresh?"câu mới, em làm đúng ngay":"câu em đã gặp, chỉ tăng một chút"):c.rush?"sai vì làm vội":c.repeat?"lặp lại lỗi cũ":PR.finalOK?"sai rồi tự sửa được":"chưa làm được";
-  h=`<div class="confnote">Độ chắc mục này: <span class="${d>=0?"up":"dn"}">${d>=0?"+":"−"}${Math.abs(d)}%</span> (${why}) → <b>${confPct(c.p1)}%</b>${m.mastered?"":` · còn khoảng ${need} câu đúng ngay nữa là thạo`}.</div>`;
- }
- if(PR.lost)h+=`<div class="confnote">Mục <b>${esc(SKILLS[PR.lost].n)}</b> em vừa làm sai lại nên chưa chắc nữa, mục này quay lại phần luyện.</div>`;
- const old=fb.querySelector(".confnote,.owl:not([data-k])");if(old&&c.ok1&&c.rush)old.remove();
- fb.insertAdjacentHTML("beforeend",h);
+// đúng mà làm vội: nhắc ngay (câu vội không được đếm vào chuỗi "chắc trên web")
+function rushNote(){
+ const fb=$("#fb"),last=S.attempts[S.attempts.length-1];if(!fb||!PR||!last||!last.rush||!last.first)return;
+ fb.insertAdjacentHTML("afterbegin",owlBox("Đúng, nhưng nhanh quá!",`Em làm trong ${rushSecs()} giây. Câu làm vội không được đếm, dù đúng. Đọc kỹ từng câu thì mới chắc được.`,false));
 }
-hook("record",function(o,a){const r=o.apply(this,a);try{stuckCheck();}catch(e){}setTimeout(confNote,0);return r;});
+hook("record",function(o,a){const r=o.apply(this,a);try{stuckCheck();}catch(e){}setTimeout(rushNote,0);return r;});
 
 /* ---- Em đang rối (10/12, chị: "lý thuyết trên web có thể không work, vẫn cần người giảng") ----
    Trong một mục kiến thức: STUCK.run câu liền chưa đúng ngay →
    lần 1: bắt đọc lại bài học (nút làm tiếp mở sau STUCK.readMs), ghi sự kiện "stuck" cho chị;
-   lần 2 (sau khi đã đọc lại vẫn sai liền, hoặc đã làm ≥ 8 câu mà độ chắc < 30%): nếu do rối (không phải vội) →
+   lần 2 (sau khi đã đọc lại vẫn sai liền): nếu do rối (không phải vội) →
    tạm dừng mục 1 ngày, gắn cờ "cần chị giảng", báo em là chị Trúc sẽ giảng trên lớp. Do vội → nhắc mạnh, không dừng. */
-const STUCK={run:3,readMs:10000,lowConf:.3,lowN:8,rushWin:5,rushN:4};
+const STUCK={run:3,readMs:10000,rushWin:5,rushN:4};
 function stuckCheck(){
  if(!PR||SETST||PR.mode!=="prac"||pracScope!=="kp")return;
  const sk=PR.it.s;S.stuck=S.stuck||{};const st=S.stuck[sk]||(S.stuck[sk]={lv:0,since:0,n:0});
  const at=S.attempts.filter(x=>x.s===sk&&x.mode!=="diag"&&x.mode!=="review"&&x.ts>st.since);
  const tail=[];for(let i=at.length-1;i>=0&&!at[i].first;i--)tail.unshift(at[i]);
- const low=st.lv>=1&&at.length>=STUCK.lowN&&confGet(sk)<STUCK.lowConf;
+ const low=false;   // bản 4: bỏ nhánh "độ chắc < 30%"
  const w=at.slice(-STUCK.rushWin),rushy=w.length>=STUCK.rushWin&&w.filter(x=>x.rush).length>=STUCK.rushN;  // vội liên tục (kể cả câu đúng)
  if(tail.length<STUCK.run&&!low&&!rushy)return;
  const last=(tail.length>=STUCK.run?tail:rushy?w:at).slice(-Math.max(STUCK.run,rushy?STUCK.rushWin:0));
@@ -162,7 +101,7 @@ function stuckCheck(){
  PR.stuck={lv:st.lv,why,park};
  save();
  if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)
-  emit("stuck",{kp:sk,kp_name:SKILLS[sk].n,level:st.lv,why,parked:park,conf:Math.round(100*confGet(sk)),n_wrong:tail.length,low_conf:low,answers:ans});
+  emit("stuck",{kp:sk,kp_name:SKILLS[sk].n,level:st.lv,why,parked:park,n_wrong:tail.length,answers:ans});
 }
 function relearnHTML(sk,r){
  const rows=(r.ans||[]).map(a=>`<li><span class="small">${ul(a.q)}</span><br>Em viết: <b>${esc(a.resp||"(trống)")}</b>${a.rush?" <span class=\"mut small\">(làm vội)</span>":""} · Đúng: <b>${ul(a.key)}</b></li>`).join("");

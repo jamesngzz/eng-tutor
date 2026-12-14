@@ -59,8 +59,8 @@ def test_tu_vung_moi_ngay(pg):
     pg.evaluate("practiceSkill('COMP1')")
     assert "Ôn nhanh" not in pg.inner_text("#app")                                            # không chen vào giữa bài ngữ pháp
     pg.evaluate("home()")
-    assert "Từ vựng mỗi ngày" in pg.inner_text("#vdCard") and "chưa ôn" in pg.inner_text("#vdCard")
-    pg.click("#vdCard button")
+    assert pg.locator("#vdCard").count() == 0                                                  # bản 4: thẻ riêng đã bỏ (thành ô ③)
+    pg.evaluate("startVocab()")                                                                # "Luyện thêm từ vựng"
     q = pg.evaluate("SETST.queue.map(i=>i.s)")
     assert len(q) == 10 and q[:4] == ["WQ"] * 4 and q == sorted(q, key=["WQ", "WFX", "VOCR"].index)  # theo nhóm
     assert pg.evaluate("SETST.queue.filter(i=>i.hard).length") <= 2
@@ -73,12 +73,11 @@ def test_tu_vung_moi_ngay(pg):
         if k == 3:
             assert pg.locator("#fb .wf-logic").count() == 1
         pg.evaluate("nextPrac()")
-    assert "Xong bộ Từ vựng mỗi ngày" in pg.inner_text("#app")
+    assert "Xong bộ luyện thêm từ vựng" in pg.inner_text("#app") and "không có sao" in pg.inner_text("#app")
     rv = pg.evaluate("S.words.map(w=>[w.rv.box,Math.round((w.rv.due-now())/DAY)])")
     assert rv[0] == [1, 1] and rv[1] == [0, 1]                                                # đúng: hẹn lại; sai: mai hỏi lại
     assert pg.evaluate("S.mastery.WFX&&S.mastery.WFX.conf") in (None, 0) or pg.evaluate("!S.mastery.WFX||S.mastery.WFX.conf==null")
-    pg.evaluate("home()")
-    assert "đã làm 1 bộ" in pg.inner_text("#vdCard")
+    assert pg.evaluate("S.sets.filter(x=>x.sk==='TUVUNG').length") == 1
 
 
 def test_khong_bat_chon_vi_sao_sai(pg):
@@ -100,8 +99,8 @@ def test_kich_ban_tai_khoan_99(pg):
     pg.evaluate(SETUP, {"st": {}})
     pg.evaluate("S.code='A6-99';S.kichban=0;home()")
     card = pg.inner_text("#kbCard")
-    assert "Em gặp từ mới khi đọc" in card and "Từ vựng mỗi ngày" in card
-    pg.click("#kbCard >> text=Từ vựng mỗi ngày")
+    assert "Em gặp từ mới khi đọc" in card and "Luyện thêm từ vựng" in card
+    pg.click("#kbCard >> text=Luyện thêm từ vựng")
     assert pg.evaluate("SETST.sk") == "TUVUNG" and pg.evaluate("SETST.queue.filter(i=>i.s==='WQ').length") == 4
     pg.evaluate("SETST=null;home()")
     pg.click("#kbCard >> text=Em gặp từ mới khi đọc")

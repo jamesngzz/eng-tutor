@@ -1,4 +1,4 @@
-/* ============ KINH TẾ SAO · phần web (bản 3, 14/12; thay luật 160/180) ============
+/* ============ KINH TẾ SAO · phần web (bản 3, 14/12; bản 4: sao chờ thay cho "chưa xong nhiệm vụ thì 0 sao") ============
    Server quyết định số sao (anh_claim_stars, reward_rules). File này: đặt khoá đúng vòng cho thạo/ôn, ước lượng sao bộ đề để
    giải thích ngay khi xong bộ, và chữ trên menu dạng đề. Bản 3 bỏ: thưởng đúng ≥ 80%, bậc theo điểm, phạt làm vội, trần riêng
    cho Từ vựng mỗi ngày (mirror SET_RULES của 180), thẻ "ôn lại" riêng, thẻ mục tiêu 300★. Ôn nằm trong câu kiểm (mission.js),
@@ -38,13 +38,15 @@ function setEval(s){
  inSet.forEach(a=>{const f=!seen.has(a.id)&&!all.some(b=>b.id===a.id&&b.ts<s.t0);seen.add(a.id);
   const r=a.ms!=null&&a.ms<lim;if(f)fresh++;if(r)rushed++;if(f&&!r)q++;if(a.first)first++;});
  const n=inSet.length,min=+((econSet("set_rules_v3",{})||{}).counted_min||.7);
- const locked=typeof misLocked==="function"&&misLocked(),rec=setIsRec(s.sk);
+ const rec=setIsRec(s.sk);
+ // bản 4 §1.6: bộ đề luôn làm được; chưa xong nhiệm vụ hôm nay (chưa có rương) thì sao là "sao chờ" (server ghi delta 0, pending)
+ const pend=typeof allDone==="function"&&!allDone();
  let why=null,stars=0;
- if(locked)why="no_mission";
- else if(!n||q<Math.ceil(min*n))why="few_new";
+ if(!n||q<Math.ceil(min*n))why="few_new";
  else{stars=econRule(rec?"exam_set_rec":"exam_set_free");const c=typeof v3Cap==="function"?v3Cap():null;
-  if(c){const room=Math.max(0,c.cap-c.used);if(room<stars){stars=room;why="cap";}}}
- return{n,fresh,rushed,q,first,stars,why,rec,min,lim,
+  if(c){const room=Math.max(0,c.cap-c.used);if(room<stars){stars=room;why="cap";}}
+  if(stars>0&&pend)why="pending";}
+ return{n,fresh,rushed,q,first,stars,why,rec,min,lim,pend,
   why_text:"Xong bộ "+skName(s.sk)+" ("+(rec?"bộ chị gợi ý":"bộ em tự chọn")+", "+q+"/"+n+" câu mới)"};
 }
 function vnDay(t){return new Date((t||now())+7*3600e3).toISOString().slice(0,10);}
@@ -59,11 +61,11 @@ function freshAvail(sk){const days=freshDays(),t=now(),pool=skPool(sk);
  return{n,back,size:pool.length};}
 function setExplain(s,ev){
  let h=`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu.`;
- if(ev.why==="no_mission")h+=` Bộ này chưa có sao vì em chưa xong nhiệm vụ hôm nay.`;
+ if(ev.why==="pending")h+=` <span class="pend-star" id="pendStar">+${ev.stars} ⭐ (chờ: xong nhiệm vụ hôm nay để nhận)</span>`;
  else if(ev.why==="few_new")h+=` Bộ này nhiều câu em làm rồi nên chưa có sao. Thử bộ gợi ý nhé.`;
  else if(ev.why==="cap")h+=` Hôm nay em đủ ${typeof v3Cap==="function"?v3Cap().cap:STAR_RULES.dailyCap} sao luyện đề rồi. Làm tiếp vẫn được, mai lại có sao nhé.`;
  else h+=` ${ev.rec?"Bộ chị gợi ý":"Bộ em tự chọn"}: <b>+${ev.stars} ⭐</b>.`;
- if(ev.rushed&&ev.why!=="no_mission")h+=`<br><span class="small">${ev.rushed} câu em làm dưới ${Math.round(ev.lim/1000)} giây: câu làm vội không tính là câu mới làm kỹ.</span>`;
+ if(ev.rushed)h+=`<br><span class="small">${ev.rushed} câu em làm dưới ${Math.round(ev.lim/1000)} giây: câu làm vội không tính là câu mới làm kỹ.</span>`;
  return h;
 }
 
@@ -86,7 +88,7 @@ hook("finishSet",function(o,a){
  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=ev.stars>0?"🌟":"⭐";}
  return r;
 });
-// bản 3: không còn màn "ôn lại" riêng — câu ôn nằm trong câu kiểm của nhiệm vụ. Hàm giữ tên để lời gọi cũ không lỗi.
+// không còn màn "ôn lại" riêng — câu ôn nằm trong ô ① của nhiệm vụ. Hàm giữ tên để lời gọi cũ không lỗi.
 function startReview(){if(typeof misToday==="function"&&misToday())return misStart();home();}
 hook("examMenu",function(o,a){
  const r=o.apply(this,a);

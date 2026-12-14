@@ -1,4 +1,5 @@
-"""Độ chắc từng mục, khoá nút Kiểm tra, "Em không hiểu" không cho đáp án ngay, thẻ bài học (10/12).
+"""Khoá nút Kiểm tra, cú gõ búa khi làm vội, "Em không hiểu" không cho đáp án ngay, thẻ bài học, "em đang rối" (10/12).
+Bản 4 (14/12): bỏ độ chắc % (luật đếm "chắc trên web" ở test_v4.py) nên bỏ các test độ chắc / thạo theo độ chắc.
 
 Chạy JS trong bản em (web/index.html, không đăng nhập → không đồng bộ), dựng `S` giả như test_pick_norep.
 """
@@ -27,57 +28,10 @@ def pg():
         page.on("pageerror", lambda e: errs.append(str(e)))
         page.route("https://**", lambda r: r.abort())
         page.goto((ANH6 / "web" / "index.html").resolve().as_uri())
-        page.wait_for_function("typeof confStep==='function'&&typeof LESSONS==='object'")
+        page.wait_for_function("typeof lockStart==='function'&&typeof LESSONS==='object'")
         yield page
         b.close()
         assert not errs, errs
-
-
-def step(pg, p, **e):
-    e.setdefault("t", "txt")
-    return pg.evaluate("([p,e])=>confStep(p,e)", [p, e])
-
-
-def test_luat_do_chac(pg):
-    p = 0.5
-    assert step(pg, p, fresh=True, ok1=True) > step(pg, p, fresh=True, ok1=True, t="mcq") > step(pg, p, fresh=False, ok1=True) > p
-    assert step(pg, p, fresh=True, ok1=True, rush=True) == p                     # đúng mà vội: không tăng
-    fix, wrong, sol, rush = (step(pg, p, ok1=False, final=True), step(pg, p, ok1=False), step(pg, p, ok1=False, sol=True),
-                             step(pg, p, ok1=False, rush=True))
-    assert p > fix > wrong > sol > rush                                          # vội mà sai giảm mạnh nhất
-    assert step(pg, p, ok1=False, repeat=True) < wrong                           # lặp lỗi cũ giảm thêm
-
-
-def test_so_cau_can_lam_co_gian(pg):
-    # từ "Hổng": câu tự viết mới, đúng ngay liên tục → khoảng 4 câu; trắc nghiệm cần nhiều hơn
-    def n(t, p=0.15):
-        k = 0
-        while p < 0.9:
-            p = step(pg, p, t=t, fresh=True, ok1=True); k += 1
-        return k
-    assert 3 <= n("txt") <= 5 and n("mcq") > n("txt")
-    assert n("txt", 0.5) < n("txt")                                              # "ẩu" cần ít câu hơn "hổng"
-
-
-def test_thao_theo_do_chac_khong_theo_chuoi_3(pg):
-    pg.evaluate(SETUP, {"st": {"SVA": "HONG"}})
-    pg.evaluate("practiceSkill('SVA')")
-    got = []
-    for _ in range(15):
-        if pg.evaluate("!!mas('SVA').mastered"):
-            break
-        got.append(pg.evaluate(ANS, {"ok": True}))
-        pg.evaluate("nextPrac()")
-    assert pg.evaluate("!!mas('SVA').mastered") and pg.evaluate("mas('SVA').conf") >= 0.9
-    assert len(got) >= 3
-    # làm vội: đúng cũng không tăng, không thạo được
-    pg.evaluate(SETUP, {"st": {"SVA": "HONG"}})
-    pg.evaluate("practiceSkill('SVA')")
-    for _ in range(6):
-        if pg.locator("#rlgo").count(): break                                    # 5 câu vội liền: bị bắt đọc lại
-        pg.evaluate(ANS, {"ok": True, "ms": 800}); pg.evaluate("nextPrac()")
-    assert pg.locator("#rlgo").count()
-    assert not pg.evaluate("!!mas('SVA').mastered") and abs(pg.evaluate("mas('SVA').conf") - 0.15) < 1e-9
 
 
 def test_khoa_nut_va_cu_go_bua(pg):
@@ -89,8 +43,11 @@ def test_khoa_nut_va_cu_go_bua(pg):
     assert r["tries"] == 1 and "Bốp" in r["fb"]
     pg.evaluate("PR.it.t==='mcq'||PR.it.t==='err'?null:0")
     r = pg.evaluate(ANS, {"ok": True, "ms": 1200})
-    assert "Độ chắc" in pg.inner_text("#fb") or "Độ chắc" in r["fb"]
+    assert "đếm lại từ đầu" in pg.inner_text("#fb") and "%" not in pg.inner_text("#fb")   # sửa được: chuỗi đếm về 0, không có số %
     assert pg.evaluate("S.attempts[S.attempts.length-1].rush") is True
+    pg.evaluate("nextPrac()")
+    pg.evaluate(ANS, {"ok": True, "ms": 1200})                                    # đúng ngay mà vội: nhắc, không đếm
+    assert "nhanh quá" in pg.inner_text("#fb") and "làm vội: không đếm" in pg.inner_text("#fb")
 
 
 def test_em_khong_hieu_chua_cho_dap_an(pg):
@@ -102,20 +59,6 @@ def test_em_khong_hieu_chua_cho_dap_an(pg):
     assert pg.locator("#chk").count() == 1                                        # vẫn phải tự trả lời
     pg.evaluate(ANS, {"ok": False})                                               # thử sai → mới hiện đáp án
     assert "Đáp án:" in pg.inner_text("#fb")
-
-
-def test_sai_o_bo_de_lam_mat_thao_muc(pg):
-    ids = pg.evaluate("KP_EXTRA.COMP1.filter(id=>BYID[id].s==='G_COMP')")
-    pg.evaluate(SETUP, {"mastery": {"COMP1": {"streak": 3, "mastered": -1, "stage": 1, "due": 1, "conf": 0.92}}})
-    for k, i in enumerate(ids[:3]):
-        pg.evaluate(f"startSet('G_COMP');PR.it=BYID['{i}'];cur.id=PR.it.id")
-        pg.evaluate(ANS, {"ok": False}); pg.evaluate(ANS, {"ok": False}); pg.evaluate("selfCode('K')")
-        if k == 0:
-            assert 0.6 < pg.evaluate("mas('COMP1').conf") < 0.92 and pg.evaluate("!!mas('COMP1').mastered")
-    assert pg.evaluate("mas('COMP1').conf") < 0.6
-    assert not pg.evaluate("!!mas('COMP1').mastered") and pg.evaluate("mas('COMP1').stage") == 0
-    assert "quay lại phần luyện" in pg.inner_text("#fb")
-    assert pg.evaluate("S.attempts[S.attempts.length-1].s") == "G_COMP"           # câu vẫn ghi cho dạng đề
 
 
 def test_the_bai_hoc_truoc_khi_luyen(pg):
@@ -182,11 +125,11 @@ def test_voi_lien_tuc_bi_nhac_du_dung(pg):
 
 
 def test_the_thu_tai_khoan_99_di_sau_mot_muc(pg):
-    pg.evaluate(SETUP, {"st": {"COMP1": "VUNG"}})
+    pg.evaluate(SETUP, {"st": {"BE": "VUNG"}})
     pg.evaluate("S.code='A6-99';S.kichban=0;home()")
-    assert pg.locator("#kbCard").count() and "Em mù mờ" in pg.text_content("#kbCard")
-    pg.evaluate("kbGo('mumo')")
-    assert pg.evaluate("Math.round(100*mas('COMP1').conf)") == 15 and pg.locator("#lsgo").count()   # về Hổng, thẻ bài học trước
-    pg.evaluate("lessonDone('COMP1')")
-    assert pg.evaluate("PR.it.s") == "COMP1"
+    card = pg.text_content("#kbCard")
+    assert "Sai lần 2" in card and "độ chắc" not in card and "%" not in card
+    pg.evaluate("kbGo('saivisao')")
+    assert pg.evaluate("kpStatus('BE')") == "HONG" and pg.evaluate("PR.it.s") == "BE"   # về Hổng, luyện thêm đúng mục đó
+    assert pg.evaluate("MIS.live") == "x"
     pg.evaluate("S.code='A6-01'")

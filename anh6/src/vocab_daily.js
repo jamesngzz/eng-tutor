@@ -1,14 +1,11 @@
 /* ============ TỪ VỰNG MỖI NGÀY (10/12 tối) ============
    Chị: ôn từ mới là một LOẠI BÀI TẬP riêng, đứng song song với bài dò, luyện kiến thức, luyện dạng đề — không phải bài học;
    ôn bằng câu trắc nghiệm có đúng sai (không phải thẻ lật tự chấm "Nhớ rồi"), có sao; không chen vào giữa bài ngữ pháp.
-   - Trang chủ có thẻ "📚 Từ vựng mỗi ngày". Một bộ VD.n câu, xếp theo nhóm (đỡ đổi ngữ cảnh trong bộ):
-     1) từ em đã lưu trong Sổ từ mới đến lượt ôn (ôn cách quãng 1, 3, 7, 14, 30 ngày; sai thì mai hỏi lại);
-     2) họ từ (câu WFX), ưu tiên họ của từ em đã lưu / gặp trong bài đọc;
-     3) từ mới trong bài đọc (câu VOCR), ưu tiên đoạn em đã đọc. Câu khó tối đa 1 câu mỗi nhóm.
-   - Chạy như một bộ đề (SETST, mode exam, set_cid) nên máy chủ chấm và thưởng sao như bộ đề (bản 3: thường là bộ tự chọn, exam_set_free; chỉ sau khi xong nhiệm vụ),
-     tính vào trần ngày. Không cần sửa máy chủ.
-   - Không tính độ chắc / thạo mục cho câu trong bộ này (không phải mục kiến thức). */
-SKILLS.TUVUNG={n:"Từ vựng mỗi ngày",p:6,w:1,hint:"Ôn từ em đã lưu, họ từ và từ mới trong bài đọc."};
+   Bản 4 (14/12): bộ sinh câu ở đây dùng cho ô ③ Từ vựng của nhiệm vụ (mission.js p3Build: 5 câu) và nút "Luyện thêm từ vựng"
+   (bộ VD.n câu, không có sao). Một bộ xếp theo nhóm: 1) từ đã lưu đến lượt ôn (1, 3, 7, 14, 30 ngày; sai thì mai hỏi lại);
+   2) họ từ (WFX, tự gõ), ưu tiên họ của từ em đã lưu / gặp trong bài đọc; 3) từ mới trong bài đọc (VOCR). Câu khó tối đa 1 câu mỗi nhóm.
+   Chạy như một bộ (SETST, sk TUVUNG); câu gửi lên mode 'vocab'. Không phải mục kiến thức: không tính vào luật đếm. */
+SKILLS.TUVUNG={n:"Từ vựng",p:6,w:1,hint:"Ôn từ em đã lưu, họ từ và từ mới trong bài đọc."};
 SKILLS.WQ={n:"Ôn từ đã lưu",p:6,w:1,hint:"Nhớ lại nghĩa của từ em đã lưu trong Sổ từ mới."};
 DOFF_SK.WQ="nghĩa của từ";
 ["WQ","WFX","VOCR","TUVUNG"].forEach(k=>{if(SKILLS[k])SKILLS[k].p=1;});   // nhãn phần: "Từ vựng – Ngữ pháp" (không phải "Kiến thức ngữ pháp")
@@ -81,11 +78,6 @@ function startVocab(){
 }
 hook("startSet",function(o,a){if(a[0]==="TUVUNG")return startVocab();return o.apply(this,a);});
 hook("pickItem",function(o,a){if(a[0]==="TUVUNG"&&SETST&&SETST.sk==="TUVUNG")return SETST.queue[SETST.done]||null;return o.apply(this,a);});
-// câu trong bộ từ vựng: không cập nhật độ chắc / thạo (không phải mục kiến thức), chỉ đo vội
-hook("confRecord",function(o,a){
- if(SETST&&SETST.sk==="TUVUNG"){const it=a[0];PR.conf=null;return{rush:PR.t1!=null&&PR.t1-cur.t0<rushMs(it)};}
- return o.apply(this,a);
-});
 hook("record",function(o,a){
  const tv=SETST&&SETST.sk==="TUVUNG",it=PR&&PR.it,ok1=!!a[0];
  const r=o.apply(this,a);
@@ -101,28 +93,12 @@ hook("record",function(o,a){
  return r;
 });
 
-/* ---- trang chủ: thẻ "Từ vựng mỗi ngày" (ngay dưới lời chào) ---- */
-function vdCard(){
- if(!S||document.getElementById("vdCard"))return;
- const sky=document.querySelector("#homeMain .sky")||document.querySelector("#app .sky");if(!sky)return;
- const due=wDueList().length,today=vdToday();
- const d=document.createElement("div");d.className="card vd-card"+(today?"":" todo");d.id="vdCard";
- d.innerHTML=`<div class="vd-h"><b>📚 Từ vựng mỗi ngày</b><span class="vd-st">${setStarsNext("TUVUNG")} ⭐ mỗi bộ</span></div>
- <div class="vd-sub">${today?`✓ Hôm nay em đã làm ${today} bộ. Mai làm tiếp nhé.`:"Hôm nay em chưa ôn từ."} Mỗi bộ 10 câu trắc nghiệm: ${due?`<b>${due}</b> từ trong Sổ từ mới đến lượt ôn, `:""}họ từ và từ mới trong các bài em đã đọc.</div>
- <button class="${today?"big":"gold big"}" onclick="startVocab()">${today?"Làm thêm một bộ ("+setStarsNext("TUVUNG")+" ⭐)":"Làm bộ từ vựng hôm nay"}</button>`;
- sky.insertAdjacentElement("afterend",d);
-}
-hook("home",function(o,a){const r=o.apply(this,a);try{vdCard();}catch(e){console.warn("vd",e);}return r;});
-// Sổ từ mới: nút ôn → bộ Từ vựng mỗi ngày (không còn thẻ lật tự chấm)
+/* bản 4 §5: thẻ "Từ vựng mỗi ngày" đứng riêng ở trang chủ đã bỏ (thành ô ③ của nhiệm vụ). Còn nút "Luyện thêm từ vựng"
+   (v4.js, không có sao); bộ luyện thêm không xin sao bộ đề (mission.js hook finishSet). */
+// Sổ từ mới: nút ôn → bộ "Luyện thêm từ vựng" (không có sao; không còn thẻ lật tự chấm)
 hook("dictWordsExtra",function(o,a){
  const r=o.apply(this,a);const go=document.getElementById("wrvGo");
- if(go){go.textContent="Ôn bằng bộ Từ vựng mỗi ngày ("+setStarsNext("TUVUNG")+" ⭐)";go.onclick=()=>startVocab();
-  const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Em ôn bằng câu trắc nghiệm trong bộ Từ vựng mỗi ngày.`;}
+ if(go){go.textContent="Luyện thêm từ vựng (không có sao)";go.onclick=()=>startVocab();
+  const t=go.parentNode.querySelector("div:not(.card-h)");if(t)t.innerHTML=`<b>${wDueList().length} từ</b> đến lượt ôn. Mỗi ngày ô ③ Từ vựng của nhiệm vụ hỏi lại vài từ; muốn ôn thêm thì bấm nút dưới.`;}
  return r;
 });
-(function(){const s=document.createElement("style");s.textContent=`#vdCard{display:block!important;padding:18px 22px}
-#vdCard button{width:100%}
-.vd-card .vd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:17px}
-.vd-card .vd-st{font-size:13px;font-weight:800;color:#B7791F}
-.vd-card .vd-sub{margin:6px 0 10px;color:var(--mut);font-size:14px}
-.vd-card.todo{border:2px solid #F0B429;box-shadow:0 4px 0 #F6D58A}`;document.head.appendChild(s);})();

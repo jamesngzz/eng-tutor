@@ -80,7 +80,7 @@ def test_lookup_save_wordbook_review(page, site, chi):
     # (câu trắc nghiệm có đúng sai, có sao như bộ đề), không còn thẻ lật tự chấm → kiểm theo cách mới.
     pg.evaluate("SETST=null;wordsPage()")
     assert sorted(pg.evaluate("[...document.querySelectorAll('.wcard>b')].map(b=>b.textContent)")) == ["find", "the right direction"]
-    assert pg.locator("#wrvGo").count() == 1 and "Từ vựng mỗi ngày" in pg.inner_text("#wrvGo")
+    assert pg.locator("#wrvGo").count() == 1 and "Luyện thêm từ vựng" in pg.inner_text("#wrvGo")   # bản 4: không sao
     pg.click("#wrvGo")
     assert pg.evaluate("SETST&&SETST.sk") == "TUVUNG"
     wq = pg.evaluate("SETST.queue.filter(i=>i.s==='WQ').map(i=>S.words[i.wq].w)")

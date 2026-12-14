@@ -1,10 +1,10 @@
-"""Bản 3 (14/12, thay luật 180 của 11/12): web ước lượng sao bộ đề giống server (anh__set_eval3 + anh__claim) để giải thích
-ngay khi xong bộ. Không còn bậc theo điểm đúng, không phạt làm vội, không thưởng ≥ 80%, không trần riêng cho Từ vựng mỗi ngày.
-Câu tính được = câu chưa từng gặp (mọi chế độ) và không vội; ≥ 70% → bộ gợi ý / bộ tự chọn; chưa xong nhiệm vụ → 0; trần ngày."""
+"""Bản 4 (14/12, T027_v4 §3): web ước lượng sao bộ đề giống server để giải thích ngay khi xong bộ.
+Không theo điểm đúng, không phạt làm vội, không thưởng ≥ 80%. Câu tính được = câu chưa từng gặp (mọi chế độ) và không vội;
+≥ 70% → bộ gợi ý 2 / bộ tự chọn 1; trần 6 sao/ngày (tính cả sao chờ); chưa có rương hôm nay → sao chờ (không còn "0 sao")."""
 import pathlib, subprocess, sys
 import pytest
 from playwright.sync_api import sync_playwright
-from test_mission import SETUP
+from test_v4 import SETUP
 
 ANH6 = pathlib.Path(__file__).resolve().parent.parent
 
@@ -37,12 +37,12 @@ def ev(pg, sk, first, tag, old=0, rush=0):
 
 
 def test_sao_bo_de_khong_theo_diem_dung(pg):
-    pg.evaluate(SETUP, {"nomission": True})
-    pg.evaluate("V3.code=S.code;V3.rec={day:vnDay(),skills:['G_COMP','VOC'],mission:'none'}")
+    pg.evaluate(SETUP, {"today": {"done": {"p1": True, "p2": True, "p3": True, "chest": True}}})
+    pg.evaluate("V3.code=S.code;V3.rec={day:vnDay(),skills:['G_COMP','VOC']}")
     # đúng nhiều hay ít không đổi số sao
     assert [ev(pg, "SIGN", f, t)["stars"] for f, t in ((0, "a"), (5, "b"), (10, "c"))] == [1, 1, 1]
     r = ev(pg, "VOC", 2, "d")
-    assert r["stars"] == 3 and r["rec"] is True
+    assert r["stars"] == 2 and r["rec"] is True
     # ≥ 70% câu chưa từng gặp và không vội: 3 câu cũ vẫn đủ; 4 câu cũ, hoặc 4 câu vội → 0 (few_new), không có sao âm
     assert ev(pg, "SIGN", 9, "f", old=3)["stars"] == 1
     r = ev(pg, "SIGN", 9, "g", old=4)
@@ -50,17 +50,19 @@ def test_sao_bo_de_khong_theo_diem_dung(pg):
     r = ev(pg, "SIGN", 9, "h", rush=4)
     assert r["stars"] == 0 and r["why"] == "few_new"
     # trần ngày: còn 1 chỗ → bộ gợi ý chỉ được 1, why cap
-    pg.evaluate("SYNC.srv.today_cap={used:8,cap:9}")
+    pg.evaluate("SYNC.srv.today_cap={used:5,cap:6}")
     r = ev(pg, "VOC", 9, "i")
     assert r["stars"] == 1 and r["why"] == "cap"
-    pg.evaluate("SYNC.srv.today_cap={used:0,cap:9}")
-    # Từ vựng mỗi ngày: như bộ tự chọn, bộ thứ hai trong ngày vẫn đủ (bỏ "từ bộ 2 tối đa +1")
-    assert ev(pg, "TUVUNG", 9, "j")["stars"] == 1 and ev(pg, "TUVUNG", 9, "k")["stars"] == 1
+    pg.evaluate("SYNC.srv.today_cap={used:0,cap:6}")
 
 
-def test_chua_xong_nhiem_vu_thi_0_sao(pg):
-    pg.evaluate(SETUP, {"kps": ["BE"]})
+def test_chua_xong_nhiem_vu_thi_sao_cho(pg):
+    pg.evaluate(SETUP, {"today": {"done": {"p1": True}}})
     r = ev(pg, "SIGN", 10, "m")
-    assert r["stars"] == 0 and r["why"] == "no_mission"
+    assert r["stars"] == 1 and r["why"] == "pending" and r["pend"] is True
     html = pg.evaluate("(e)=>setExplain({sk:'SIGN'},e)", r)
-    assert "Bộ này chưa có sao vì em chưa xong nhiệm vụ hôm nay" in html
+    assert "+1 ⭐ (chờ: xong nhiệm vụ hôm nay để nhận)" in html and "chưa có sao vì em chưa xong" not in html
+    # trần tính cả sao chờ hôm nay
+    pg.evaluate("MIS.data.pending=[{reason_key:'set:1',requested:2,kind:'exam_set_rec',day:vnDay()},{reason_key:'set:2',requested:2,kind:'exam_set_rec',day:vnDay()},{reason_key:'set:3',requested:2,kind:'exam_set_rec',day:vnDay()}]")
+    r = ev(pg, "SIGN", 10, "n")
+    assert r["stars"] == 0 and r["why"] == "cap"

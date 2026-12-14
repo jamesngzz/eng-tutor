@@ -249,7 +249,7 @@ function notesPage(){
  ensure();const ks=Object.keys(S.notes).sort((a,b)=>S.notes[b].count-S.notes[a].count);
  render(`<div class="top"><h1>📒 Kiến thức em hay sai</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">Mỗi lần em sai, quy tắc được lưu vào đây. Đọc lại trước khi luyện, và trước hôm thi.</div>
- ${ks.length?`<div class="notes">${ks.map(k=>{const n=S.notes[k],sk=SKILLS[k];if(!sk)return"";const m=S.mastery[k],ok=m&&m.mastered;return`<div class="note ${ok?"ok":""}"><div class="top"><b>${esc(sk.n)}</b><span class="cnt">${ok?"Đã thạo ✓":"Sai "+n.count+" lần"}</span></div><div style="margin:6px 0">${esc(sk.hint)}</div>${n.ex?`<div class="small mut">Lần sai gần nhất: <i>${esc((n.ex.q||"").slice(0,90))}</i><br>Em viết: <b>${esc(n.ex.resp||"")}</b> · Đúng: <b>${esc(n.ex.ans||"")}</b></div>`:""}<button class="link small" onclick="practiceSkill('${k}')">Luyện mục này →</button></div>`;}).join("")}</div>`:`<div class="card"><div class="mut">Chưa có gì. Câu nào em sai khi luyện sẽ được lưu vào đây.</div></div>`}`);
+ ${ks.length?`<div class="notes">${ks.map(k=>{const n=S.notes[k],sk=SKILLS[k];if(!sk)return"";const m=S.mastery[k],ok=m&&m.mastered;return`<div class="note ${ok?"ok":""}"><div class="top"><b>${esc(sk.n)}</b><span class="cnt">${ok?"Chắc trên web ✓":"Sai "+n.count+" lần"}</span></div><div style="margin:6px 0">${esc(sk.hint)}</div>${n.ex?`<div class="small mut">Lần sai gần nhất: <i>${esc((n.ex.q||"").slice(0,90))}</i><br>Em viết: <b>${esc(n.ex.resp||"")}</b> · Đúng: <b>${esc(n.ex.ans||"")}</b></div>`:""}<button class="link small" onclick="practiceSkill('${k}')">Luyện mục này →</button></div>`;}).join("")}</div>`:`<div class="card"><div class="mut">Chưa có gì. Câu nào em sai khi luyện sẽ được lưu vào đây.</div></div>`}`);
 }
 function wordsPage(){
  ensure();
@@ -372,7 +372,7 @@ function nextPrac(){
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
- render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":confLine(sk,mode)}</div><div id="dock" class="dock"></div></div>
+ render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":kpLine(sk)}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
  ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
@@ -392,13 +392,12 @@ const SEEN_SRV=new Set();
 function seenBefore(id){return(S.attempts||[]).some(a=>a.id===id)||SEEN_SRV.has(id);}
 function record(ok1,sol,selfc){
  const it=PR.it,seen=seenBefore(it.id);PR.seen=seen;
- // 10/12: độ chắc (adaptive.js). T-027: câu đã gặp mà đúng không cộng độ chắc / chuỗi (sai vẫn trừ)
- const cf=seen&&ok1?{rush:null}:confRecord(it,ok1,sol);
+ // bản 4: bỏ độ chắc %. Chỉ đo vội (adaptive.js rushMs); chuỗi đếm "chắc trên web" ở mission.js (kpNow), thạo theo server (kp_state)
+ const cf={rush:PR.t1!=null&&PR.t1-cur.t0<rushMs(it)};
  S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
- else{if(ok1){if(!seen)m.streak++;}else m.streak=0;
-  if(!seen&&!m.mastered&&m.conf>=CONF.pass){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}
+ else{if(ok1){if(!seen)m.streak++;}else m.streak=0;}
  if(SETST&&it.s===SETST.sk){SETST.done++;if(ok1)SETST.first++;}
  const last2=S.attempts.filter(a=>a.s===it.s&&a.mode!=="diag").slice(-2);
  if(last2.length===2&&last2.every(a=>!a.first)){addFlag(it.s,it.id,"sai 2 câu liên tiếp");S.cool[it.s]=sessionCount+6;}
@@ -468,7 +467,7 @@ function stillConfused(){
 
 /* ---- Kết quả luyện tập ---- */
 function results(){
- const row=sk=>{const st=skillStats(sk),m=S.mastery[sk];return`<tr><td>${esc(SKILLS[sk].n)}</td><td>${st.n?`${st.c}/${st.n}`:"–"}</td><td>${m&&m.mastered?'<span class="chipS s-mas">Đã thạo</span>':""}</td></tr>`;};
+ const row=sk=>{const st=skillStats(sk),m=S.mastery[sk];return`<tr><td>${esc(SKILLS[sk].n)}</td><td>${st.n?`${st.c}/${st.n}`:"–"}</td><td>${m&&m.mastered?'<span class="chipS s-mas">Chắc trên web</span>':""}</td></tr>`;};
  render(`<h1>Kết quả luyện tập</h1>
  <div class="card"><b>Kiến thức</b><table><tr><th>Mục</th><th>Đúng ngay</th><th></th></tr>${activeKPs().map(row).join("")}</table></div>
  <div class="card"><b>Dạng đề</b><table><tr><th>Dạng</th><th>Đúng ngay</th><th></th></tr>${EXAM_SK.map(row).join("")}</table></div>
