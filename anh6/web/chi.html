@@ -121,7 +121,7 @@ table.mx td.c{text-align:center;font-weight:800;min-width:70px}
 <div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
 <div id="tip" role="tooltip"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "9ac4cbc", "cv": "75ed52885b1d", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "2276918", "cv": "75ed52885b1d", "env": "prod"};
 
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
@@ -3635,7 +3635,7 @@ function mocksChiHTML(mem){
  ${L.map(x=>`<tr data-mock="${h(x.mock_id)}"><td><a href="#em=${h(x.student_code)}" style="font-weight:800">${h(x.student_code)}</a></td><td>${dm(String(x.day||""))}</td>
   <td class="n"><b>${x.score==null?'<span class="mut">chưa nộp</span>':score(x.score)}</b></td><td class="small">${secs(x.sections)}</td>
   <td class="n">${x.answered==null?"—":x.answered+"/"+x.n}</td><td class="n">${x.used_ms==null?"—":dur(x.used_ms)}</td><td class="n ${+x.tab_leaves>=3?"tred":""}">${x.tab_leaves==null?"—":x.tab_leaves}</td>
-  <td class="n">${x.stars==null?"—":x.pending?(String(x.day)===todayVN()?"chờ "+num(x.stars):"đã mất"):num(x.stars)}</td></tr>`).join("")}</table></div></div>`;
+  <td class="n">${x.stars==null?"—":x.pending?(String(x.star_day||x.day)===todayVN()?"chờ "+num(x.stars):"đã mất"):num(x.stars)}</td></tr>`).join("")}</table></div></div>`;
 }
 /* em đang rối (sự kiện "stuck", 10/12): lần 1 = máy bắt đọc lại bài; lần 2 = máy tạm dừng mục, cần chị giảng */
 function stuckHTML(mem){

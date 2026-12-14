@@ -402,7 +402,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "9ac4cbc", "cv": "75ed52885b1d", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "2276918", "cv": "75ed52885b1d", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -8064,7 +8064,7 @@ function mkFind(mid){return((MKS.data&&MKS.data.mocks)||[]).find(m=>m.mock_id===
 function mkStarLine(mid){
  const R=S&&S.mockRes&&S.mockRes[mid],M=mkFind(mid);
  if(M&&M.stars!=null&&!M.local){
-  if(M.pending)return M.day<vnDay()?`<span class="pend-star">Sao chờ đã mất: hôm đó em chưa xong nhiệm vụ.</span>`:`<span class="pend-star">+${M.requested||mkStars()} ⭐ (chờ: xong nhiệm vụ hôm nay để nhận)</span>`;
+  if(M.pending)return(M.star_day||M.day)<vnDay()?`<span class="pend-star">Sao chờ đã mất: hôm đó em chưa xong nhiệm vụ.</span>`:`<span class="pend-star">+${M.requested||mkStars()} ⭐ (chờ: xong nhiệm vụ hôm nay để nhận)</span>`;
   return +M.stars>0?`<b>+${M.stars} ⭐ Đề thi thử</b>`:`<span class="mut">Đề này không có sao: hôm đó em đã có sao ${mkDaily()} đề thi thử.</span>`;
  }
  if(R&&R.fail)return`<span class="mis-bad">${esc(R.fail)}</span>`;
@@ -8109,7 +8109,7 @@ function mkResult(mid,auto){
 function mkClaimResult(r,c){
  const mid=c.key,R=S&&S.mockRes&&S.mockRes[mid],d=+r.delta||0,req=+r.requested||0,pend=r.pending===true;
  if(R){R.star=pend?"pending":d>0?"ok":r.why==="cap"?"cap":"none";delete R.fail;save();}
- const M=mkFind(mid);if(M){M.stars=pend?0:d;M.requested=req;M.pending=pend;M.local=M.local&&!M.submitted_at;}
+ const M=mkFind(mid);if(M){M.star_day=vnDay();M.stars=pend?0:d;M.requested=req;M.pending=pend;M.local=M.local&&!M.submitted_at;}
  if(!r.duplicate){
   if(pend)v4Toast("mock",0,r.reason,`<span class="pend-star">+${req} ⭐ (chờ: xong nhiệm vụ hôm nay để nhận)</span>`);
   else if(d>0)v4Toast("mock",d,r.reason,`+${d} ⭐ Đề thi thử`);
@@ -8151,7 +8151,7 @@ function mkStyle(){
 }
 function mkCardHTML(){
  const stars=mkStars(),daily=mkDaily(),cnt=mkTodayCount(),act=mkLocal(),t=vnDay();
- const L=(MKS.data&&MKS.data.mocks)||[],pt=L.filter(m=>m.pending&&m.day===t),pl=L.filter(m=>m.pending&&m.day&&m.day<t&&m.day>=vnDay(now()-6*DAY));
+ const L=(MKS.data&&MKS.data.mocks)||[],sd=m=>m.star_day||m.day,pt=L.filter(m=>m.pending&&sd(m)===t),pl=L.filter(m=>m.pending&&sd(m)&&sd(m)<t&&sd(m)>=vnDay(now()-6*DAY));
  const sumq=a=>a.reduce((x,m)=>x+(+m.requested||stars),0),last=mkDone()[0];
  return`<div class="card goal-card" id="mockCard"><div class="card-h">📝 Đề thi thử</div>
  <div class="mut small">${mkMinutes()} phút, như đề thi học kỳ, toàn câu em chưa làm.${stars?` +${stars} ⭐ mỗi đề (trả lời từ ${Math.round(100*mkMinAns())}% số câu, làm từ ${Math.round(mkMinTime()*mkMinutes())} phút), tối đa ${daily} đề có sao mỗi ngày.`:""}</div>

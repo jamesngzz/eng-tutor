@@ -409,7 +409,8 @@ begin
           'answered', f.payload->'answered', 'used_ms', f.payload->'used_ms', 'tab_leaves', f.payload->'tab_leaves',
           'careless', f.payload->'careless', 'blanks', f.payload->'blanks', 'wrong', f.payload->'wrong',
           'slow', f.payload->'slow', 'fast', f.payload->'fast',
-          'stars', l.delta, 'requested', l.requested, 'pending', coalesce(l.pending, false), 'reason', l.reason) m
+          'stars', l.delta, 'requested', l.requested, 'pending', coalesce(l.pending, false), 'reason', l.reason,
+          'star_day', (l.created_at at time zone 'Asia/Ho_Chi_Minh')::date) m   -- ngày của sao (chờ) = ngày xin sao, có thể khác ngày bắt đầu
           from events s
           left join events f on f.student_code = s.student_code and f.cid = 'ev:' || s.cid and f.kind = 'mock_submit'
           left join star_ledger l on l.student_code = s.student_code and l.app = 'anh6-hk1' and l.reason_key = s.cid
@@ -427,7 +428,8 @@ select s.student_code, s.cid as mock_id, (s.received_at at time zone 'Asia/Ho_Ch
   (f.payload->>'answered')::int as answered, (f.payload->>'used_ms')::bigint as used_ms,
   (f.payload->>'tab_leaves')::int as tab_leaves,
   l.delta as stars, coalesce(l.pending, false) as pending,
-  s.received_at as started_at, f.received_at as submitted_at
+  s.received_at as started_at, f.received_at as submitted_at,
+  (l.created_at at time zone 'Asia/Ho_Chi_Minh')::date as star_day
 from events s
 join students st on st.code = s.student_code and st.class = 'anh6-hk1'
 left join events f on f.student_code = s.student_code and f.cid = 'ev:' || s.cid and f.kind = 'mock_submit'

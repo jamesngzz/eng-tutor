@@ -400,7 +400,7 @@ function mocksChiHTML(mem){
  ${L.map(x=>`<tr data-mock="${h(x.mock_id)}"><td><a href="#em=${h(x.student_code)}" style="font-weight:800">${h(x.student_code)}</a></td><td>${dm(String(x.day||""))}</td>
   <td class="n"><b>${x.score==null?'<span class="mut">chưa nộp</span>':score(x.score)}</b></td><td class="small">${secs(x.sections)}</td>
   <td class="n">${x.answered==null?"—":x.answered+"/"+x.n}</td><td class="n">${x.used_ms==null?"—":dur(x.used_ms)}</td><td class="n ${+x.tab_leaves>=3?"tred":""}">${x.tab_leaves==null?"—":x.tab_leaves}</td>
-  <td class="n">${x.stars==null?"—":x.pending?(String(x.day)===todayVN()?"chờ "+num(x.stars):"đã mất"):num(x.stars)}</td></tr>`).join("")}</table></div></div>`;
+  <td class="n">${x.stars==null?"—":x.pending?(String(x.star_day||x.day)===todayVN()?"chờ "+num(x.stars):"đã mất"):num(x.stars)}</td></tr>`).join("")}</table></div></div>`;
 }
 /* em đang rối (sự kiện "stuck", 10/12): lần 1 = máy bắt đọc lại bài; lần 2 = máy tạm dừng mục, cần chị giảng */
 function stuckHTML(mem){
