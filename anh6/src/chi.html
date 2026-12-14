@@ -46,7 +46,8 @@ label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
 .s-ok{background:var(--leaf-soft);color:var(--leaf-d)}.s-self{background:var(--amber-soft);color:var(--amber)}.s-tea{background:var(--coral-soft);color:var(--coral-d)}.s-mas{background:var(--blue-soft);color:var(--acc-d)}.s-na{background:#EEF0F5;color:#5F6884}
 .red{background:var(--coral-soft);color:var(--coral-d)}.yel{background:var(--amber-soft);color:var(--amber)}.grn{background:var(--leaf-soft);color:var(--leaf-d)}
 .tred{color:var(--coral-d);font-weight:800}
-/* mục tiêu lẩu */
+/* mục tiêu lớp (bản 3) */
+#goalWeek .bar{background:#EEF0F5;height:7px;margin:4px 0 0;min-width:90px}#goalWeek .bar>i{min-width:0}
 .goal{background:linear-gradient(135deg,#FFF3D1 0%,#FFE2C4 100%);border:1.5px solid #F6C77A}
 .goal .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .bar{height:14px;background:#FFFFFFAA;border-radius:99px;overflow:hidden;margin:8px 0 4px}
@@ -221,10 +222,12 @@ function alerts(r){
 
 /* ---------- tải dữ liệu ---------- */
 async function loadOverview(){
- const [ov,set,stuck]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap)"),
-  get("events?kind=eq.stuck&select=student_code,ts,payload&order=ts.desc&limit=200").catch(()=>[])]);
+ const [ov,set,stuck,goals]=await Promise.all([get("v_anh_chi_overview?select=*&order=student_code"),get("app_settings?select=key,value&key=in.(team_goal,rush_ms,daily_cap,class_goal)"),
+  get("events?kind=eq.stuck&select=student_code,ts,payload&order=ts.desc&limit=200").catch(()=>[]),
+  getAll("v_anh_goals_chi?select=*").catch(e=>{if(e&&e.code==="not_logged_in")throw e;return{__err:e};})]);
+ if(goals&&goals.__err){st.goalsErr=goals;}else{st.goals=goals;st.goalsErr=null;}
  st.stuck=stuck||[];
- st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.team_goal||null;
+ st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.class_goal&&Array.isArray(st.settings.class_goal.members)?st.settings.class_goal:st.settings.team_goal||null;
 }
 function members(){
  const g=st.goal;const all=(st.ov||[]).filter(r=>!r.test&&r.active);
@@ -249,7 +252,7 @@ function detFilter(col){const r=st.route;let s="";if(r.from)s+=`&${col}=gte.${r.
 
 async function refresh(manual){
  if(st.busy)return;st.busy=true;const b=document.getElementById("btnRef");if(b)b.disabled=true;
- try{await loadOverview();if(st.route.em)await loadDetail();else if(st.route.tab==="vong")await loadLoop();st.err=null;st.updated=new Date();}
+ try{await loadOverview();if(st.route.em)await loadDetail();else if(st.route.tab==="vong")await loadLoop();else if(st.route.tab==="sao")await loadSao();st.err=null;st.updated=new Date();}
  catch(e){if(e.code==="not_logged_in"){st.busy=false;return loginScreen(errText(e));}st.err=errText(e);}
  st.busy=false;draw();
 }
@@ -261,11 +264,12 @@ function go(r){const p=new URLSearchParams();Object.keys(r).forEach(k=>{if(r[k])
 window.addEventListener("hashchange",()=>{const old=st.route.em;st.route=parseRoute();if(st.route.em!==old)st.det=null;if(st.ses){draw();refresh();}});
 
 /* ---------- vẽ ---------- */
+const noAuto=()=>st.route.tab==="vong"||st.route.tab==="sao"; // tab có ô nhập: không tự làm mới
 function topBar(){
  return`<div class="top"><div class="logo" aria-hidden="true">📊</div><div><h1>Theo dõi lớp · Tiếng Anh 6</h1><div class="mut small">Trang riêng của chị · ${h((sesGet()||{}).email||"")}</div></div><div class="sp"></div>
- <span id="upd" class="mut">${st.updated?"Cập nhật lúc "+fmtT.format(st.updated)+(st.route.tab==="vong"?" · tab này không tự làm mới":" · tự làm mới mỗi 60 giây"):"Đang tải…"}</span>
+ <span id="upd" class="mut">${st.updated?"Cập nhật lúc "+fmtT.format(st.updated)+(noAuto()?" · tab này không tự làm mới":" · tự làm mới mỗi 60 giây"):"Đang tải…"}</span>
  <button id="btnRef" data-act="refresh">↻ Làm mới</button><button data-act="csvClass">⬇ CSV cả lớp</button><button data-act="logout">Đăng xuất</button></div>
- <div class="tabs"><button data-act="tab" data-t="" class="${st.route.tab!=="vong"?"on":""}">📊 Theo dõi lớp</button><button data-act="tab" data-t="vong" class="${st.route.tab==="vong"?"on":""}">🗓 Vòng học tuần</button></div>
+ <div class="tabs"><button data-act="tab" data-t="" class="${!st.route.tab?"on":""}">📊 Theo dõi lớp</button><button data-act="tab" data-t="vong" class="${st.route.tab==="vong"?"on":""}">🗓 Vòng học tuần</button><button data-act="tab" data-t="sao" class="${st.route.tab==="sao"?"on":""}">⭐ Sao &amp; mục tiêu</button></div>
  ${st.err?`<div class="banner err">${h(st.err)}</div>`:""}`;
 }
 function draw(){
@@ -273,32 +277,16 @@ function draw(){
  const open=new Set([...app.querySelectorAll("details[id]")].filter(x=>x.open).map(x=>x.id)),sc={};
  app.querySelectorAll(".scroll[id]").forEach(x=>sc[x.id]=x.scrollTop);
  const keep={};app.querySelectorAll("[data-keep][id]").forEach(x=>keep[x.id]=x.type==="checkbox"?x.checked:x.value);
- app.innerHTML=topBar()+(st.route.em?detailHTML():st.route.tab==="vong"?vongHTML():overviewHTML());
+ app.innerHTML=topBar()+(st.route.em?detailHTML():st.route.tab==="vong"?vongHTML():st.route.tab==="sao"?saoHTML():overviewHTML());
  Object.keys(keep).forEach(id=>{const x=document.getElementById(id);if(x){if(x.type==="checkbox")x.checked=keep[id];else x.value=keep[id];}});
  open.forEach(id=>{const x=document.getElementById(id);if(x)x.open=true;});
  Object.keys(sc).forEach(id=>{const x=document.getElementById(id);if(x)x.scrollTop=sc[id];});
  if(st.route.em)bindDetail();
 }
-function goalHTML(){
- const g=st.goal;if(!g)return"";
- const mem=members(),tot=mem.reduce((s,r)=>s+(+r.earned_month||0),0),tgt=+g.stars_target||300,smin=+g.score_min||8;
- const reach=mem.filter(r=>r.score!=null&&+r.score>=smin).length,need=Math.min(mem.length,+g.score_need||mem.length);
- const dl=g.deadline||"",left=dl?Math.max(0,Math.round((new Date(dl+"T12:00:00Z")-new Date(todayVN()+"T12:00:00Z"))/86400000)+1):null;
- const per=tot>=tgt||!left?0:Math.ceil((tgt-tot)/left);
- const thisMonth=todayVN().slice(0,7)===g.month;
- return`<div class="card goal"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${h(g.emoji||"🎯")} ${h(g.title||"Mục tiêu chung cả lớp")}</h2>
- <span class="mut">Hạn ${h(dm(dl))}${left!=null?` · còn ${left} ngày`:""}${!thisMonth?" · <b>(số sao dưới đây là tháng này, mục tiêu là tháng "+h(g.month)+")</b>":""}</span></div>
- <div class="grid" style="margin-top:10px">
- <div><b>Sao cả lớp kiếm trong tháng: ${num(tot)} / ${num(tgt)} ★</b>${tot>=tgt?' <span class="chip grn">Đạt</span>':""}<div class="bar"><i style="width:${Math.min(100,100*tot/tgt)}%"></i></div>
-  <div class="mut small">${tot>=tgt?"Đã đủ sao.":`Mỗi ngày cả lớp cần thêm khoảng ${per} ★.`} Từng em: ${mem.map(r=>`${h(r.student_code)} ${signed(+r.earned_month||0)}`).join(" · ")}</div></div>
- <div><b>Số bạn có điểm dự đoán ≥ ${score(smin)}: ${reach} / cần ${need}</b>${reach>=need?' <span class="chip grn">Đạt</span>':""}<div class="bar"><i style="width:${need?Math.min(100,100*reach/need):0}%"></i></div>
-  <div class="mut small">${mem.map(r=>`${h(r.student_code)} ${r.score==null?"chưa có":score(r.score)}`).join(" · ")}</div></div></div>
- <div class="mut small" style="margin-top:8px">Sao tháng = sao kiếm trên web (gồm cả bị trừ vì quên), không tính sao trên lớp, sao chị chỉnh tay, không trừ khi đổi quà. Điểm = điểm dự đoán mới nhất của em.</div></div>`;
-}
 function overviewHTML(){
  const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
  const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
- return goalHTML()+stuckHTML(mem)+
+ return classGoalHTML()+stuckHTML(mem)+
  `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
  <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
  <div class="grid2">${mem.map(cardHTML).join("")}</div>
@@ -825,11 +813,256 @@ function loopActM2(a,b){
   if(!txt){say("notes",false,`Chị gõ nội dung ghi chú cho ${c} trước rồi bấm Lưu.`);return draw();}
   return doAct(b,"notes",async()=>{await rpc("anh_add_observation",{p_code:c,p_kind:k.value,p_text:txt,p_session:null});t.value="";return`Đã lưu ghi chú cho ${c}.`;});}
  if(a==="export")return doExport(b);
+ if(typeof saoAct==="function")return saoAct(a,b);
 }
 function loopChangeM2(e){
  const x=e.target;
  if(x.id==="paperSes"){paperPick(x.value);return doAct(null,"paper",async()=>null);}
  if(x.id==="mxAll"){pp.mxAll=x.checked;return draw();}
+ if(typeof saoChange==="function")saoChange(e);
+}
+
+/* ============ Bản 3: luật sao, mục tiêu, sao trong tuần (T027_v3 §5, §3) ============
+   Tab "⭐ Sao & mục tiêu" (#tab=sao). Đọc reward_rules, app_settings, rules_edits, v_anh_star_week, v_anh_goals_chi (migration 184);
+   ghi qua anh_set_rule, anh_set_setting, anh_grant_mock. Mọi số lấy từ server, không viết cứng. Tab này không tự làm mới. */
+const KIND={ // [nhãn ngắn, khi nào được, giới hạn]
+ diag:["Bài dò","Làm xong bài dò","Một lần"],
+ clc:["Bộ CLC","Làm xong bộ nâng cao CLC","Một lần"],
+ mission:["Nhiệm vụ","Xong nhiệm vụ hôm nay (đủ câu kiểm, ≥ 8 câu luyện hoặc ≥ 8 phút, < 20% làm vội)","1 lần/ngày"],
+ mission_week:["Đủ tuần","Xong nhiệm vụ ở ≥ 4 ngày khác nhau trong tuần (T2–CN)","1 lần/tuần"],
+ exam_set_rec:["Bộ gợi ý","Xong một bộ đề gợi ý, sau khi xong nhiệm vụ, ≥ 70% câu chưa từng gặp","Theo trần ngày"],
+ exam_set_free:["Bộ tự chọn","Xong một bộ đề em tự chọn, cùng điều kiện như bộ gợi ý","Theo trần ngày"],
+ exam_set:["Bộ đề (cũ)","Mã web gửi khi xin sao bộ đề; server tự đổi thành bộ gợi ý / tự chọn","—"],
+ exam_set_bonus:["Thưởng ≥ 80%","Thưởng bộ đề đúng ≥ 80%: đã bỏ, để 0","—"],
+ review:["Ôn","Làm câu ôn đúng hạn trong phần câu kiểm, đúng hay sai đều được","Theo trần ngày"],
+ paper_home:["Bài viết","Chị bấm \"Đã nhận bài viết\"","1 lần/ngày"],
+ paper_exit:["Phiếu cuối","Phiếu cuối buổi đúng ≥ 2/3 số câu","1 lần/buổi"],
+ paper_level2:["Mức 2","Một mục lần đầu lên mức 2 trên giấy","1 lần/mục"],
+ paper_level3:["Mức 3","Một mục lần đầu lên mức 3 trên giấy","1 lần/mục"],
+ paper_mock:["Thi thử","Chị bấm \"Đã làm đủ đề thi thử\"","1 lần/buổi thi thử"],
+ kp_mastered:["Thạo web","Thạo trên web: vẫn ghi, không cho sao","—"],
+ lapse:["Quên","Quên khi ôn: không trừ sao, mục quay lại phần luyện","—"],
+ rate_change:["Đổi tỉ giá","Nhân đôi số dư cũ khi đổi tỉ giá (tự tính, một lần)","Một lần"],
+ class_start:["Sao đầu kỳ","Chị nhập tay, có lý do","—"],class_adjust:["Chị chỉnh","Chị cộng/trừ tay, có lý do","—"]};
+const KORDER=Object.keys(KIND);
+const KGRP={mission:"Nhiệm vụ",mission_week:"Nhiệm vụ",exam_set_rec:"Bộ đề",exam_set_free:"Bộ đề",exam_set:"Bộ đề",exam_set_bonus:"Bộ đề",review:"Ôn",
+ paper_home:"Giấy",paper_exit:"Giấy",paper_level2:"Giấy",paper_level3:"Giấy",paper_mock:"Giấy"};
+const EXAM_K=new Set(["exam_set_rec","exam_set_free","exam_set","exam_set_bonus"]),CAP_K=new Set(["exam_set_rec","exam_set_free","review"]);
+const WEB_K=new Set(["diag","clc","mission","mission_week","exam_set_rec","exam_set_free","exam_set","exam_set_bonus","review","kp_mastered","lapse"]);
+const SKEY={daily_cap:"Trần sao luyện đề mỗi ngày (bộ đề + ôn)",star_vnd:"Tỉ giá: 1 sao = … đồng",week_goals:"Mục tiêu tuần của từng em",class_goal:"Mục tiêu lớp: đi ăn lẩu",exam_weights:"Trọng số dạng đề trong đề thi (để chọn bộ gợi ý)"};
+const SUB={mission_days:"Số ngày xong nhiệm vụ",mission:"Số ngày xong nhiệm vụ",home:"Số bài viết giấy",paper_home:"Số bài viết giấy",kp_up:"Số mục lên mức ≥ 2 trong tuần",
+ per_student_l2:"Mỗi em: số mục mức ≥ 2",class_l3:"Cả lớp: số mục mức 3",deadline:"Hạn"};
+const so={week:0,ses:null};
+const editable=v=>typeof v==="number"||isoDate(v)||(typeof v==="string"&&v.trim()!==""&&isFinite(+v));
+const isoDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+const kLabel=k=>(KIND[k]||[k])[0];
+function weekStartOf(ymd){const d=new Date(ymd+"T12:00:00Z");return addDays(ymd,-((d.getUTCDay()+6)%7));}
+function daysLeft(dl){return dl?Math.max(0,Math.round((new Date(String(dl).slice(0,10)+"T12:00:00Z")-new Date(todayVN()+"T12:00:00Z"))/86400000)):null;}
+const soft=p=>p.catch(e=>{if(e&&e.code==="not_logged_in")throw e;return{__err:e};});
+const bad=x=>x&&!Array.isArray(x)&&x.__err;
+function missText(x){const c=String(x.__err&&x.__err.code||"");
+ return/does not exist|Could not find|PGRST20[25]|42P01|42883/i.test(c)?"Máy chủ chưa có phần này (cần chạy migration 184 luật sao bản 3). Chị báo người làm web.":loopErr(x.__err);}
+
+/* --- mục tiêu: chuẩn hoá dòng v_anh_goals_chi (mỗi em một dòng; số cả lớp nằm ở cột class_* hoặc một dòng student_code rỗng) --- */
+function goalsOf(rows,ws){
+ if(!Array.isArray(rows))return null;
+ const g=st.settings&&st.settings.class_goal||{};
+ let R=rows;if(ws&&R.some(r=>r.week_start))R=R.filter(r=>!r.week_start||String(r.week_start).slice(0,10)===ws);
+ const cls=R.find(r=>!r.student_code)||R.find(r=>r.class_l3!=null)||{};
+ const codes=new Set(members().map(r=>r.student_code));
+ const stu=R.filter(r=>r.student_code&&codes.has(r.student_code)).sort((a,b)=>a.student_code.localeCompare(b.student_code));
+ const per=+(cls.per_student_l2!=null?cls.per_student_l2:stu[0]&&stu[0].per_student_l2!=null?stu[0].per_student_l2:g.per_student_l2)||6;
+ const l3t=+(cls.class_l3_target!=null?cls.class_l3_target:g.class_l3)||8;
+ const dl=String(cls.deadline||g.deadline||"").slice(0,10);
+ const l3=cls.class_l3!=null?+cls.class_l3:null;
+ return{stu,per,l3,l3t,dl,ok:stu.filter(r=>+r.l2_count>=per).length};
+}
+function bar(v,t){return`<div class="bar"><i style="width:${t?Math.min(100,100*(+v||0)/t):0}%"></i></div>`;}
+/* thẻ trên tab Theo dõi lớp (thay mục tiêu 300★ cũ) */
+function classGoalHTML(){
+ const G=goalsOf(st.goals);
+ if(!G)return`<div class="card goal" id="classGoal"><h2 style="margin:0">🍲 Mục tiêu lớp: đi ăn lẩu</h2><div class="mut small" style="margin-top:6px">${st.goalsErr?h(missText(st.goalsErr)):"Đang tải…"}</div></div>`;
+ const left=daysLeft(G.dl),n=G.stu.length;
+ return`<div class="card goal" id="classGoal"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0">🍲 Mục tiêu lớp: đi ăn lẩu</h2>
+ <span class="mut">${G.dl?`Hạn ${h(dm(G.dl))}${left!=null?` · còn ${left} ngày`:""}`:""}</span></div>
+ <div class="grid" style="margin-top:10px">
+ <div><b>Cả lớp có mục mức 3: ${G.l3==null?"—":G.l3} / ${G.l3t}</b>${G.l3>=G.l3t?' <span class="chip grn">Đạt</span>':""}${bar(G.l3,G.l3t)}
+  <div class="mut small">Cộng số mục mức 3 của cả lớp.</div></div>
+ <div><b>Số bạn đủ ${G.per} mục mức ≥ 2: ${G.ok} / ${n}</b>${n&&G.ok>=n?' <span class="chip grn">Đạt</span>':""}${bar(G.ok,n)}
+  <div class="mut small">${G.stu.map(r=>`<span data-gl="${h(r.student_code)}">${h(r.student_code)} ${+r.l2_count||0}/${G.per}</span>`).join(" · ")}</div></div></div>
+ <div class="mut small" style="margin-top:8px">Mức lấy từ bài giấy không lý thuyết và câu kiểm đầu nhiệm vụ (bảng Mức thạo). Em chỉ thấy số của mình và số chung của lớp; số từng em ở đây chỉ chị thấy. Xem thêm ở tab ⭐ Sao &amp; mục tiêu.</div></div>`;
+}
+
+async function loadSao(){
+ const ws=addDays(weekStartOf(todayVN()),7*so.week),we=addDays(ws,6),t0=encodeURIComponent(ws+"T00:00:00+07:00"),t1=encodeURIComponent(addDays(we,1)+"T00:00:00+07:00");
+ const [rules,sets,edits,sw,goals,sessions,mock,capLed]=await Promise.all([
+  soft(get("reward_rules?select=*&app=eq.anh6-hk1&order=kind")),
+  soft(get("app_settings?select=key,value&app=eq.anh6-hk1&key=in.(daily_cap,star_vnd,week_goals,class_goal,exam_weights,rules_version)")),
+  soft(get("rules_edits?select=*&order=at.desc&limit=40")),
+  soft(getAll(`v_anh_star_week?select=*&week_start=eq.${ws}`)),
+  soft(getAll("v_anh_goals_chi?select=*")),
+  soft(get("class_sessions?select=id,held_on,title&app=eq.anh6-hk1&order=held_on.desc,id.desc")),
+  soft(getAll("star_ledger?select=student_code,reason_key,delta&app=eq.anh6-hk1&kind=eq.paper_mock")),
+  soft(getAll(`star_ledger?select=student_code,created_at,kind,delta&app=eq.anh6-hk1&kind=in.(exam_set_rec,exam_set_free,review,paper_level2)&created_at=gte.${t0}&created_at=lt.${t1}`))]);
+ const S={};if(!bad(sets))sets.forEach(x=>S[x.key]=x.value);
+ if(!bad(sessions)&&(!so.ses||!sessions.some(s=>s.id===so.ses)))so.ses=sessions[0]?sessions[0].id:null;
+ st.sao={ws,we,rules,sets:bad(sets)?sets:S,edits,sw,goals,sessions,mock,capLed};
+ if(!bad(goals)){st.goals=goals;st.goalsErr=null;}
+}
+function saoHTML(){
+ const Z=st.sao;if(!Z)return`<div class="mut" style="padding:30px 0">Đang tải dữ liệu sao…</div>`;
+ const J=[["sGoals","Mục tiêu"],["sWeek","Sao trong tuần"],["sMock","Thi thử"],["sRules","Luật sao"],["sSet","Trần, tỉ giá, mốc"],["sEdits","Lịch sử sửa luật"]];
+ return`<div class="sec-sub" style="margin-top:10px">${J.map(([i,t])=>`<button class="link" data-act="jump" data-to="${i}">${t}</button>`).join(" · ")}</div>`+
+  goalsHTML()+weekHTML()+mockHTML()+rulesHTML()+settingsHTML()+editsHTML();
+}
+function weekNav(){
+ const Z=st.sao;
+ return`<button data-act="wkNav" data-d="-1">← Tuần trước</button><button data-act="wkNav" data-d="1" ${so.week>=0?"disabled":""}>Tuần sau →</button>${so.week?'<button data-act="wkNav" data-d="0">Về tuần này</button>':""}
+ <b>Tuần ${h(dm(Z.ws))} – ${h(dm(Z.we))}${so.week===0?" (tuần này)":""}</b>`;
+}
+/* 5.3 Mục tiêu */
+function goalsHTML(){
+ const Z=st.sao;
+ if(bad(Z.goals))return`<h2>Mục tiêu</h2><div class="card" id="sGoals"><div class="banner err">${h(missText(Z.goals))}</div></div>`;
+ const G=goalsOf(Z.goals,Z.ws),wg=(bad(Z.sets)?{}:Z.sets.week_goals)||{};
+ const hasWeek=G.stu.some(r=>!r.week_start||String(r.week_start).slice(0,10)===Z.ws);
+ const cell=(v,t)=>{v=+v||0;t=+t||0;return`<td class="n"><b>${v}</b> / ${t}${t&&v>=t?' <span class="chip grn">✓</span>':""}${bar(v,t)}</td>`;};
+ const left=daysLeft(G.dl);
+ return`<h2>Mục tiêu</h2><div class="card" id="sGoals">
+ <h3>Mục tiêu tuần của từng em <span class="mut small" style="font-weight:500">· tuần ${h(dm(Z.ws))} – ${h(dm(Z.we))}${so.week!==0?" (bảng mục tiêu chỉ có tuần này; đổi tuần ở phần Sao trong tuần)":""}</span></h3>
+ ${G.stu.length&&hasWeek&&so.week===0?`<table class="dt" id="goalWeek"><tr><th>Em</th><th class="n">Xong nhiệm vụ</th><th class="n">Nộp bài viết</th><th class="n">Mục lên mức ≥ 2 trong tuần</th><th>Huy hiệu tuần</th><th class="n">Mục mức ≥ 2 (mục tiêu lớp)</th></tr>
+ ${G.stu.map(r=>`<tr data-goal="${h(r.student_code)}"><td><b>${h(r.student_code)}</b></td>${cell(r.mission_days,r.mission_target)}${cell(r.home,r.home_target)}${cell(r.kp_up,r.kp_up_target)}
+  <td>${r.week_done?'<span class="chip grn">🏅 Đủ cả 3</span>':'<span class="mut small">chưa</span>'}</td>${cell(r.l2_count,G.per)}</tr>`).join("")}</table>`
+ :`<div class="mut">${so.week!==0?"Chị bấm \"Về tuần này\" ở phần Sao trong tuần để xem mục tiêu tuần này.":"Chưa có dữ liệu mục tiêu tuần."}</div>`}
+ <h3 style="margin-top:18px">🍲 Mục tiêu lớp: đi ăn lẩu ${G.dl?`<span class="mut small" style="font-weight:500">· hạn ${h(dm(G.dl))}${left!=null?`, còn ${left} ngày`:""}</span>`:""}</h3>
+ <div class="kv"><span>Cả lớp có mục mức 3</span><b data-cl="l3">${G.l3==null?"—":G.l3} / ${G.l3t}${G.l3>=G.l3t?" ✓":""}</b></div>
+ <div class="kv"><span>Số bạn đủ ${G.per} mục mức ≥ 2</span><b data-cl="ok">${G.ok} / ${G.stu.length}${G.stu.length&&G.ok>=G.stu.length?" ✓":""}</b></div>
+ <div class="mut small" style="margin-top:6px">Mốc tuần hiện tại: ${Object.keys(wg).map(k=>`${h(SUB[k]||k)} ${h(wg[k])}`).join(" · ")||"—"}. Sửa mốc ở phần "Trần, tỉ giá, mốc" bên dưới.</div></div>`;
+}
+/* 5.4 Sao trong tuần */
+function runs(a){const o=[];a.forEach(x=>{if(o.length&&o[o.length-1][0]===x)o[o.length-1][1]++;else o.push([x,1]);});return o;}
+function weekHTML(){
+ const Z=st.sao;
+ if(bad(Z.sw))return`<h2>Sao trong tuần</h2><div class="card" id="sWeek"><div class="sec-sub">${weekNav()}</div><div class="banner err">${h(missText(Z.sw))}</div></div>`;
+ const mem=members(),codes=new Set(mem.map(r=>r.student_code)),rows=Z.sw.filter(r=>codes.has(r.student_code));
+ const by={};rows.forEach(r=>{(by[r.student_code]=by[r.student_code]||{})[r.kind]={n:+r.n||0,s:+r.stars||0};});
+ const ks=[...new Set(rows.map(r=>r.kind))].sort((a,b)=>{const i=KORDER.indexOf(a),j=KORDER.indexOf(b);return(i<0?99:i)-(j<0?99:j)||a.localeCompare(b);});
+ const cap=+(bad(Z.sets)?0:Z.sets.daily_cap)||0;
+ // §8: ngày chạm trần luyện đề trong tuần, và số mục lên mức 2 trong tuần
+ const capDays={},l2={};if(!bad(Z.capLed))Z.capLed.forEach(x=>{if(x.kind==="paper_level2"){l2[x.student_code]=(l2[x.student_code]||0)+1;return;}
+  const k=x.student_code+"|"+dayVN(x.created_at);capDays[k]=(capDays[k]||0)+(+x.delta||0);});
+ const capHit=c=>cap?Object.keys(capDays).filter(k=>k.startsWith(c+"|")&&capDays[k]>=cap).length:0;
+ const sum=(c,f)=>ks.filter(f).reduce((a,k)=>a+((by[c]||{})[k]||{s:0}).s,0);
+ const tot={};ks.forEach(k=>tot[k]=mem.reduce((a,r)=>a+((by[r.student_code]||{})[k]||{s:0}).s,0));
+ const share=(e,w)=>w>0?e/w:0;
+ const line=(c,lab,get,isTot)=>{const all=ks.reduce((a,k)=>a+get(k).s,0),web=ks.filter(k=>WEB_K.has(k)).reduce((a,k)=>a+get(k).s,0),ex=ks.filter(k=>EXAM_K.has(k)).reduce((a,k)=>a+get(k).s,0),sh=share(ex,web);
+  const flags=[];if(web>0&&sh>.6)flags.push(`<span class="chip red" data-flag="exam">Bộ đề ${Math.round(sh*100)}% sao web (&gt; 60%)</span>`);
+  if(!isTot){const hit=capHit(c);if(hit&&!l2[c])flags.push(`<span class="chip yel" data-flag="cap">Chạm trần ${hit} ngày, chưa có mục nào lên mức 2</span>`);}
+  return`<tr data-sw="${h(c)}"${isTot?' style="background:#F7F8FE"':""}><td><b>${h(lab)}</b></td>${ks.map(k=>{const x=get(k);return`<td class="c" data-k="${h(k)}" data-tip="${h(lab+" · "+kLabel(k)+": "+x.n+" lần, "+signed(x.s)+" ★")}">${x.n||x.s?signed(x.s):'<span class="mut">·</span>'}${x.n?`<div class="mut small">${x.n} lần</div>`:""}</td>`;}).join("")}
+  <td class="c"><b>${signed(all)}</b></td><td class="c">${signed(web)}</td><td class="c" data-share="${Math.round(sh*100)}">${web>0?Math.round(sh*100)+"%":"—"}</td><td>${flags.join(" ")}</td></tr>`;};
+ const grp=ks.map(k=>KGRP[k]||"Khác");
+ return`<h2>Sao trong tuần</h2><div class="card" id="sWeek"><div class="sec-sub">${weekNav()}</div>
+ <div class="mut small">Mỗi ô: tổng sao của loại đó trong tuần (T2–CN, giờ VN) và số lần. "Sao web" = sao kiếm trên web (nhiệm vụ, bộ đề, ôn, bài dò…), không tính giấy và sao chị chỉnh tay. Cờ đỏ khi sao bộ đề &gt; 60% sao web; cờ vàng khi em chạm trần ${cap||"…"} sao luyện đề mà trong tuần chưa có mục nào lên mức 2 (cần xem lại luật, spec §8).</div>
+ ${ks.length?`<div class="scroll" style="margin-top:8px"><table class="dt mx"><tr><th></th>${runs(grp).map(([g,n])=>`<th colspan="${n}" style="text-align:center">${h(g)}</th>`).join("")}<th colspan="4"></th></tr>
+ <tr><th>Em</th>${ks.map(k=>`<th style="text-align:center" data-tip="${h((KIND[k]||[k,k])[1])}">${h(kLabel(k))}</th>`).join("")}<th style="text-align:center">Tổng</th><th style="text-align:center">Sao web</th><th style="text-align:center">Bộ đề / web</th><th></th></tr>
+ ${mem.map(r=>line(r.student_code,r.student_code,k=>(by[r.student_code]||{})[k]||{n:0,s:0})).join("")}
+ ${line("lop","Cả lớp",k=>({s:tot[k],n:mem.reduce((a,r)=>a+((by[r.student_code]||{})[k]||{n:0}).n,0)}),true)}</table></div>`
+ :'<div class="mut" style="margin-top:8px">Tuần này chưa có sao nào.</div>'}</div>`;
+}
+/* 5.2 Thi thử */
+function mockHTML(){
+ const Z=st.sao;
+ if(bad(Z.sessions))return`<h2>Thi thử</h2><div class="card" id="sMock"><div class="banner err">${h(missText(Z.sessions))}</div></div>`;
+ const rule=!bad(Z.rules)&&Z.rules.find(r=>r.kind==="paper_mock"),got={};
+ if(!bad(Z.mock))Z.mock.forEach(x=>got[x.student_code+"|"+x.reason_key]=x.delta);
+ const sel=`<label class="small" style="font-weight:700">Buổi <select id="mockSes">${Z.sessions.map(s=>`<option value="${h(s.id)}" ${s.id===so.ses?"selected":""}>${h(dm(String(s.held_on).slice(0,10)))} · ${h(s.title||s.id)}</option>`).join("")}</select></label>`;
+ return`<h2>Thi thử</h2><div class="card" id="sMock">
+ <div class="mut small">Khi em làm đủ đề thi thử trong buổi, chị bấm nút của em đó (+${rule?rule.amount:"…"} ★, mỗi em một lần mỗi buổi). Bài viết ở nhà: nút "Đã nhận bài viết" ở tab Vòng học tuần › Hằng ngày.</div>
+ ${Z.sessions.length?`<div class="sec-sub" style="margin-top:8px">${sel}</div>${msgHTML("mock")}
+ <div class="acts">${members().map(r=>{const k=r.student_code+"|mock:"+so.ses,c=h(r.student_code);
+  return k in got?`<span class="chip grn" data-mock="${c}">✓ ${c} đã ghi thi thử (${signed(+got[k])} ★)</span>`:`<button data-act="mock" data-c="${c}" data-mock="${c}">${c} · Đã làm đủ đề thi thử</button>`;}).join("")}</div>`
+ :`<div class="mut" style="margin-top:8px">Chưa có buổi học nào trong hệ thống. Chị nhập file bài giấy của buổi (tab Vòng học tuần) trước.</div>${msgHTML("mock")}`}</div>`;
+}
+/* 5.1 Luật sao */
+function rulesHTML(){
+ const Z=st.sao;
+ if(bad(Z.rules))return`<h2>Luật sao</h2><div class="card" id="sRules"><div class="banner err">${h(missText(Z.rules))}</div></div>`;
+ const R=Z.rules.slice().sort((a,b)=>{const i=KORDER.indexOf(a.kind),j=KORDER.indexOf(b.kind);return(i<0?99:i)-(j<0?99:j)||a.kind.localeCompare(b.kind);});
+ return`<h2>Luật sao</h2><div class="card" id="sRules">
+ <div class="mut small">Số sao server trả cho từng việc. Đổi số rồi bấm Lưu: áp dụng ngay cho lần xin sao sau, chữ trên web em đổi theo. Sao đã cộng không đổi. Màn "luật mới" của em không hiện lại khi chị sửa số.</div>${msgHTML("rules")}
+ <table class="dt" style="margin-top:8px"><tr><th>Loại</th><th>Khi nào được</th><th>Giới hạn</th><th>Tính vào trần ngày</th><th class="n">Sao</th><th></th></tr>
+ ${R.map(r=>{const k=h(r.kind),info=KIND[r.kind]||[r.kind,"(loại chưa có mô tả)","—"],ro=r.kind==="rate_change";
+  return`<tr data-rule="${k}"><td><b>${h(info[0])}</b><div class="mut small">${k}</div></td><td class="qcell">${h(info[1])}</td><td>${h(info[2])}</td><td>${r.daily_capped?"Có":"Không"}</td>
+  <td class="n">${ro?`<span class="mut small">tự tính</span>`:`<input type="number" step="1" id="rule-${k}" data-keep value="${h(r.amount)}" style="width:76px;text-align:right">`}</td>
+  <td>${ro?"":`<button data-act="ruleSave" data-k="${k}">Lưu</button>`}</td></tr>`;}).join("")}</table></div>`;
+}
+function setInput(key,k,v){
+ const id=`sv-${key}-${k}`;
+ return isoDate(v)?`<input type="date" id="${h(id)}" data-keep value="${h(v)}">`:`<input type="number" step="any" min="0" id="${h(id)}" data-keep value="${h(v)}" style="width:90px;text-align:right">`;
+}
+function settingsHTML(){
+ const Z=st.sao;
+ if(bad(Z.sets))return`<h2>Trần, tỉ giá, mốc</h2><div class="card" id="sSet"><div class="banner err">${h(missText(Z.sets))}</div></div>`;
+ const S=Z.sets,one=k=>`<div class="kv" data-set="${k}" style="align-items:center;gap:10px"><span>${h(SKEY[k])}</span><span>${S[k]==null?'<span class="mut small">chưa có</span>':`${setInput(k,"v",S[k])} <button data-act="setSave" data-k="${k}">Lưu</button>`}</span></div>`;
+ const obj=k=>{const v=S[k];if(!v||typeof v!=="object")return`<div data-set="${k}"><h3 style="margin-top:14px">${h(SKEY[k])}</h3><span class="mut small">chưa có</span></div>`;
+  return`<div data-set="${k}"><h3 style="margin-top:14px">${h(SKEY[k])}</h3><div class="acts">${Object.keys(v).filter(x=>editable(v[x])).map(x=>`<label class="small">${h(SUB[x]||x)} ${setInput(k,x,v[x])}</label>`).join("")}<button data-act="setSave" data-k="${k}">Lưu</button></div></div>`;};
+ const W=S.exam_weights&&typeof S.exam_weights==="object"?S.exam_weights:null;
+ const wl=W?Object.keys(W).sort((a,b)=>(+W[b]-+W[a])||a.localeCompare(b)):[];
+ return`<h2>Trần, tỉ giá, mốc</h2><div class="card" id="sSet">${msgHTML("set")}
+ ${one("daily_cap")}${one("star_vnd")}
+ <div class="mut small">Đổi tỉ giá ở đây chỉ đổi số đồng của một sao: không nhân lại sao cũ của em, không tự tính lại giá quà. Chị hỏi người làm web trước khi đổi.</div>
+ ${obj("week_goals")}${obj("class_goal")}
+ <div data-set="exam_weights"><h3 style="margin-top:14px">${h(SKEY.exam_weights)}</h3>
+ <div class="mut small">Ưu tiên gợi ý = trọng số × (1 − tỉ lệ đúng ngay của em ở 20 câu mới gần nhất của dạng). Trọng số 0 = không bao giờ gợi ý dạng đó.</div>
+ ${W?`<table class="dt" style="margin-top:6px;width:auto"><tr><th>Dạng đề</th><th class="n">Trọng số</th></tr>${wl.map(x=>`<tr data-w="${h(x)}"><td>${h(skName(x))} <span class="mut small">${h(x)}</span></td><td class="n">${setInput("exam_weights",x,W[x])}</td></tr>`).join("")}</table>
+ <button data-act="setSave" data-k="exam_weights" style="margin-top:8px">Lưu trọng số</button>`:'<span class="mut small">chưa có</span>'}</div></div>`;
+}
+function editsHTML(){
+ const Z=st.sao;
+ if(bad(Z.edits))return`<h2>Lịch sử sửa luật</h2><div class="card" id="sEdits"><div class="banner err">${h(missText(Z.edits))}</div></div>`;
+ const fv=v=>{if(v==null)return"—";if(typeof v!=="object")return String(v);return Object.keys(v).map(k=>`${SUB[k]||k}: ${typeof v[k]==="object"?JSON.stringify(v[k]):v[k]}`).join(" · ");};
+ const what=w=>{const s=String(w||""),m=s.match(/^(rule|setting|kind|key)[:.](.+)$/);const k=m?m[2]:s;return KIND[k]?`Sao "${KIND[k][0]}" (${k})`:SKEY[k]?SKEY[k]:s;};
+ return`<h2>Lịch sử sửa luật <span class="mut small" style="font-weight:500">(40 lần gần nhất)</span></h2><div class="card" id="sEdits" style="padding:0"><div class="scroll" style="max-height:360px"><table class="dt"><tr><th>Lúc</th><th>Ai sửa</th><th>Sửa gì</th><th>Từ</th><th>Thành</th></tr>
+ ${Z.edits.map(e=>`<tr><td>${dt(e.at)}</td><td>${h(e.by_email||"—")}</td><td>${h(what(e.what))}</td><td class="qcell">${h(fv(e.from_value))}</td><td class="qcell"><b>${h(fv(e.to_value))}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">Chưa có lần sửa nào.</td></tr>'}</table></div></div>`;
+}
+async function saoDo(b,sec,fn){
+ if(b)b.disabled=true;
+ try{const m=await fn();if(m)say(sec,true,m);await loadSao();st.updated=new Date();}
+ catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));if(e.local)say(sec,false,e.local);else say(sec,false,/does not exist|Could not find|PGRST202/i.test(String(e.code))?missText({__err:e}):saoErr(e));}
+ draw();
+}
+function saoErr(e){const c=String(e&&e.code||"");
+ if(/bad_key|unknown_key|not_allowed/i.test(c))return"Khoá này không sửa được trên trang (máy chủ báo "+c+").";
+ if(/bad_amount|bad_value|invalid|check/i.test(c))return"Máy chủ không nhận giá trị này ("+c+"). Chị kiểm tra lại số rồi lưu lại.";
+ return loopErr(e);}
+function readSetting(k){
+ const old=st.sao.sets[k];
+ const num=(id,lab)=>{const el=document.getElementById(id),v=el?String(el.value).trim():"";const n=Number(v);
+  if(v===""||!isFinite(n)||n<0)throw{local:`Ô "${lab}" cần một số không âm.`};return n;};
+ if(old==null||typeof old!=="object"){const n=num(`sv-${k}-v`,SKEY[k]);if(!Number.isInteger(n)||n<=0)throw{local:`"${SKEY[k]}" cần một số nguyên lớn hơn 0.`};return n;}
+ const out={};Object.keys(old).forEach(x=>{const id=`sv-${k}-${x}`;
+  if(!editable(old[x])){out[x]=old[x];return;}
+  if(isoDate(old[x])){const v=(document.getElementById(id)||{}).value||"";if(!isoDate(v))throw{local:`Chị chọn ngày cho ô "${SUB[x]||x}".`};out[x]=v;}
+  else out[x]=num(id,SUB[x]||x);});
+ return out;
+}
+function saoAct(a,b){
+ if(a==="wkNav"){const d=+b.dataset.d;so.week=d===0?0:Math.min(0,so.week+d);return saoDo(b,"week",async()=>null);}
+ if(a==="ruleSave"){const k=b.dataset.k,el=document.getElementById("rule-"+k),r=st.sao.rules.find(x=>x.kind===k),v=el?String(el.value).trim():"",n=Number(v);
+  if(v===""||!Number.isInteger(n)){say("rules",false,`Ô sao của "${kLabel(k)}" cần một số nguyên.`);return draw();}
+  if(r&&+r.amount===n){say("rules",true,`"${kLabel(k)}" vẫn là ${n} ★, không có gì để lưu.`);return draw();}
+  return saoDo(b,"rules",async()=>{await rpc("anh_set_rule",{p_kind:k,p_amount:n});return`Đã đổi sao "${kLabel(k)}": ${r?r.amount:"?"} → ${n} ★. Áp dụng từ lần xin sao sau.`;});}
+ if(a==="setSave"){const k=b.dataset.k;let v;try{v=readSetting(k);}catch(e){say("set",false,e.local);return draw();}
+  if(JSON.stringify(v)===JSON.stringify(st.sao.sets[k])){say("set",true,`"${SKEY[k]}" không đổi, không có gì để lưu.`);return draw();}
+  if(k==="star_vnd"&&!confirm(`Đổi tỉ giá thành 1 sao = ${v}đ?\nSao cũ của các em không được nhân lại, giá quà không tự tính lại.`))return;
+  return saoDo(b,"set",async()=>{await rpc("anh_set_setting",{p_key:k,p_value:v});return`Đã lưu "${SKEY[k]}".`;});}
+ if(a==="mock"){const c=b.dataset.c,s=so.ses;
+  return saoDo(b,"mock",async()=>{const n=await rpc("anh_grant_mock",{p_code:c,p_session:s});
+   return n>0?`Đã ghi thi thử buổi ${s} của ${c}: +${n} ★.`:`Thi thử buổi ${s} của ${c} đã được ghi từ trước, không cộng thêm sao.`;});}
+}
+function saoChange(e){
+ const x=e.target;
+ if(x.id==="mockSes"){so.ses=x.value;return draw();}
 }
 
 /* ---------- màn đăng nhập / không phải chị ---------- */
@@ -864,9 +1097,9 @@ async function start(){
  catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));app.innerHTML=`<div class="banner err">${h(errText(e))}</div><button data-act="refresh" onclick="location.reload()">Thử lại</button>`;return;}
  if(ok!==true)return notTeacher();
  st.ses=sesGet();st.route=parseRoute();draw();await refresh();
- clearInterval(st.timer);st.timer=setInterval(()=>{if(!document.hidden&&st.route.tab!=="vong")refresh();},REFRESH_MS);
+ clearInterval(st.timer);st.timer=setInterval(()=>{if(!document.hidden&&!noAuto())refresh();},REFRESH_MS);
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st.ses&&st.updated&&st.route.tab!=="vong"&&Date.now()-st.updated>REFRESH_MS)refresh();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st.ses&&st.updated&&!noAuto()&&Date.now()-st.updated>REFRESH_MS)refresh();});
 window.CHI={st,refresh,alerts};
 app.addEventListener("change",loopChange);
 start();
