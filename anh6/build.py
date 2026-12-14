@@ -32,7 +32,7 @@ LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rule
 # bản 4 (14/12): mission.js = nhiệm vụ hôm nay 3 ô theo anh_today + luật đếm "chắc trên web"; v4.js (thay v3.js) = trang chủ,
 #   luật sao bản 4, sao chờ, màn luật mới; recheck.js ("Kiểm tra bài cũ") bỏ; item_kps.js = mục gắn cho câu đề (coordinator ghép)
 # dedup.js (10/12): ẩn câu lặp khỏi ITEMS (BYID giữ nguyên) — chi.html cũng ghép để tính giống bản em
-STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "kpmap.js", "item_kps.js", "engine.js", "rules.js", "stub_stars.js",
+STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "kpmap.js", "item_kps.js", "extra_items.js", "engine.js", "rules.js", "stub_stars.js",
               "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "wordfam_ui.js", "vocab_daily.js", "mission.js", "v4.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
@@ -99,7 +99,7 @@ def main():
         if page.count("/*@@CONFIG@@*/") != 1 or page.count("/*@@ENGINE@@*/") != 1:
             sys.exit("chi.html phải có đúng một chỗ /*@@CONFIG@@*/ và một chỗ /*@@ENGINE@@*/")
         page = page.replace("/*@@CONFIG@@*/", config_js(a.env)).replace(
-            "/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js") + read("content2.js") + read("wordfam_kp.js") + read("wordfam.js") + read("vocab_kp.js") + read("vocab_pas_a.js") + read("vocab_pas_b.js") + read("items_tail.js") + read("dedup.js") + read("kpmap.js") + read("engine.js"))
+            "/*@@ENGINE@@*/", read("content.js") + read("stub_notes.js") + read("content2.js") + read("wordfam_kp.js") + read("wordfam.js") + read("vocab_kp.js") + read("vocab_pas_a.js") + read("vocab_pas_b.js") + read("items_tail.js") + read("dedup.js") + read("kpmap.js") + read("engine.js") + read("extra_items.js"))
         bad = [s for s in ("service_role", "sb_secret", "paper_07_12", "Ẩu có hệ thống") if s in page]
         if bad:
             sys.exit(f"chi.html chứa chuỗi cấm: {bad}")

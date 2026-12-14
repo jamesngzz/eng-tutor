@@ -322,11 +322,13 @@ async function anh6Start(){
  if(!lsGet(AUTHKEY,null))return loginScreen();
  SYNC.on=true;SYNC.sid=uuid();SYNC.q=lsGet(QKEY,[]);
  let boot=null,srvState=null;
- try{boot=await rpc("anh_boot",{p_token:SYNC.token});srvState=await rpc("anh_load_state",{p_token:SYNC.token});}
+ const xp=typeof xiLoad==="function"?xiLoad():Promise.resolve(0); // câu chị nhập thêm (M2 §6): nạp song song, xong trước khi dựng trang chủ; lỗi thì bỏ qua
+ try{boot=await rpc("anh_boot",{p_token:SYNC.token});srvState=await rpc("anh_load_state",{p_token:SYNC.token});await xp;}
  catch(e){
   if(e.code==="not_logged_in"||e.code==="not_student"){SYNC.on=false;lsSet(AUTHKEY,null);return loginScreen(ERR_VI[e.code]);}
   const cached=lsGet(SRVKEY,null);
   if(!cached||!S||S.code!==cached.code)return bootMsg(`<b>Chưa kết nối được máy chủ.</b><div class="mut">Em kiểm tra mạng (wifi hoặc 4G) rồi bấm Thử lại.</div><button class="pri big" style="margin-top:10px" onclick="location.reload()">Thử lại</button>`);
+  await xp;
   SYNC.srv=cached;SYNC.code=cached.code;  // mất mạng: làm tiếp trên máy, có mạng thì tự gửi
   applySrv();SYNC.prev={nick:S.nick,where:S.where,clc:!!S.clc,flags:(S.flags||[]).length};
   emit("open",{ua:navigator.userAgent,viewport:innerWidth+"x"+innerHeight,clc:!!S.clc,where:S.where,offline:true});

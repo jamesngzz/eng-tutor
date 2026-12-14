@@ -863,3 +863,38 @@ Theo `t027-v2/V4_CONTRACT.md` (ưu tiên) + `T027_v4_HAI_TRU.md` §1, §3, §5, 
 - Chưa làm: hàng luyện chỉ hiện các em có trong view (186 lọc `class_goal.members` + A6-99); không có nút cho chị xoá cờ "cần chị giảng" (contract không có hàm); "Thạo / ôn (cũ)" vẫn đọc bài lưu (state) như trước.
 - Kết quả 14/12 (sau khi gộp v4 có 186 + item_kps.js thật): `pytest anh6/tests` 138 xanh, 1 bỏ qua (test_chi_v4, do agent trang chị đặt). Golden xanh. e2e A6-99 (`test_v4_online.py`) xanh trên DB local có 186, dọn dòng sao/event/kế hoạch do test sinh. Lưu ý: test trang chị xem A6-99 để lại `plan:<ngày>` / `rec:<ngày>` của A6-99 (đã xoá tay).
 - **Cần server:** đọc `item_t` thay `t` trong `anh__kp_state` (xem trên); sync.js gặp lỗi 400 ở `anh_log_events` thì thử lại mãi (một event hỏng làm kẹt cả hàng chờ) — nên xử lý ở bản sau.
+
+## M2 §6 · Nhập câu mới (agent) · 14/12, nhánh `m2-items`
+Theo `t027-v2/M2_CONTRACT.md` §6. Migration **188** (`188_anh6_extra_items.sql`), file mới `src/extra_items.js` (ghép vào bản em sau `item_kps.js` và vào engine của trang chị), nút ở trang chị › Vòng học tuần › **Nhập câu mới** (`#sItems`, ngay dưới "Nhập file từ Claude").
+- **Database:** bảng `extra_items(id pk, item jsonb, passage_id, passage, src, added_at, added_by, active)`; RLS bật, chỉ chị SELECT (policy `anh_is_teacher()`), không ai ghi thẳng. `anh_import_items(p_items jsonb)` (chị): mảng câu **dạng web** (`id, s, t, q, …` + tuỳ chọn `kps`, `pas`, `pas_text`), upsert theo id (cập nhật thì bật lại), trả `{inserted, updated}`; lỗi `bad_items` (mã sai định dạng `^[A-Za-z0-9_.:-]{1,64}$`, thiếu `s`, `t` lạ, câu > 32 KB, > 1000 câu), `dup_ids`. `pas_text` tách ra cột `passage`, không lưu trong `item`. `anh_set_item_active(p_id, p_active)` (chị; `not_found`). `anh_items(p_token)` (em, `anh__student`): mọi câu bật, mỗi câu = `item` + `pas_text` nếu có đoạn văn. Ba hàm chỉ cấp cho `authenticated`, không cho anon. pgTAP `12_extra_items.test.sql` (20).
+- **Trang chị:** chọn file (hoặc dán) → `xiCheckAll` chuyển + kiểm → bảng xem trước (dòng lỗi tô đỏ, ghi rõ lỗi) → "Nhập N câu" chỉ gửi dòng hợp lệ → báo số câu mới / cập nhật / bỏ qua. Dưới là danh sách câu đã nhập (30 câu mới nhất, "Xem cả"), nút Tắt / Bật. Máy chủ chưa chạy 188 → báo "cần chạy migration 188", trang vẫn chạy.
+- **Kiểm bằng engine** (cùng luật `test_new_items.py`): id đúng định dạng, chưa có trong bản dựng (`BYID`), không lặp trong file; `skill` có trong SKILLS; có `nguon`, `giai_thich`, đề; mcq 2–4 lựa chọn không trùng, đáp án nằm trong lựa chọn và `grade` chấm đúng, lựa chọn khác chấm sai; txt mọi đáp án chấm đúng, bắt đầu bằng `pre` nếu có, bỏ trống chấm sai; ord đáp án chấm đúng và ghép được từ thẻ; err đủ `{A|…}…{D|…}`, đáp án A–D, có `fix`; câu R_CLOZE/R_COMP phải có `doan_van`; mã đoạn đã có mà khác nội dung → lỗi; `kps` phải là mã mục; `loai:"kien_thuc"` mà skill không phải mục → lỗi.
+- **Bản em:** `anh6Start` gọi `xiLoad()` song song với `anh_boot`, chờ xong trước khi dựng trang chủ (cả nhánh mất mạng). Câu thêm vào `ITEMS`/`BYID`/`PASSAGES`/`ITEM_KPS`; câu đề có `kps` thêm vào `KP_EXTRA[kps[0]]` (kho luyện mục / ô ②), xoá cache `POOLS`; câu mục (`kind:"kp"`) tự vào kho mục theo `s` (bài dò, ô ②). Bỏ qua: mã đã có trong bản dựng (bản dựng thắng), câu có `src` thuộc `MOCK_SRCS` (nếu hằng có), skill lạ, đoạn văn thiếu. Bản lưu trên máy `localStorage.anh6_xitems`: mất mạng / máy chủ lỗi / chưa có hàm → dùng bản lưu, không có thì bỏ qua (không lỗi). Câu đã tắt mà máy còn lưu → chỉ vào `BYID` (tra lịch sử), không vào `ITEMS`. Bản không đăng nhập (test engine, file HTML) không gọi gì.
+- **Quyết định:** chuyển đổi theo đúng cách đã làm tay với 140 câu w51 (golden: `xiConvert` ra **y hệt từng câu `BYID`** của w51, mọi trường — `test_extra_items.py`). Mã đoạn văn tự sinh `x-<nguon>-<hash nội dung>` (cùng nội dung = cùng mã, nhập lại không đổi) nếu không ghi `passage_id`. Câu đề trắc nghiệm vẫn trộn lựa chọn như câu đề cũ (trừ khi `noshuf: true`); câu mục trắc nghiệm không trộn (như PBX). Không thêm `extra_items.js` vào `content_version` (câu nhập không đổi bản dựng).
+- **Định dạng file chị / Claude dùng** (`items_*.json`, giống `seed/items_w51.json`; mảng câu, hoặc `{"items": [...]}`):
+```json
+[
+ {"id":"SUP-31","skill":"SUP","type":"txt","loai":"kien_thuc","unit":null,"nguon":"w52",
+  "de":"Lan is ____ (tall) girl in my class.","lua_chon":null,"dap_an":"the tallest","doan_van":null,
+  "giai_thich":"tall → the tallest."},
+ {"id":"RWC-31","skill":"RWC","type":"txt","loai":"kien_thuc","unit":null,"nguon":"w52",
+  "de":"Nobody in my class is taller than Minh. / → Minh is …","lua_chon":null,
+  "dap_an":"Minh is the tallest in my class. | Minh is the tallest student in my class.","doan_van":null,"giai_thich":"Không ai … hơn → … nhất."},
+ {"id":"VOC-w52-01","skill":"VOC","type":"mcq","loai":"dang_de","unit":4,"nguon":"de-abc-2526",
+  "de":"We use a ____ to find the right direction.","lua_chon":"compass | calculator | sleeping bag | sun cream","dap_an":"compass",
+  "doan_van":null,"giai_thich":"compass = la bàn."},
+ {"id":"R_COMP-w52-01","skill":"R_COMP","type":"mcq","loai":"dang_de","unit":2,"nguon":"de-abc-2526",
+  "de":"What is next to the park?","lua_chon":"a school | a river | a zoo","dap_an":"a river",
+  "doan_van":"My town is small. There is a big park next to a river.","giai_thich":"…a big park next to a river.","kps":["PREP1"]},
+ {"id":"ERR-w52-01","skill":"ERR","type":"err","loai":"dang_de","unit":5,"nguon":"de-abc-2526","de":"",
+  "sent":"There {A|aren't} {B|some} {C|apples} in the fridge {D|now}.","dap_an":"B","fix":"any","giai_thich":"Câu phủ định → any."},
+ {"id":"W_ORDER-w52-01","skill":"W_ORDER","type":"ord","loai":"dang_de","unit":1,"nguon":"de-abc-2526","de":"",
+  "tiles":["my","is","This","school"],"dap_an":"This is my school.","giai_thich":"S + be + N."}
+]
+```
+  - `id` duy nhất, **không trùng mã trong bản dựng** (câu mục: `<MỤC>-<số>` tiếp số đang có; câu đề: thêm hậu tố nguồn, ví dụ `VOC-w52-01`). `skill` = mã dạng đề (PRON, VOC, G_PS, …, W_RW) hoặc mã mục kiến thức (KPS: V3, DO, …, PHV, CONJ). `loai`: `kien_thuc` (câu mục) hoặc `dang_de`. `nguon` bắt buộc (mã đề / tuần; đề trong kho thi thử thì em không gặp ở luyện).
+  - Nhiều đáp án tương đương / nhiều lựa chọn: cách nhau bằng `" | "` (hoặc mảng). mcq: `dap_an` là nguyên văn một lựa chọn (hoặc chữ A–D). Ngữ âm gạch chân bằng `[...]` như `h[ou]se`.
+  - Câu viết lại: `"… / → X …"` thành xuống dòng `→ X …`; không có chỗ trống `____` thì `X` thành phần cho sẵn (`pre`) nếu mọi đáp án bắt đầu bằng X; ghi `pre` để chỉ định.
+  - Tuỳ chọn: `kps` (mảng mã mục, mục đầu = mục chính), `alternatives` (đáp án thêm), `tiles` (ord), `sent` + `fix` (err), `pre`, `passage_id` (dùng lại đoạn đã có, ví dụ `"N1"`), `sign` (biển báo), `noshuf`.
+- Test: `test_extra_items.py` (8: golden w51 trên bản em và trang chị, đủ loại câu và lỗi, nạp vào bản em, mất mạng có / không bản lưu), e2e `test_extra_items_online.py` (chị chọn file 4 câu: 1 dòng đỏ, nhập 3, tắt 1; em E2E mới thấy câu bật, không thấy câu tắt, câu mục trong kho ô ②, câu đề ra trong bộ đề VOC và chấm đúng; dọn `extra_items` của test).
+- **Trước khi lên thật:** chạy 188 trên project thật (chị duyệt). Bản em cũ (chưa có extra_items.js) không gọi `anh_items` nên chạy 188 trước hay sau deploy web đều được; web mới gặp máy chủ chưa có 188 thì bỏ qua câu nhập.

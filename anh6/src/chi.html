@@ -641,9 +641,9 @@ async function doAct(b,sec,fn){
 }
 function vongHTML(){
  if(!st.loop)return`<div class="mut" style="padding:30px 0">Đang tải dữ liệu vòng học…</div>`;
- const J=[["sImport","Nhập file"],["sPlan","Kế hoạch"],["sQueue","Hàng luyện"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
+ const J=[["sImport","Nhập file"],["sItems","Nhập câu mới"],["sPlan","Kế hoạch"],["sQueue","Hàng luyện"],["sDaily","Hằng ngày"],["sPaper","Bài giấy"],["sMastery","Mức thạo"],["sNotes","Ghi chú"],["sExport","Copy cho Claude"]];
  return`<div class="sec-sub" style="margin-top:10px">${J.map(([i,t])=>`<button class="link" data-act="jump" data-to="${i}">${t}</button>`).join(" · ")}</div>`+
-  importHTML()+planHTML()+queueHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
+  importHTML()+itemsHTML()+planHTML()+queueHTML()+dailyGridHTML()+(typeof vongM2HTML==="function"?vongM2HTML():"");
 }
 
 /* ---------- 5.1 Nhập file từ Claude ---------- */
@@ -675,6 +675,84 @@ async function doImport(b){
    " Chị duyệt từng việc ở phần Kế hoạch tuần bên dưới.";
  });
 }
+
+/* ---------- M2 §6: Nhập câu mới (migration 188, extra_items.js) ----------
+   File items_*.json → xiCheckAll (chuyển sang dạng web + chấm thử bằng engine) → bảng xem trước (lỗi đỏ) → anh_import_items
+   (chỉ dòng hợp lệ). Danh sách câu đã nhập đọc bảng extra_items (chỉ chị SELECT), bật/tắt qua anh_set_item_active. */
+const xi={rows:null,name:null,list:undefined,listErr:null,loading:false,all:false};
+function xiErrText(e){const c=String(e&&e.code||"");
+ if(/extra_items|anh_import_items|anh_set_item_active|PGRST202|PGRST205|does not exist|Could not find/i.test(c))return"Máy chủ chưa có phần nhập câu mới (cần chạy migration 188). Chị nhắn người làm web.";
+ if(c==="bad_items")return"Máy chủ không nhận file: có câu thiếu mã, thiếu dạng hoặc dạng lạ. Chị gửi file cho Claude kiểm lại.";
+ if(c==="dup_ids")return"File có hai câu trùng mã. Chị gửi file cho Claude sửa mã rồi nhập lại.";
+ return loopErr(e);}
+async function xiLoadList(){
+ if(xi.loading)return;xi.loading=true;
+ try{xi.list=await get("extra_items?select=id,src,active,added_at,added_by,passage_id,item&order=added_at.desc,id&limit=1000");xi.listErr=null;}
+ catch(e){if(e.code==="not_logged_in"){xi.loading=false;return loginScreen(errText(e));}xi.list=null;xi.listErr=xiErrText(e);}
+ xi.loading=false;if(st.route.tab==="vong"&&!st.route.em)draw();
+}
+const xiQ=it=>{const q=String(it.t==="err"?it.sent:it.q||"").replace(/\{([A-D])\|(.*?)\}/g,"$2($1)");return q.length>120?q.slice(0,118)+"…":q;};
+const xiA=it=>{try{return answerText(it)+(it.t==="txt"&&it.ans.length>1?` (+${it.ans.length-1} cách khác)`:"");}catch(e){return"—";}};
+const xiKind=it=>it?(it.kind==="kp"?"Mục kiến thức":"Dạng đề")+(it.pas?" · có đoạn văn":""):"—";
+function xiPreviewHTML(){
+ if(!xi.rows)return"";
+ const okN=xi.rows.filter(r=>!r.errs.length).length,bad=xi.rows.length-okN;
+ return`<div class="sec-sub" data-xi-sum><b>${h(xi.name||"Nội dung dán vào")}</b>: ${xi.rows.length} câu · <span class="grn chip">${okN} câu hợp lệ</span>${bad?` <span class="red chip">${bad} câu lỗi (không nhập)</span>`:""}</div>
+ <div class="scroll" style="max-height:420px"><table class="dt" id="xiPrev"><tr><th>#</th><th>Mã</th><th>Dạng / mục</th><th>Loại</th><th>Đề</th><th>Đáp án</th><th>Kiểm tra</th></tr>
+ ${xi.rows.map((r,i)=>{const it=r.it||{};return`<tr class="${r.errs.length?"red":""}" data-xi-row="${h(it.id||"")}"><td>${i+1}</td><td><code>${h(it.id||"—")}</code></td><td>${h(skName(it.s))} <span class="mut small">${h(it.s||"")}</span></td><td class="small">${h(xiKind(r.it))}</td>
+  <td class="qcell">${h(xiQ(it))}</td><td class="qcell">${r.errs.length?"":h(xiA(it))}</td><td class="small">${r.errs.length?`<span class="tred">${r.errs.map(h).join("<br>")}</span>`:"✓"}</td></tr>`;}).join("")}</table></div>
+ <div class="acts" style="margin-top:8px"><button class="pri" data-act="xiGo" ${okN?"":"disabled"}>Nhập ${okN} câu</button><button data-act="xiClear">Bỏ file này</button></div>`;
+}
+function xiListHTML(){
+ if(xi.list===undefined)return`<div class="mut small">Đang tải danh sách…</div>`;
+ if(xi.list===null)return`<div class="banner err">${h(xi.listErr||"Chưa tải được danh sách.")}</div>`;
+ if(!xi.list.length)return`<div class="mut small">Chưa nhập câu nào.</div>`;
+ const on=xi.list.filter(x=>x.active).length,show=xi.all?xi.list:xi.list.slice(0,30);
+ return`<div class="mut small">${xi.list.length} câu (${on} đang bật). Tắt = các em không gặp câu đó nữa từ lần mở web sau; bài đã làm vẫn giữ.</div>
+ <div class="scroll" style="max-height:420px"><table class="dt" id="xiList"><tr><th>Mã</th><th>Dạng / mục</th><th>Đề</th><th>Nguồn</th><th>Nhập lúc</th><th>Trạng thái</th></tr>
+ ${show.map(x=>{const it=x.item||{};return`<tr data-xi-id="${h(x.id)}" class="${x.active?"":"mut"}"><td><code>${h(x.id)}</code></td><td>${h(skName(it.s))} <span class="mut small">${h(it.s||"")}</span></td><td class="qcell">${h(xiQ(it))}</td><td class="small">${h(x.src||"—")}</td><td class="small">${dt(x.added_at)}</td>
+  <td>${x.active?'<span class="chip grn">Đang bật</span>':'<span class="chip s-na">Đã tắt</span>'} <button data-act="xiToggle" data-id="${h(x.id)}" data-on="${x.active?"0":"1"}">${x.active?"Tắt":"Bật"}</button></td></tr>`;}).join("")}</table></div>
+ ${xi.list.length>30?`<button class="link" data-act="xiAll">${xi.all?"Thu gọn":"Xem cả "+xi.list.length+" câu"}</button>`:""}`;
+}
+function itemsHTML(){
+ if(xi.list===undefined&&!xi.loading)setTimeout(xiLoadList,0);
+ return`<h2>Nhập câu mới</h2><div class="card" id="sItems">
+ <div class="mut small">Chọn file <b>items_*.json</b> Claude gửi (mỗi câu: id, skill, type, de, lua_chon, dap_an, giai_thich, nguon…). Trang chuyển sang dạng web và chấm thử từng câu: dòng lỗi tô đỏ và không được nhập. Các em thấy câu mới từ lần mở web sau.</div>
+ <div class="sec-sub"><input type="file" id="xiFile" accept=".json,application/json"></div>
+ <textarea id="xiText" data-keep rows="3" placeholder="…hoặc dán nội dung file vào đây rồi bấm Xem trước" spellcheck="false"></textarea>
+ <button data-act="xiCheck">Xem trước</button>${msgHTML("xi")}${xiPreviewHTML()}
+ <h3 style="margin-top:16px">Câu đã nhập</h3>${xiListHTML()}</div>`;
+}
+function xiCheck(txt,name){
+ xi.rows=null;xi.name=name||null;
+ if(!txt){say("xi",false,"Chị chọn file items_*.json hoặc dán nội dung vào ô trước rồi bấm Xem trước.");return draw();}
+ let data;try{data=JSON.parse(txt);}catch(e){say("xi",false,"Nội dung không phải JSON hợp lệ ("+e.message+"). Chị copy lại nguyên file Claude gửi, đừng sửa tay.");return draw();}
+ try{xi.rows=xiCheckAll(data);}catch(e){say("xi",false,e&&e.local?e.local+" Chị nhờ Claude xuất lại đúng định dạng.":"Không đọc được file ("+(e&&e.message||e)+").");return draw();}
+ if(!xi.rows.length){xi.rows=null;say("xi",false,"File không có câu nào.");return draw();}
+ const bad=xi.rows.filter(r=>r.errs.length).length;
+ say("xi",!bad,bad?`${bad} câu lỗi (tô đỏ) sẽ không được nhập. Chị gửi các dòng đỏ cho Claude sửa, hoặc bấm "Nhập" để nhập trước các câu hợp lệ.`:`Cả ${xi.rows.length} câu hợp lệ. Chị xem lại rồi bấm "Nhập ${xi.rows.length} câu".`);
+ draw();
+}
+async function xiAct(a,b){
+ if(a==="xiCheck")return xiCheck(($("#xiText").value||"").trim(),null);
+ if(a==="xiClear"){xi.rows=null;xi.name=null;delete lmsg.xi;const t=$("#xiText"),f=$("#xiFile");if(t)t.value="";if(f)f.value="";return draw();}
+ if(a==="xiAll"){xi.all=!xi.all;return draw();}
+ if(a==="xiGo"){const ok=(xi.rows||[]).filter(r=>!r.errs.length).map(r=>r.rec);if(!ok.length)return;
+  b.disabled=true;
+  try{const r=await rpc("anh_import_items",{p_items:ok});const skip=xi.rows.length-ok.length;
+   say("xi",true,`Đã nhập ${r.inserted} câu mới${r.updated?`, cập nhật ${r.updated} câu đã có`:""}${skip?`; bỏ qua ${skip} câu lỗi`:""}. Các em thấy câu từ lần mở web sau.`);
+   xi.rows=null;xi.name=null;const t=$("#xiText"),f=$("#xiFile");if(t)t.value="";if(f)f.value="";}
+  catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));say("xi",false,xiErrText(e));}
+  return xiLoadList();}
+ if(a==="xiToggle"){const id=b.dataset.id,on=b.dataset.on==="1";b.disabled=true;
+  try{await rpc("anh_set_item_active",{p_id:id,p_active:on});say("xi",true,on?`Đã bật lại câu ${id}.`:`Đã tắt câu ${id}: các em không gặp câu này nữa từ lần mở web sau.`);}
+  catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));say("xi",false,e.code==="not_found"?`Không thấy câu ${id} trên máy chủ. Chị bấm Làm mới rồi thử lại.`:xiErrText(e));}
+  return xiLoadList();}
+}
+function xiFile(x){const f=x.files[0],rd=new FileReader();
+ rd.onload=()=>{const t=String(rd.result||"");const box=$("#xiText");if(box)box.value=t;xiCheck(t.trim(),f.name);};
+ rd.onerror=()=>{say("xi",false,"Không đọc được file này. Chị mở file bằng Notepad, copy hết rồi dán vào ô bên dưới.");draw();};
+ rd.readAsText(f,"utf-8");}
 
 /* ---------- 5.2 Kế hoạch tuần ---------- */
 function specText(a){
@@ -747,6 +825,7 @@ function dailyGridHTML(){
 function loopAct(a,b){
  const id=b.dataset.id;
  if(a==="imp")return doImport(b);
+ if(a.indexOf("xi")===0)return xiAct(a,b);
  if(a==="jump"){const x=document.getElementById(b.dataset.to);if(x)x.scrollIntoView({behavior:"smooth",block:"start"});return;}
  if(a==="planOk")return doAct(b,"plan",async()=>{await rpc("anh_decide_plan",{p_id:id,p_status:"active"});return"Đã duyệt. Bài giao gắn với việc này (nếu có) cũng được giao.";});
  if(a==="planDrop")return doAct(b,"plan",async()=>{await rpc("anh_decide_plan",{p_id:id,p_status:"dropped"});return"Đã bỏ việc này.";});
@@ -767,6 +846,7 @@ function loopAct(a,b){
 function loopChange(e){
  const x=e.target;
  if(x.id==="planAll"){lopt.planAll=x.checked;return draw();}
+ if(x.id==="xiFile"&&x.files&&x.files[0])return xiFile(x);
  if(x.id==="impFile"&&x.files&&x.files[0]){const f=x.files[0],rd=new FileReader();
   rd.onload=()=>{$("#impText").value=String(rd.result||"");say("imp",true,`Đã đọc file ${f.name} (${Math.max(1,Math.round(f.size/1024))} KB). Chị bấm "Nhập vào hệ thống".`);
    const m=document.querySelector('[data-msg="imp"]'),box=$("#sImport");if(m)m.outerHTML=msgHTML("imp");else if(box)box.insertAdjacentHTML("beforeend",msgHTML("imp"));};
