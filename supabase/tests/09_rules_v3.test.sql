@@ -1,7 +1,12 @@
 -- Bản 3 luật sao (migration 184): nhiệm vụ 2.2, đủ tuần, bộ đề (nhiệm vụ trước, câu chưa từng gặp, gợi ý/tự chọn), trần 9,
 -- ôn đúng hay sai đều 1 sao, quên 0, mục tiêu, gợi ý, luật chị sửa, thi thử. Giờ giả qua anh__claim(..., p_now).
 begin;
-select plan(36);
+select plan(24);
+-- 186 (bản 4) đổi số và bỏ sao ôn/nhiệm vụ cũ; file này kiểm LOGIC bản 3 với số bản 3.
+update reward_rules set amount = 3 where app = 'anh6-hk1' and kind = 'mission';
+update reward_rules set amount = 5 where app = 'anh6-hk1' and kind = 'mission_week';
+update reward_rules set amount = 1, daily_capped = true where app = 'anh6-hk1' and kind = 'review';
+update app_settings set value = '9' where app = 'anh6-hk1' and key = 'daily_cap';
 
 delete from star_ledger where student_code in ('A6-03','A6-04') and kind <> 'class_start';
 delete from events where student_code in ('A6-03','A6-04');
@@ -53,47 +58,7 @@ select is((select count(*)::int from star_ledger where student_code = 'A6-04' an
 select pg_temp.day('2026-12-21', 8, 9000);
 select is((pg_temp.claim('2026-12-21')->>'week_bonus')::int, 0, 'tuần mới đếm lại từ đầu');
 
--- ===== bộ đề =====
-create function pg_temp.set(code text, sk text, ts timestamptz, ids text[], ms int) returns text language plpgsql as $$
-declare c text := (extract(epoch from ts) * 1000)::bigint::text; i int := 0; x text;
-begin
-  foreach x in array ids loop
-    i := i + 1;
-    insert into events(student_code, cid, ts, kind, payload) values (code, 's-' || c || i, ts + make_interval(secs => i), 'answer',
-      jsonb_build_object('mode','exam','id',x,'skill',sk,'set_cid',c,'first',true,'wall_ms',ms));
-  end loop;
-  insert into events(student_code, cid, ts, kind, payload) values (code, 'ev:set:' || c, ts + interval '5 minutes', 'set_finish',
-    jsonb_build_object('key','set:' || c,'set_cid',c,'skill',sk,'skill_name',sk));
-  return c;
-end $$;
--- A6-04 hôm 14/12 đã xong nhiệm vụ; A6-03 không có nhiệm vụ nào → bộ đề có sao như bình thường
-insert into events(student_code, cid, ts, kind, payload) values
- ('A6-04', 'rec:2026-12-14', '2026-12-14T12:00:00Z', 'recommend_shown', '{"skills":["VOC","G_PS"],"day":"2026-12-14"}');
-create function pg_temp.cs(c text, at timestamptz) returns jsonb language sql as $$
-  select anh__claim('A6-04','exam_set','set:' || c,'ev:set:' || c,'student', at);
-$$;
-create temp table k(n text primary key, c text);
-insert into k select 's1', pg_temp.set('A6-04','VOC','2026-12-14T14:00:00Z', array(select 'VOC-n' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s1'), '2026-12-14T14:10:00Z')->>'kind'), 'exam_set_rec', 'bộ gợi ý, toàn câu mới → exam_set_rec');
-select is((select delta from star_ledger where student_code='A6-04' and reason_key='set:' || (select c from k where n='s1')), 3, '+3');
-insert into k select 's2', pg_temp.set('A6-04','SIGN','2026-12-14T14:20:00Z', array(select 'SIGN-n' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s2'), '2026-12-14T14:30:00Z')->>'delta')::int, 1, 'bộ tự chọn, câu mới → +1');
-insert into k select 's3', pg_temp.set('A6-04','VOC','2026-12-14T14:40:00Z', array(select 'VOC-n' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s3'), '2026-12-14T14:50:00Z')->>'why'), 'few_new', 'bộ gợi ý mà toàn câu đã gặp (dù đã hơn 0 ngày) → 0, few_new');
-insert into k select 's4', pg_temp.set('A6-04','VOC','2026-12-14T15:00:00Z', array(select 'VOC-m' || g from generate_series(1,10) g), 1000);
-select is((pg_temp.cs((select c from k where n='s4'), '2026-12-14T15:10:00Z')->>'delta')::int, 0, 'câu mới nhưng làm vội cả bộ → 0');
-select ok(not exists(select 1 from star_ledger where student_code='A6-04' and kind like 'exam_set%' and reason like '%đúng ngay%'), 'không còn thưởng theo % đúng');
-insert into k select 's5', pg_temp.set('A6-04','G_PS','2026-12-14T15:20:00Z', array(select 'GPS-n' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s5'), '2026-12-14T15:30:00Z')->>'delta')::int, 3, 'bộ gợi ý thứ hai → +3 (đã 7/9)');
-insert into k select 's6', pg_temp.set('A6-04','G_PS','2026-12-14T15:40:00Z', array(select 'GPS-m' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s6'), '2026-12-14T15:50:00Z')->>'delta')::int, 2, 'chạm trần 9 → chỉ +2');
-insert into k select 's7', pg_temp.set('A6-04','SIGN','2026-12-14T16:00:00Z', array(select 'SIGN-m' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s7'), '2026-12-14T16:05:00Z')->>'why'), 'cap', 'quá trần → 0, có ghi lịch sử');
-select ok((select reason from star_ledger where student_code='A6-04' and reason_key='set:' || (select c from k where n='s7')) like '%đủ 9 sao luyện đề hôm nay%', 'lý do ghi đủ trần');
--- 19/12: có nhiệm vụ đang chạy nhưng chưa xong → bộ đề 0
-insert into k select 's8', pg_temp.set('A6-04','SIGN','2026-12-19T12:00:00Z', array(select 'SIGN-k' || g from generate_series(1,10) g), 9000);
-select is((pg_temp.cs((select c from k where n='s8'), '2026-12-19T12:10:00Z')->>'why'), 'no_mission', 'chưa xong nhiệm vụ hôm nay → 0, no_mission');
-select throws_ok($$select anh__claim('A6-04','exam_set_rec','set:1','x','student',now())$$, 'P0001', 'bad_kind', 'em không xin thẳng exam_set_rec');
+-- (bản 4) bộ đề kiểm ở 10_v4.test.sql (sao chờ thay cho 0 sao khi chưa xong nhiệm vụ)
 
 -- ===== ôn: đúng hay sai đều 1 sao, quên không trừ =====
 insert into events(student_code, cid, ts, kind, payload, received_at) values
