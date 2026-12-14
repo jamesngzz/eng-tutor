@@ -2,6 +2,12 @@
 begin;
 select plan(20);
 
+-- 182 (T-027 bản 2) đặt sao luyện web = 0 qua reward_rules. File này kiểm LOGIC nhận sao với số của 160;
+-- số mới và sao nhiệm vụ / bài giấy kiểm ở 08_loop.test.sql.
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'kp_mastered';
+update reward_rules set amount = 2 where app = 'anh6-hk1' and kind in ('review', 'exam_set');
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'exam_set_bonus';
+
 delete from events where student_code in ('A6-02', 'A6-99');
 insert into events(student_code, cid, sid, ts, kind, payload) values
  -- 08/12 23:30 giờ VN (= 16:30Z): tính vào ngày 08/12, không phải 09/12

@@ -1,0 +1,501 @@
+{
+ "plan_items": [
+  {
+   "id": "ffeecf4a-58a9-518c-b9b6-ce59ac2d6e98",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "kp": "PHV",
+   "action": "reteach",
+   "detail": "Dạy nghĩa tiểu từ: off = rời khỏi, out = hết / ra ngoài; 6 cặp câu đúng–sai",
+   "reason": "Sai off/out 3 lần, kể cả khi có lý thuyết",
+   "evidence": [
+    "p2612-01-P102",
+    "p2612-01-P3a08",
+    "p2612-01-P3a9b"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "7963af32-ddbb-579b-a774-e64ea1533d67",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "kp": "RWC",
+   "action": "reteach",
+   "detail": "\"never … a more … than\": chị làm mẫu, em làm tiếp, bớt dần gợi ý",
+   "reason": "Hai lần né bằng \"any … like … before\"",
+   "evidence": [
+    "p2612-01-P107",
+    "p2612-01-P3b05"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "c032ca00-09ae-5cf8-af39-53692c228a09",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "kp": "INT",
+   "action": "reteach",
+   "detail": "far more khác farther; the least",
+   "reason": "Sai cả hai câu ở kiểm tra đầu buổi",
+   "evidence": [
+    "p2612-01-P104",
+    "p2612-01-P105"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "c779743a-65b3-52ae-8096-8b0632ccde30",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "kp": "DBL",
+   "action": "web_practice",
+   "detail": "Luyện so sánh kép, chú ý \"more and more\" và vị trí danh từ",
+   "reason": "3/6 khi có lý thuyết",
+   "evidence": [
+    "p2612-01-P3b01",
+    "p2612-01-P3b02",
+    "p2612-01-P3b07"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "60f02e3f-95d0-5a80-ad73-e54a5b902dc5",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "kp": "WF4",
+   "action": "maintain",
+   "detail": "Giữ, kiểm lại bằng câu tự đặt",
+   "reason": "11/14 nhưng câu tự đặt tự chế \"unpeaceful\"",
+   "evidence": [
+    "p2612-01-P3c10"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "3fd4519d-c33d-5572-984b-64fc4e5376fd",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "kp": "PREP1",
+   "action": "reteach",
+   "detail": "behind / in front of / opposite khi đổi góc nhìn: dùng đồ trên bàn, cho em đổi chỗ ngồi",
+   "reason": "Sai 4 câu, cả khi có lý thuyết",
+   "evidence": [
+    "p2612-02-P102",
+    "p2612-02-P3C1a",
+    "p2612-02-P3C1b",
+    "p2612-02-P3C03"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "049eac88-955a-551d-8dbb-a7da8eb4fa01",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "kp": "BE",
+   "action": "reteach",
+   "detail": "Tìm chủ ngữ thật: gạch bỏ cụm \"in our flat\" rồi mới chọn is/are",
+   "reason": "\"the rooms in our flat is\", \"Do the village far\"",
+   "evidence": [
+    "p2612-02-P3A2a",
+    "p2612-02-P3A2c",
+    "p2612-02-P103"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "6ff887b4-7162-5b76-a0d5-40cbf44a3c76",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "kp": "DIR2",
+   "action": "web_practice",
+   "detail": "Chỉ đường: go past, on your left/right",
+   "reason": "go past đúng khi có lý thuyết, sai ở câu tự sửa",
+   "evidence": [
+    "p2612-02-P108",
+    "p2612-02-P3C07"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "d0032a2e-6e19-5f22-bdca-01d217ab3c23",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "kp": null,
+   "action": "attitude",
+   "detail": "Khen việc làm hết 3 khối; giữ bài về nhà dưới 15 phút",
+   "reason": "Bỏ web sau bài dò nhưng làm hết bài trên lớp",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "0daeba9b-e596-5dd0-b9dc-2c254edb4113",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "kp": "ADV",
+   "action": "reteach",
+   "detail": "\"is usually + tính từ\", \"doesn't usually + động từ\"; không bao giờ \"is usually be\"",
+   "reason": "Lặp \"is … be\" 3 lần",
+   "evidence": [
+    "p2612-03-P101",
+    "p2612-03-P3a03",
+    "p2612-03-P3a07"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "40521103-65db-5792-a51f-eefd905a3d55",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "kp": "CONJ",
+   "action": "reteach",
+   "detail": "although và however: quan hệ ý trước, dấu câu sau",
+   "reason": "Đảo although/however, câu thiếu vế",
+   "evidence": [
+    "p2612-03-P106",
+    "p2612-03-P3c01",
+    "p2612-03-P3c04",
+    "p2612-03-P3c10a",
+    "p2612-03-P3c10b"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "c604b708-f224-5962-bba4-6d3c198dc3df",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "kp": "ADJ",
+   "action": "maintain",
+   "detail": "Giữ: tính từ sau look/smell/taste",
+   "reason": "11/14 khi có lý thuyết; phiếu cuối đúng",
+   "evidence": [
+    "p2612-03-P501",
+    "p2612-03-P502"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "f607dd70-2a0e-5c3f-b9fe-d8a3127a18de",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "kp": null,
+   "action": "attitude",
+   "detail": "Nói chuyện riêng 5 phút; luật: câu bỏ trống hoặc đùa thì không được sao; câu \"không có lỗi\" phải nói được vì sao",
+   "reason": "Đùa trong bài kiểm tra, bỏ trống 3 câu, sửa câu đúng thành sai 2 lần",
+   "evidence": [
+    "p2612-03-P102",
+    "p2612-03-P3a09",
+    "p2612-03-P3b09"
+   ],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "3dcef2bb-7110-5a5e-abfa-0f99f3bc6e27",
+   "app": "anh6-hk1",
+   "student_code": "A6-04",
+   "kp": "LESS",
+   "action": "reteach",
+   "detail": "less ngược nghĩa với more; the least",
+   "reason": "Web: đúng ngay 54%, viết \"more expensive\" thay \"less expensive\"",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "72d9df19-f286-505c-9eba-ee8f0163c1af",
+   "app": "anh6-hk1",
+   "student_code": "A6-04",
+   "kp": "BE",
+   "action": "web_practice",
+   "detail": "be hay do, trạng từ với be (\"is usually\")",
+   "reason": "Web: BE 70%, \"usually be\", \"Does\" thay \"Is\"",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "ef0fe5b6-0543-5622-bc99-8aa97050618f",
+   "app": "anh6-hk1",
+   "student_code": "A6-04",
+   "kp": "INT",
+   "action": "web_practice",
+   "detail": "much / far / considerably + so sánh hơn",
+   "reason": "Web: 64%",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "f86fa450-3a62-5364-951e-2031ef5d617a",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "kp": "ART",
+   "action": "reteach",
+   "detail": "5 phút chung: thiếu \"the\" (the city, the suburbs, the countryside)",
+   "reason": "Lỗi hay gặp nhất trên web (viết câu)",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "78e7ff82-769c-56a7-863b-3c83cf9dee7f",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "kp": "ART",
+   "action": "reteach",
+   "detail": "5 phút chung: thiếu \"the\" (the city, the suburbs, the countryside)",
+   "reason": "Lỗi hay gặp nhất trên web (viết câu)",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "169e9a89-faef-5f24-b355-8c49a3bbb398",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "kp": "ART",
+   "action": "reteach",
+   "detail": "5 phút chung: thiếu \"the\" (the city, the suburbs, the countryside)",
+   "reason": "Lỗi hay gặp nhất trên web (viết câu)",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  },
+  {
+   "id": "b9e85ce2-563c-5b3d-84f6-508848ca1016",
+   "app": "anh6-hk1",
+   "student_code": "A6-04",
+   "kp": "ART",
+   "action": "reteach",
+   "detail": "5 phút chung: thiếu \"the\" (the city, the suburbs, the countryside)",
+   "reason": "Lỗi hay gặp nhất trên web (viết câu)",
+   "evidence": [],
+   "start_on": "2026-12-15",
+   "check_on": "2026-12-20",
+   "created_by": "claude"
+  }
+ ],
+ "assignments": [
+  {
+   "id": "820a9267-16fe-5080-8282-bdd052f63c17",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "channel": "web",
+   "kps": [
+    "PHV",
+    "DBL",
+    "RWC",
+    "INT",
+    "LESS"
+   ],
+   "spec": {
+    "minutes": 10,
+    "max_items": 12,
+    "input": "typed",
+    "new_only": true,
+    "finish_prompt": "Viết 3 câu về Giáng sinh hoặc nơi em sống: 1 câu \"The …er …, the …er …\"; 1 câu có far more hoặc the least; 1 câu có một phrasal verb (wear out, take off, cut down on…)."
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "c70d5ba6-66b7-5caa-a86b-583e0483a064",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "channel": "paper",
+   "kps": [],
+   "spec": {
+    "sentences": 3,
+    "prompt": "Viết 3 câu về Giáng sinh hoặc nơi em sống: 1 câu \"The …er …, the …er …\"; 1 câu có far more hoặc the least; 1 câu có một phrasal verb (wear out, take off, cut down on…).",
+    "send": "Chụp gửi Zalo trước 21:00"
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "61b6b81d-313a-5382-a972-38a07c097cdb",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "channel": "web",
+   "kps": [
+    "PREP1",
+    "BE",
+    "DO",
+    "DIR2"
+   ],
+   "spec": {
+    "minutes": 10,
+    "max_items": 12,
+    "input": "typed",
+    "new_only": true,
+    "finish_prompt": "Viết 3 câu: 1 câu tả vị trí 2 đồ vật trong phòng em (behind / in front of / opposite / between); 1 câu có chủ ngữ dài với is/are (The books on my desk …); 1 câu chỉ đường từ nhà em đến một chỗ gần đó (go past, on your left/right)."
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "40f19b80-dccb-578f-b5b1-c495f0672445",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "channel": "paper",
+   "kps": [],
+   "spec": {
+    "sentences": 3,
+    "prompt": "Viết 3 câu: 1 câu tả vị trí 2 đồ vật trong phòng em (behind / in front of / opposite / between); 1 câu có chủ ngữ dài với is/are (The books on my desk …); 1 câu chỉ đường từ nhà em đến một chỗ gần đó (go past, on your left/right).",
+    "send": "Chụp gửi Zalo trước 21:00"
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "211fef18-49cb-50da-8eef-ec6cc0c77552",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "channel": "web",
+   "kps": [
+    "ADV",
+    "BE",
+    "CONJ",
+    "ADJ"
+   ],
+   "spec": {
+    "minutes": 10,
+    "max_items": 12,
+    "input": "typed",
+    "new_only": true,
+    "finish_prompt": "Viết đủ 3 câu, không chỉ gạch chân: 1 câu be + trạng từ tần suất (is often …); 1 câu doesn't usually + động từ; 1 câu nối hai ý bằng although hoặc However (đúng dấu câu). Chủ đề Giáng sinh."
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "4d674a79-9951-5f2c-8a7c-c80f5c8a2d23",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "channel": "paper",
+   "kps": [],
+   "spec": {
+    "sentences": 3,
+    "prompt": "Viết đủ 3 câu, không chỉ gạch chân: 1 câu be + trạng từ tần suất (is often …); 1 câu doesn't usually + động từ; 1 câu nối hai ý bằng although hoặc However (đúng dấu câu). Chủ đề Giáng sinh.",
+    "send": "Chụp gửi Zalo trước 21:00"
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "2fb51251-cc25-586d-b41f-ba880d60d90c",
+   "app": "anh6-hk1",
+   "student_code": "A6-04",
+   "channel": "web",
+   "kps": [
+    "LESS",
+    "INT",
+    "SUP",
+    "BE",
+    "ADV",
+    "PODD"
+   ],
+   "spec": {
+    "minutes": 10,
+    "max_items": 12,
+    "input": "typed",
+    "new_only": true,
+    "finish_prompt": "Viết 3 câu: 1 câu có less hoặc the least; 1 câu much/far + so sánh hơn; 1 câu be + trạng từ tần suất (is usually …). Nhớ \"the\" trước city, suburbs, countryside."
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  },
+  {
+   "id": "e0ee5436-4375-547c-b6ff-395d5179f036",
+   "app": "anh6-hk1",
+   "student_code": "A6-04",
+   "channel": "paper",
+   "kps": [],
+   "spec": {
+    "sentences": 3,
+    "prompt": "Viết 3 câu: 1 câu có less hoặc the least; 1 câu much/far + so sánh hơn; 1 câu be + trạng từ tần suất (is usually …). Nhớ \"the\" trước city, suburbs, countryside.",
+    "send": "Chụp gửi Zalo trước 21:00"
+   },
+   "start_on": "2026-12-15",
+   "end_on": "2026-12-19"
+  }
+ ],
+ "observations": [
+  {
+   "id": "159d2e17-c9ab-5bbe-af03-ca54204fd8d6",
+   "app": "anh6-hk1",
+   "student_code": "A6-01",
+   "session_id": "anh6-2026-12-13",
+   "kind": "strategy",
+   "text": "Khi không chắc thì né cấu trúc (uncrowded, any … like … before) thay vì thử",
+   "created_by": "claude"
+  },
+  {
+   "id": "d07c0608-6708-5e33-a577-fde1a3f08dd0",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "session_id": "anh6-2026-12-13",
+   "kind": "motivation",
+   "text": "Làm hết 3 khối trên lớp, khác hẳn trên web (bỏ sau bài dò)",
+   "created_by": "claude"
+  },
+  {
+   "id": "d8280cc0-9c5d-54b2-a090-d895a9f17dd4",
+   "app": "anh6-hk1",
+   "student_code": "A6-02",
+   "session_id": "anh6-2026-12-13",
+   "kind": "interest",
+   "text": "Tự đổi câu tự đặt sang Giáng sinh",
+   "created_by": "claude"
+  },
+  {
+   "id": "58f204d4-af36-54ec-8c4e-49f12ff1dd8c",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "session_id": "anh6-2026-12-13",
+   "kind": "attitude",
+   "text": "Đùa trong bài kiểm tra (\"I don't have brother, ok?\"), bỏ trống 3 câu, bỏ dở phiếu cuối",
+   "created_by": "claude"
+  },
+  {
+   "id": "6cb54d9a-976f-5a1b-b7b4-8f5b77032609",
+   "app": "anh6-hk1",
+   "student_code": "A6-03",
+   "session_id": "anh6-2026-12-13",
+   "kind": "interest",
+   "text": "Tự đổi câu tự đặt sang Giáng sinh (ông già Noel, bánh gừng)",
+   "created_by": "claude"
+  }
+ ]
+}

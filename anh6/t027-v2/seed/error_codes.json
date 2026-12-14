@@ -1,0 +1,157 @@
+[
+ {
+  "code": "BE_DO",
+  "name": "Nhầm be với do / dùng cả hai",
+  "a2": "K"
+ },
+ {
+  "code": "SVA",
+  "name": "Động từ không chia theo chủ ngữ thật",
+  "a2": "K"
+ },
+ {
+  "code": "ADV_POS",
+  "name": "Sai vị trí trạng từ tần suất",
+  "a2": "K"
+ },
+ {
+  "code": "TENSE",
+  "name": "Sai thì",
+  "a2": "K"
+ },
+ {
+  "code": "DO_BARE",
+  "name": "Sau do/does không dùng động từ nguyên mẫu",
+  "a2": "K"
+ },
+ {
+  "code": "QFORM",
+  "name": "Câu hỏi thiếu trợ động từ hoặc sai trật tự",
+  "a2": "K"
+ },
+ {
+  "code": "PREP_POS",
+  "name": "Sai giới từ vị trí (góc nhìn)",
+  "a2": "K"
+ },
+ {
+  "code": "PREP_COLLOC",
+  "name": "Sai giới từ đi kèm (near to, in/on/at)",
+  "a2": "K"
+ },
+ {
+  "code": "DIR_VERB",
+  "name": "Sai động từ chỉ đường (go past, go along)",
+  "a2": "K"
+ },
+ {
+  "code": "DIR_LOGIC",
+  "name": "Lộ trình không khớp bản đồ",
+  "a2": "C"
+ },
+ {
+  "code": "ADJ_ADV",
+  "name": "Nhầm tính từ / trạng từ",
+  "a2": "K"
+ },
+ {
+  "code": "CONJ_REL",
+  "name": "Chọn sai từ nối theo quan hệ ý",
+  "a2": "K"
+ },
+ {
+  "code": "CONJ_PUNCT",
+  "name": "Sai dấu câu với although/however",
+  "a2": "K"
+ },
+ {
+  "code": "CONJ_STRUCT",
+  "name": "Câu nối thiếu vế hoặc thiếu câu",
+  "a2": "C"
+ },
+ {
+  "code": "PHV_PART",
+  "name": "Đúng động từ, sai tiểu từ (off/out/on)",
+  "a2": "K"
+ },
+ {
+  "code": "PHV_FORM",
+  "name": "Đúng cụm, sai dạng động từ",
+  "a2": "K"
+ },
+ {
+  "code": "PHV_UNKNOWN",
+  "name": "Không biết cụm động từ",
+  "a2": "K"
+ },
+ {
+  "code": "CMP_STRUCT",
+  "name": "Sai cấu trúc so sánh (more and more, never … a more …)",
+  "a2": "K"
+ },
+ {
+  "code": "INT_FAR",
+  "name": "Nhầm far (nhấn mạnh) với farther",
+  "a2": "K"
+ },
+ {
+  "code": "LESS_SUP",
+  "name": "Không dùng được less / the least",
+  "a2": "K"
+ },
+ {
+  "code": "WF_PREFIX",
+  "name": "Sai tiền tố phủ định",
+  "a2": "K"
+ },
+ {
+  "code": "WF_CLASS",
+  "name": "Sai loại từ",
+  "a2": "K"
+ },
+ {
+  "code": "ART",
+  "name": "Thiếu hoặc sai mạo từ",
+  "a2": "K"
+ },
+ {
+  "code": "VOCAB",
+  "name": "Dùng sai từ",
+  "a2": "K"
+ },
+ {
+  "code": "SPELL",
+  "name": "Sai chính tả",
+  "a2": "A"
+ },
+ {
+  "code": "NO_ERROR_FIX",
+  "name": "Sửa câu vốn đúng thành sai",
+  "a2": "B"
+ },
+ {
+  "code": "TASK",
+  "name": "Không làm đúng yêu cầu đề",
+  "a2": "B"
+ },
+ {
+  "code": "OFF_TASK",
+  "name": "Lạc đề",
+  "a2": "B"
+ },
+ {
+  "code": "AVOID",
+  "name": "Né cấu trúc đề yêu cầu, đổi sang cách nói khác",
+  "a2": "C"
+ },
+ {
+  "code": "INCOMPLETE",
+  "name": "Nhận ra lỗi nhưng không viết lại",
+  "a2": "C"
+ },
+ {
+  "code": "BLANK",
+  "name": "Bỏ trống",
+  "a2": "T"
+ }
+]

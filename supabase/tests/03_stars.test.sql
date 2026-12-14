@@ -2,6 +2,12 @@
 begin;
 select plan(20);
 
+-- 182 (T-027 bản 2) đặt sao luyện web = 0 qua reward_rules. File này kiểm LOGIC nhận sao với số của 160;
+-- số mới và sao nhiệm vụ / bài giấy kiểm ở 08_loop.test.sql.
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'kp_mastered';
+update reward_rules set amount = 2 where app = 'anh6-hk1' and kind in ('review', 'exam_set');
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'exam_set_bonus';
+
 -- A6-01 bắt đầu 51 sao (seed)
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000601","role":"authenticated"}', true);

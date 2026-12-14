@@ -1,0 +1,330 @@
+[
+ {
+  "app": "anh6-hk1",
+  "code": "AAS",
+  "name": "a / an / some với danh từ đếm được và không đếm được",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 0
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "ADJ",
+  "name": "Tính từ hay trạng từ",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 1
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "ADV",
+  "name": "Trạng từ tần suất: vị trí trong câu",
+  "kind": "structure",
+  "scope": "hk1",
+  "sort": 2
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "ART",
+  "name": "Mạo từ the (chỉ luyện trên giấy)",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 3
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "ASAS",
+  "name": "So sánh bằng: as … as / not as … as",
+  "kind": "structure",
+  "scope": "clc",
+  "sort": 4
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "BE",
+  "name": "Dùng be hay do",
+  "kind": "structure",
+  "scope": "hk1",
+  "sort": 5
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "COMP1",
+  "name": "So sánh hơn: tính từ ngắn và chính tả",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 6
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "COMP2",
+  "name": "So sánh hơn: tính từ dài và bất quy tắc",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 7
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "CONJ",
+  "name": "Từ nối: although, because, so, however",
+  "kind": "reasoning",
+  "scope": "clc",
+  "sort": 8
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "DBL",
+  "name": "So sánh kép: càng ngày càng / càng … càng",
+  "kind": "structure",
+  "scope": "clc",
+  "sort": 9
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "DIR1",
+  "name": "Hỏi đường",
+  "kind": "structure",
+  "scope": "hk1",
+  "sort": 10
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "DIR2",
+  "name": "Chỉ đường",
+  "kind": "reasoning",
+  "scope": "hk1",
+  "sort": 11
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "DO",
+  "name": "Hiện tại đơn: phủ định và câu hỏi (do/does)",
+  "kind": "structure",
+  "scope": "hk1",
+  "sort": 12
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "FREQ",
+  "name": "Hỏi và nói về tần suất (How often, once, twice…)",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 13
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "HOW",
+  "name": "How many / How much",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 14
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "ING",
+  "name": "Chính tả V-ing",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 15
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "INT",
+  "name": "Bổ nghĩa cho so sánh hơn: much, far, slightly, considerably",
+  "kind": "rule",
+  "scope": "hk1_plus",
+  "sort": 16
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "LESS",
+  "name": "So sánh kém: less / the least",
+  "kind": "rule",
+  "scope": "hk1_plus",
+  "sort": 17
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "MODV",
+  "name": "Sau must / should / will: động từ nguyên mẫu",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 18
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "MUST",
+  "name": "must / mustn't (nghĩa)",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 19
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PCF",
+  "name": "Hiện tại tiếp diễn: khẳng định, phủ định, câu hỏi",
+  "kind": "structure",
+  "scope": "hk1",
+  "sort": 20
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PHV",
+  "name": "Phrasal verbs Unit 4",
+  "kind": "reasoning",
+  "scope": "clc",
+  "sort": 21
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PLUR1",
+  "name": "Danh từ số nhiều có quy tắc",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 22
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PLUR2",
+  "name": "Danh từ số nhiều bất quy tắc",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 23
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PODD",
+  "name": "Phát âm: chọn từ có phần gạch chân khác",
+  "kind": "phon",
+  "scope": "hk1",
+  "sort": 24
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PREP1",
+  "name": "Giới từ vị trí: between, next to, opposite, behind, in front of",
+  "kind": "reasoning",
+  "scope": "hk1",
+  "sort": 25
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PREP2",
+  "name": "in / on / at theo cụm chỉ nơi chốn",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 26
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PRS",
+  "name": "Phát âm đuôi -s/-es",
+  "kind": "phon",
+  "scope": "hk1",
+  "sort": 27
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "PSPC",
+  "name": "Hiện tại đơn hay tiếp diễn",
+  "kind": "reasoning",
+  "scope": "hk1",
+  "sort": 28
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "RWC",
+  "name": "Biến đổi câu so sánh",
+  "kind": "structure",
+  "scope": "clc",
+  "sort": 29
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "SHOULD",
+  "name": "should / shouldn't (nghĩa)",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 30
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "SOME",
+  "name": "some / any",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 31
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "STR",
+  "name": "Trọng âm từ 2 âm tiết",
+  "kind": "phon",
+  "scope": "hk1",
+  "sort": 32
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "SUP",
+  "name": "So sánh nhất",
+  "kind": "rule",
+  "scope": "hk1_plus",
+  "sort": 33
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "SVA",
+  "name": "Chia động từ theo đúng chủ ngữ",
+  "kind": "structure",
+  "scope": "hk1",
+  "sort": 34
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "THERE",
+  "name": "There is / There are",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 35
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "V3",
+  "name": "Hiện tại đơn: động từ theo chủ ngữ (-s/-es, has)",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 36
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "VOCR",
+  "name": "Từ vựng (bộ luyện)",
+  "kind": "vocab",
+  "scope": "hk1",
+  "sort": 37
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "WF4",
+  "name": "Từ loại của từ Unit 4",
+  "kind": "vocab",
+  "scope": "hk1",
+  "sort": 38
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "WFX",
+  "name": "Từ loại (bộ luyện)",
+  "kind": "vocab",
+  "scope": "hk1",
+  "sort": 39
+ },
+ {
+  "app": "anh6-hk1",
+  "code": "WILL",
+  "name": "will / won't",
+  "kind": "rule",
+  "scope": "hk1",
+  "sort": 40
+ }
+]

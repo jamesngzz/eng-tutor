@@ -2,6 +2,12 @@
 begin;
 select plan(23);
 
+-- 182 (T-027 bản 2) đặt sao luyện web = 0 qua reward_rules. File này kiểm LOGIC nhận sao với số của 160;
+-- số mới và sao nhiệm vụ / bài giấy kiểm ở 08_loop.test.sql.
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'kp_mastered';
+update reward_rules set amount = 2 where app = 'anh6-hk1' and kind in ('review', 'exam_set');
+update reward_rules set amount = 1 where app = 'anh6-hk1' and kind = 'exam_set_bonus';
+
 -- id quà tra trước bằng quyền postgres (anon không đọc được bảng gifts)
 create temp table ids(k text primary key, id uuid);
 insert into ids select legacy_id, id from gifts where owner_code is null;
