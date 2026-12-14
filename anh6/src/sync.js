@@ -39,7 +39,7 @@ async function rpc(fn,args,opt,retried){
  catch(e){throw{code:"offline"};}
  if(r.status===401&&!retried&&!keep){await jwt(true);return rpc(fn,args,opt,true);}   // phiên hết hạn: gia hạn rồi gọi lại
  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null;}catch(e){}
- if(!r.ok)throw{code:(j&&j.message)||("http_"+r.status),http:r.status};
+ if(!r.ok)throw{code:(j&&j.message)||("http_"+r.status),http:r.status,hint:(j&&j.hint)||null};
  return j;
 }
 const ERR_VI={
@@ -79,9 +79,11 @@ async function flush(){
    SYNC.q=SYNC.q.filter(x=>!evs.includes(x));qSave();
   }
   for(const c of SYNC.q.filter(x=>x.type==="claim")){
-   try{const r=await rpc("anh_claim_stars",{p_token:SYNC.token,p_kind:c.kind,p_reason_key:c.key,p_evidence_cid:c.ev});srvStars(r,c);}
+   try{const r=await rpc("anh_claim_stars",{p_token:SYNC.token,p_kind:c.kind,p_reason_key:c.key,p_evidence_cid:c.ev});srvStars(r,c);
+    try{if(typeof claimResult==="function")claimResult(r,c);}catch(x){}}   // bản 3: thông báo theo kết quả server (v3.js)
    catch(e){if(e.code==="offline"||e.code==="rate_limited"||!e.http||e.http>=500||e.code==="not_logged_in"||e.code==="not_student")throw e;
-    emit("error",{msg:"claim "+c.key+": "+e.code,screen:SYNC.screen});}   // luật từ chối: bỏ, không kẹt hàng chờ
+    emit("error",{msg:"claim "+c.key+": "+e.code+(e.hint?" ("+e.hint+")":""),screen:SYNC.screen});   // luật từ chối: bỏ, không kẹt hàng chờ
+    try{if(typeof claimFail==="function")claimFail(c,e);}catch(x){}}
    SYNC.q=SYNC.q.filter(x=>x!==c);qSave();
   }
   SYNC.backoff=0;
@@ -197,7 +199,7 @@ hook("record",function(o,a){
  SYNC.evEmitted=null;
  return r;
 });
-hook("startSet",function(o,a){const r=o.apply(this,a);if(SETST)emit("set_start",{set_cid:String(SETST.t0),skill:SETST.sk,n:SETST.n});return r;});
+hook("startSet",function(o,a){const r=o.apply(this,a);if(SETST)emit("set_start",{set_cid:String(SETST.t0),skill:SETST.sk,n:SETST.n,recommended:typeof v3IsRec==="function"&&v3IsRec(SETST.sk)});return r;});
 hook("lookWord",function(o,a){const r=o.apply(this,a);const g=GLOSS[a[0]]&&GLOSS[a[0]][a[1]];if(g)emit("word_lookup",{passage:a[0],word:g[0],gloss:g[1],item:PR&&PR.it?PR.it.id:null});return r;});
 hook("saveNote",function(o,a){emit("note_saved",{kp:a[0],example:a[1]||null});return o.apply(this,a);});
 hook("showSolution",function(o,a){if(PR&&PR.it)emit("solution_view",{id:PR.it.id});return o.apply(this,a);});

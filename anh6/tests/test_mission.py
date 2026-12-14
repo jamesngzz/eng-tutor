@@ -1,4 +1,5 @@
-"""Nhiệm vụ hôm nay (T-027 §3): câu kiểm, chọn câu phần luyện, dừng, hết câu, khoá menu, câu đã gặp không tính thạo.
+"""Nhiệm vụ hôm nay (T-027 §3 + bản 3): câu kiểm, chọn câu phần luyện, dừng (không trước mức tối thiểu của server),
+hết câu, khoá luyện tự do (bộ đề thì hỏi trước), câu đã gặp không tính thạo.
 
 Chạy JS trong trang bản em (web/index.html, file://, không mạng). Đồng bộ bật giả (SYNC.on, SYNC.blocked: không gửi đi)
 để đọc sự kiện/xin sao trong hàng chờ SYNC.q. Dữ liệu anh_missions dựng tay qua misApply().
@@ -18,9 +19,7 @@ SETUP = """(o)=>{
  const t=Date.now();
  (o.at||[]).forEach(([id,d,ok,mode])=>S.attempts.push({id,s:BYID[id].s,mode:mode||"prac",scope:"kp",ts:t-d*DAY,first:!!ok,correct:!!ok,ms:9000}));
  SYNC.on=true;SYNC.blocked=true;SYNC.ready=false;SYNC.q=[];SYNC.code="A6-99";
- SYNC.srv={code:"A6-99",clc:false,gifts:[],redemptions:[],settings:{daily_cap:15},
-   stars:{balance:0,start:0,earned:0,held:0,spent:0,today_practice:0,recent:[]},
-   rules:{diag:5,clc:5,mission:1,kp_mastered:0,exam_set:0,exam_set_bonus:0,review:0,lapse:-2}};
+ SYNC.srv=JSON.parse(JSON.stringify(V3SRV));S.rulesAck=3;
  applySrv();
  const kinds={PODD:"phon",PRS:"phon",STR:"phon"};
  const info={};(o.kps||[]).forEach(k=>info[k]={name:k,kind:kinds[k]||"rule",scope:"hk1"});
@@ -29,6 +28,18 @@ SETUP = """(o)=>{
     spec:Object.assign({minutes:10,max_items:12,input:"typed",new_only:true,finish_prompt:"Viết 3 câu về nơi em sống."},o.spec||{})}],
    levels:o.levels||{},kp_info:info,seen_items:o.seen||[]});
  MIS.code="A6-99";save();home();return true;}"""
+
+# anh_boot giả theo luật bản 3 (migration 184): số trong test đọc từ đây, web đọc từ SYNC.srv
+V3SRV = {"code": "A6-99", "clc": False, "gifts": [], "redemptions": [], "team": None, "rate_change": None,
+         "today_cap": {"used": 0, "cap": 9},
+         "settings": {"daily_cap": 9, "star_vnd": 2000, "rules_version": 3,
+                      "mission_rules": {"min_items": 8, "min_minutes": 8, "max_rush": 0.2, "min_pool": 3, "week_days": 4},
+                      "set_rules_v3": {"counted_min": 0.7}, "week_goals": {"mission_days": 4, "home": 4, "kp_up": 2}},
+         "stars": {"balance": 0, "start": 0, "earned": 0, "held": 0, "spent": 0, "today_practice": 0, "recent": []},
+         "rules": {"diag": 5, "clc": 5, "mission": 3, "mission_week": 5, "exam_set": 0, "exam_set_rec": 3, "exam_set_free": 1,
+                   "exam_set_bonus": 0, "review": 1, "kp_mastered": 0, "lapse": 0, "paper_home": 2, "paper_exit": 4,
+                   "paper_level2": 3, "paper_level3": 5, "paper_mock": 5, "rate_change": 0}}
+SETUP = SETUP.replace("V3SRV", __import__("json").dumps(V3SRV))
 
 # trả lời câu đang hiện: phần kiểm (misCheckSubmit) hoặc phần luyện (pracCheck; sai 2 lần → chọn lý do)
 ANSWER = """(ok)=>{
@@ -95,7 +106,7 @@ def test_the_nhiem_vu_tren_trang_chu(pg):
     setup(pg, kps=["BE", "DO", "PODD"])
     card = pg.inner_text("#misCard")
     assert "Nhiệm vụ hôm nay" in card and "Dùng be hay do" in card and "Phát âm: chọn từ có phần gạch chân khác" in card
-    assert "10 phút" in card and "+1 ★" in card
+    assert "10 phút" in card and "Xong được 3 sao" in card
     assert pg.locator("#homeMain > #misCard").count() == 1, "thẻ nằm đầu trang chủ"
     assert pg.evaluate("STATUS.VUNG.t") == "Làm tốt trên web, chị sẽ kiểm tra trên lớp"
 
@@ -175,19 +186,24 @@ def test_dung_khi_du_so_cau(pg):
     do_checks(pg, [True, True, True])
     pg.evaluate("misToB()")
     r = pg.evaluate(RUN_B, {})
-    assert len(r["ids"]) == 3, "câu kiểm tính vào max_items: 6 − 3 câu kiểm = 3 câu luyện"
+    # bản 3: max_items 6 (gồm 3 câu kiểm) nhưng server cần ≥ 8 câu luyện → làm tiếp tới 8 câu luyện
+    assert len(r["ids"]) == 8, "không dừng trước mission_rules.min_items câu luyện"
     fin = evs(pg, "mission_finish")
     assert len(fin) == 1
     f = fin[0]
     day = pg.evaluate("vnDay()")
     assert f["cid"] == "ev:mission:" + day and f["key"] == "mission:" + day and f["day"] == day
-    assert f["done"] is True and f["n"] == 6 and f["first"] == 6 and f["first_pct"] == 1
+    assert f["done"] is True and f["n"] == 11 and f["first"] == 11 and f["first_pct"] == 1 and f["practice_n"] == 8
     assert f["assignment_id"] == "aaaaaaaa-0000-4000-8000-000000000001"
     # gộp 14/12: với luật độ chắc, mục đang "Vững" có thể thạo ngay trong nhiệm vụ (xin sao kp_mastered riêng); ở đây chỉ đếm sao nhiệm vụ
     claims = pg.evaluate("SYNC.q.filter(x=>x.type==='claim'&&x.kind==='mission')")
     assert len(claims) == 1 and claims[0]["kind"] == "mission" and claims[0]["key"] == "mission:" + day and claims[0]["ev"] == "ev:mission:" + day
     t = pg.inner_text("#app")
-    assert t.index("6/6") < t.index("Viết 3 câu về nơi em sống.") < t.index("Chụp gửi chị qua Zalo trước 21:00")
+    assert t.index("11/11") < t.index("Viết 3 câu về nơi em sống.") < t.index("Chụp gửi chị qua Zalo trước 21:00")
+    # bản 3 §4.5: câu mới + phần tiến bộ; chưa có "+3" khi server chưa trả lời; nút bộ đề gợi ý
+    assert "Hôm nay em làm 11 câu mới, 3 phần tiến bộ." in t
+    assert "Chị đang ghi sao nhiệm vụ" in t and "+3" not in t.replace("(+3 ⭐)", "")
+    assert "Làm bộ đề gợi ý (+3 ⭐)" in t
     # thẻ trang chủ: đã xong
     pg.evaluate("home()")
     assert "Đã xong hôm nay" in pg.inner_text("#misCard")
@@ -210,7 +226,10 @@ def test_dung_khi_du_phut(pg):
     do_checks(pg, [False, False])
     pg.evaluate("misToB()")
     assert pg.locator("#chk").count() == 1
-    pg.evaluate("S.mis.active=10*60000;nextPrac()")
+    # bản 3: đủ phút của nhiệm vụ nhưng phần luyện chưa đủ 8 câu / 8 phút → chưa dừng
+    pg.evaluate("S.mis.active=10*60000;S.mis.pact=60000;nextPrac()")
+    assert pg.locator("#chk").count() == 1 and "Xong nhiệm vụ hôm nay" not in pg.inner_text("#app")
+    pg.evaluate("S.mis.pact=8*60000;nextPrac()")
     assert "Xong nhiệm vụ hôm nay" in pg.inner_text("#app")
     assert len(evs(pg, "mission_finish")) == 1
 
@@ -238,7 +257,8 @@ def test_cau_da_gap_2_ngay_dung_lai_nhung_khong_tinh_thao(pg):
     pg.evaluate("misToB()")
     r = pg.evaluate(RUN_B, {})
     got = [x["id"] for x in r["ids"]]
-    assert len(got) == 5 and ids[0] not in got and len(set(got)) == 5
+    want = min(8, len(ids) - 1)   # bản 3: ≥ 8 câu luyện (max_items 5 < mức tối thiểu của server)
+    assert len(got) == want and ids[0] not in got and len(set(got)) == want
     ans = [a for a in evs(pg, "answer")]
     assert ans and all(a["seen_before"] is True for a in ans)
     assert "không tính thạo" in pg.evaluate("document.body.innerText") or True
@@ -278,12 +298,21 @@ def test_moi_che_do_cau_da_gap_khong_ra_kp_mastered(pg):
 
 def test_khoa_menu_toi_khi_xong_nhiem_vu(pg):
     setup(pg, kps=["BE"], spec={"max_items": 3})
-    for fn in ("examMenu()", "startPrac('kp')", "startPrac('exam')", "startSet('VOC')", "practiceSkill('SVA')", "startReview()",
-               "startChk()", "startVocab()"):   # gộp 14/12: kiểm tra bài cũ, từ vựng mỗi ngày cũng khoá
+    for fn in ("startPrac('kp')", "startPrac('exam')", "practiceSkill('SVA')", "startReview()",
+               "startChk()"):   # gộp 14/12: kiểm tra bài cũ cũng khoá; bản 3: luyện tự do vẫn khoá
         pg.evaluate(fn)
         t = pg.inner_text("#app")
         assert "Em làm nhiệm vụ hôm nay trước nhé" in t and "không có sao" in t, fn
         assert pg.locator("#chk").count() == 0
+    # bản 3 §2.3: menu dạng đề mở; bộ đề (cả Từ vựng mỗi ngày) hỏi trước, không khoá
+    pg.evaluate("examMenu()")
+    assert "Luyện theo dạng đề" in pg.inner_text("#app") and "Bộ đề chỉ có sao sau khi xong nhiệm vụ" in pg.inner_text("#app")
+    for fn in ("startSet('VOC')", "startVocab()"):
+        pg.evaluate(fn)
+        assert "Bộ này chưa có sao vì em chưa xong nhiệm vụ hôm nay" in pg.inner_text(".sheet"), fn
+        assert pg.locator("#chk").count() == 0
+        pg.evaluate("document.querySelectorAll('.sheet').forEach(x=>x.remove())")
+    pg.evaluate("startChk()")
     pg.click("button:has-text('Làm nhiệm vụ')")
     assert pg.locator("#misCheck").count() == 1
     do_checks(pg, [True])
@@ -292,8 +321,10 @@ def test_khoa_menu_toi_khi_xong_nhiem_vu(pg):
     assert "Xong nhiệm vụ hôm nay" in pg.inner_text("#app")
     pg.evaluate("examMenu()")
     t = pg.inner_text("#app")
-    assert "Luyện theo dạng đề" in t and "không có sao" in t and "+0 ★" not in t
-    assert "Không có sao" in pg.inner_text("button.sk >> nth=0")
+    assert "Luyện theo dạng đề" in t and "+0" not in t and "80%" not in t and "Hôm nay em chưa xong nhiệm vụ" not in t
+    assert "+1 ⭐" in pg.inner_text("button.sk >> nth=0")
+    pg.evaluate("startSet('VOC')")
+    assert pg.locator(".sheet").count() == 0 and pg.locator("#chk").count() == 1, "xong nhiệm vụ: vào bộ ngay"
     # không có nhiệm vụ → không khoá
     setup(pg, nomission=True)
     pg.evaluate("examMenu()")
@@ -311,7 +342,7 @@ def test_roi_va_tam_dung_muc_khong_chen_vao_nhiem_vu(pg):
     pg.evaluate("misToB()")
     r = pg.evaluate(RUN_B, {"ok": False})   # sai liền → stuckCheck bắt "rối" giữa nhiệm vụ
     ids = [x["id"] for x in r["ids"]]
-    assert len(ids) == 7 and len(set(ids)) == 7 and {x["s"] for x in r["ids"]} == {"DO"}
+    assert len(ids) == 8 and len(set(ids)) == 8 and {x["s"] for x in r["ids"]} == {"DO"}   # bản 3: ≥ 8 câu luyện
     assert "Xong nhiệm vụ hôm nay" in r["text"]
     assert "Tạm dừng mục này" not in r["text"] and "Đọc lại trước khi làm tiếp" not in r["text"]
     st = evs(pg, "stuck")
@@ -327,7 +358,8 @@ def test_khong_hua_sao_cho_viec_0_sao(pg):
     assert "+0 ★" not in t and "0–0" not in t and "+0 sao" not in t
     pg.evaluate("onboarding(1)")
     t = pg.inner_text("#app")
-    assert "+0 sao" not in t and "Bộ dạng đề không có sao" in t and "Nhiệm vụ hôm nay" in t
+    assert "+0 sao" not in t and "Bộ đề chị gợi ý: +3 sao. Bộ em tự chọn: +1 sao" in t and "Nhiệm vụ hôm nay" in t
+    assert "−" not in t, "quên không bị trừ sao"
     pg.evaluate("GIFTS.push({id:'g-test',name:'Sổ tay',stars:50,emoji:'📒'});giftDetail('g-test')")
     t = pg.inner_text(".sheet")
     assert "+0 ★" not in t and "0–0" not in t

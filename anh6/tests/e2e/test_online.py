@@ -163,7 +163,11 @@ def diag(pg, wrong=(), limit=200):
 
 def synced(pg, timeout=20000):
     pg.evaluate("SYNC.backoff=0;flush()")
-    pg.wait_for_function("SYNC.q.length===0&&!SYNC.busy", timeout=timeout)
+    try:
+        pg.wait_for_function("SYNC.q.length===0&&!SYNC.busy", timeout=timeout)
+    except Exception:
+        raise AssertionError("hàng chờ chưa gửi hết: " + json.dumps(pg.evaluate(
+            "({q:SYNC.q.map(x=>x.type==='ev'?x.e.k:x.kind+' '+x.key),busy:SYNC.busy,blocked:SYNC.blocked,backoff:SYNC.backoff})"), ensure_ascii=False)[:1500])
 
 
 def slow_clock(pg):
@@ -204,8 +208,24 @@ def db(q, *args):
 
 
 def rules(pg):
-    """Số sao theo reward_rules hiện tại của server (T-027/182 đổi số: thạo, bộ đề, nhớ lâu = 0). Test không ghim số cũ."""
+    """Số sao theo reward_rules hiện tại của server (bản 3, migration 184). Test không ghim số."""
     return pg.evaluate("SYNC.srv.rules")
+
+
+def vn_day():
+    import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date().isoformat()
+
+
+def server_rec(code):
+    """2 dạng đề server gợi ý hôm nay cho em (event recommend_shown, cid rec:<ngày>)."""
+    r = db("select payload->'skills' from events where student_code=%s and cid=%s", code, "rec:" + vn_day())
+    return r[0][0] if r else None
+
+
+def set_rows(code):
+    return db("select reason_key, kind, delta, reason from star_ledger where student_code=%s and reason_key like 'set:%%' order by created_at, id", code)
 
 
 def master(pg, sk, limit=25):
@@ -245,14 +265,15 @@ def test_link_diag_mastery_set_stars(page, site, chi):
     R = rules(pg)
     assert chi.ledger(code).get("mas:SVA") == R["kp_mastered"]
 
-    # bộ đề 10 câu mới, làm kỹ (5 giây/câu), đúng hết → đủ sao bộ + thưởng (luật hiện tại: 0)
+    # bản 3: bộ đề 10 câu chưa từng gặp, làm kỹ (5 giây/câu); em không có nhiệm vụ web → có sao: bộ gợi ý / bộ tự chọn
     slow_clock(pg)
     do_set(pg, "VOC", skip_ms=5000)
     synced(pg)
-    sets = [v for k, v in chi.ledger(code).items() if k.startswith("set:")]
-    full = R["exam_set"] + R["exam_set_bonus"]
-    assert sets == [full]
-    assert chi.ledger(code).get("mas:VOC") == R["kp_mastered"], "đúng 3 câu liền của dạng đề cũng là thạo (có lịch ôn lại)"
+    rec = server_rec(code) or []
+    full = R["exam_set_rec"] if "VOC" in rec else R["exam_set_free"]
+    rows = set_rows(code)
+    assert [(r[1], r[2]) for r in rows] == [("exam_set_rec" if "VOC" in rec else "exam_set_free", full)], rows
+    assert chi.ledger(code).get("mas:VOC") == R["kp_mastered"], "đúng liền ở dạng đề vẫn ghi thạo (0 sao)"
     pg.reload(); pg.wait_for_function("SYNC.ready")
     total = 5 + R["kp_mastered"] + full + R["kp_mastered"]
     assert pg.evaluate("stars()") == total
@@ -421,100 +442,140 @@ def test_student_bundle_has_no_private_data():
 
 
 def test_set_old_or_rushed_items_few_stars(page, site, chi):
-    """Bộ đề: làm lại câu cũ ngay / làm vội → 0 sao, có giải thích; server tự chấm từ câu trả lời."""
+    """Bản 3: bộ có < 70% câu chưa từng gặp (làm lại câu cũ / làm vội) → 0 sao, thông báo "nhiều câu em làm rồi";
+    đủ trần ngày → 0, thông báo trần. Server tự chấm từ câu trả lời, ghi lịch sử cả khi 0 sao."""
     code, pw = chi.new_student()
     pg = page()
     login(pg, site, code, pw); onboard(pg); diag(pg)
     slow_clock(pg)
-    # dạng có ít câu (G_PREP 11 câu hiện sau dedup.js) để bộ thứ hai chỉ còn 1 câu mới; R_COMP từ 09/12 có >100 câu nên bộ 2 toàn câu mới
+    R = rules(pg)
+    # dạng có ít câu (G_PREP 11 câu hiện sau dedup.js) để bộ thứ hai chỉ còn 1 câu mới
     do_set(pg, "G_PREP", skip_ms=12000)
     pg.wait_for_selector("text=Xong bộ")
+    synced(pg)
+    toast = lambda txt: pg.wait_for_selector(f".toast:has-text('{txt}')", timeout=15000)
+    rec = server_rec(code) or []
+    paid = R["exam_set_rec"] if "G_PREP" in rec else R["exam_set_free"]
+    if paid:
+        toast(f"+{paid} ⭐ Xong bộ")
     # 09/12 chọn câu không lặp: còn 2 câu mới < 5 → máy không mở bộ, báo em, không ra câu cũ
     pg.evaluate("startSet('G_PREP')")
     pg.wait_for_selector("text=Dạng này em đã làm hết câu mới")
     assert pg.evaluate("SETST") is None
-    # server vẫn tự chấm: giả lập bộ lỡ ra câu cũ (ví dụ máy khác chưa tải bài mới) → 0 sao, có giải thích
+    # server vẫn tự chấm: giả lập bộ lỡ ra câu cũ (ví dụ máy khác chưa tải bài mới) → 0 sao (few_new)
     pg.evaluate("""()=>{const q=[...new Set(S.attempts.filter(a=>a.s==='G_PREP'&&a.mode!=='diag').map(a=>a.id))];
       window.__pc0=pickCount;window.__pi0=pickItem;
       window.pickCount=(sk,m)=>sk==='G_PREP'&&m==='set'?q.length:__pc0(sk,m);
       window.pickItem=(sk,m)=>sk==='G_PREP'&&m==='set'?BYID[q.shift()]:__pi0(sk,m);}""")
-    R = rules(pg)
-    paid = R["exam_set"] + R["exam_set_bonus"] > 0   # 182: bộ đề 0 sao → màn xong bộ chỉ nói "không có sao", lý do vẫn ghi ở server
     do_set(pg, "G_PREP", skip_ms=12000)     # làm lại ngay: toàn câu cũ
-    pg.wait_for_selector("text=câu em đã làm trong 3 ngày qua" if paid else "text=Bộ dạng đề không có sao")
+    pg.wait_for_selector("text=Bộ này nhiều câu em làm rồi nên chưa có sao")
     pg.evaluate("window.pickCount=__pc0;window.pickItem=__pi0")
-    do_set(pg, "SIGN")                       # câu mới nhưng bấm liền tay (< 3 giây/câu)
-    pg.wait_for_selector("text=làm vội" if paid else "text=Bộ dạng đề không có sao")
     synced(pg)
-    rows = {r["reason_key"]: r for r in chi.get(f"star_ledger?student_code=eq.{code}&kind=eq.exam_set&select=reason_key,delta,reason,created_at&order=created_at")}
-    deltas = [r["delta"] for r in sorted(rows.values(), key=lambda r: r["created_at"])]
-    assert deltas == [R["exam_set"] + R["exam_set_bonus"], 0, 0], rows
-    assert any("câu đã làm trong 3 ngày qua" in r["reason"] for r in rows.values())
-    assert any("câu làm vội" in r["reason"] for r in rows.values())
+    toast("Bộ này nhiều câu em làm rồi nên chưa có sao. Thử bộ gợi ý nhé.")
+    pg.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
+    do_set(pg, "SIGN")                       # câu mới nhưng bấm liền tay (< 3 giây/câu) → không tính là câu mới làm kỹ
+    pg.wait_for_selector("text=Bộ này nhiều câu em làm rồi nên chưa có sao")
+    synced(pg)
+    toast("Bộ này nhiều câu em làm rồi nên chưa có sao")
+    rows = set_rows(code)
+    assert [r[2] for r in rows] == [paid, 0, 0], rows
+    assert all("chưa đủ 70%" in r[3] for r in rows[1:]), rows
+    # đủ trần ngày (giả lập: đã có 9 sao luyện đề hôm nay) → bộ mới làm kỹ vẫn 0, có ghi lịch sử, thông báo trần
+    cap = pg.evaluate("v3Cap().cap")
+    db("insert into star_ledger(student_code, app, delta, requested, kind, reason, reason_key, cap_day, created_by) "
+       "values (%s,'anh6-hk1',%s,%s,'review','test trần ngày','rev:TESTCAP:2',(now() at time zone 'Asia/Ho_Chi_Minh')::date,'system')", code, cap, cap)
+    pg.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
+    do_set(pg, "COMM", skip_ms=12000)
+    synced(pg)
+    toast(f"Hôm nay em đủ {cap} sao luyện đề rồi. Làm tiếp vẫn được, mai lại có sao nhé.")
+    last = set_rows(code)[-1]
+    assert last[2] == 0 and f"đủ {cap} sao luyện đề hôm nay" in last[3], last
+    st = [r[0]["kind"] for r in db("select payload from events where student_code=%s and kind='star_toast'", code)]
+    assert st.count("exam_set") + st.count("exam_set_free") + st.count("exam_set_rec") >= 3, st
+    ss = [r[0] for r in db("select payload from events where student_code=%s and kind='set_start'", code)]
+    assert ss and all("recommended" in x for x in ss)
     pg.evaluate("examMenu()")
     assert "câu mới" in pg.locator("button.sk:has-text('Đọc hiểu') .econ-fresh").inner_text().lower()
+    t = pg.inner_text("#app")
+    assert "80%" not in t and f"Bộ em tự chọn: +{R['exam_set_free']} ⭐" in t
 
 
-def test_review_due_reward_and_lapse_penalty(page, site, chi):
-    """Thạo +1; 'qua 3 ngày' (giờ server lùi lại) → thẻ ôn lại; nhớ đúng +2; quên −2 do server tự ghi; luyện lại → vòng 2."""
+def test_goal_cards_own_and_class_numbers(page, site, chi):
+    """§3.2/§4.3: thẻ Mục tiêu tuần + Mục tiêu lớp + Gợi ý hôm nay; em chỉ thấy số của mình và số chung của lớp."""
+    had_rec = bool(db("select 1 from events where student_code='A6-99' and cid=%s", "rec:" + vn_day()))
+    pg = page()
+    login(pg, site, "99", "hs-a6-99")
+    sid = pg.evaluate("SYNC.sid")
+    try:
+        if pg.locator("#rulesScr").count():
+            pg.evaluate("v3RulesAck()")
+        if not pg.evaluate("S.onboarded"):
+            onboard(pg)
+        pg.evaluate("V3.at=0;home()")
+        pg.wait_for_selector("#weekCard")
+        pg.wait_for_selector("#classCard")
+        assert pg.locator("#goalCard").count() == 0, "bỏ thẻ 300★ cũ"
+        ids = pg.evaluate("[...document.querySelectorAll('#homeMain .card')].map(x=>x.id).filter(x=>['misCard','weekCard','classCard','recCard'].includes(x))")
+        assert ids == [x for x in ["misCard", "weekCard", "classCard", "recCard"] if x in ids]
+        g = pg.evaluate("V3.goals")
+        assert set(g["week"]) >= {"mission_days", "mission_target", "home", "home_target", "kp_up", "kp_up_target", "days_left", "done"}
+        assert set(g["klass"]) >= {"my_l2", "per_student_l2", "class_l3", "class_l3_target", "students_ok", "students_total", "deadline"}
+        assert not any(k.startswith("A6-") for k in json.dumps(g).split('"')), "không có mã/số của bạn khác"
+        c = pg.inner_text("#classCard")
+        k = g["klass"]
+        assert "Mục tiêu lớp: đi ăn lẩu" in c and f"Cả lớp: {k['students_ok']}/{k['students_total']} bạn đã đủ {k['per_student_l2']} mục" in c
+        assert f"{k['my_l2']} / {k['per_student_l2']} mục" in c and "Tài khoản thử" in c
+        w = pg.inner_text("#weekCard")
+        assert f"{g['week']['mission_days']} / {g['week']['mission_target']} ngày" in w
+        rec = pg.evaluate("V3.rec")
+        assert rec["day"] == vn_day() and len(rec["skills"]) == 2 and server_rec("A6-99") == rec["skills"]
+        if pg.locator("#recCard").count():
+            assert all(pg.evaluate(f"SKILLS['{x}'].n") in pg.inner_text("#recCard") for x in rec["skills"])
+        synced(pg)
+        gv = [r[0]["which"] for r in db("select payload from events where student_code='A6-99' and sid=%s and kind='goal_view'", sid)]
+        assert sorted(gv) == ["class", "week"]
+    finally:
+        db("delete from events where student_code='A6-99' and sid=%s", sid)
+        if not had_rec:
+            db("delete from events where student_code='A6-99' and cid=%s", "rec:" + vn_day())
+
+
+def test_rules_screen_once_ack_reopen(page, site, chi):
+    """§4.1/§7.6: màn luật mới hiện một lần cho em đã học trước ngày đổi luật, có rules_ack, xem lại ở Quà › Cách kiếm sao.
+    Số trên màn lấy từ reward_rules (test đổi số trên máy: test_v3.py)."""
     code, pw = chi.new_student()
     pg = page()
     login(pg, site, code, pw); onboard(pg)
-    diag(pg, wrong={"SVA", "DO"})
-    master(pg, "SVA"); master(pg, "DO")
-    synced(pg)
+    assert pg.locator("#rulesScr").count() == 0, "em mới không cần màn vì sao chị đổi"
+    pg.click("button:has-text('Bắt đầu')")
+    for _ in range(3):
+        it = pg.evaluate("BYID[S.kd.cur]"); answer(pg, it); pg.click("#chk")
+    pg.evaluate("delete S.rulesAck;save();home()")   # giả lập em đã học trên web trước ngày đổi luật
     R = rules(pg)
-    assert chi.ledger(code) == {"diag": 5, "mas:SVA": R["kp_mastered"], "mas:DO": R["kp_mastered"]}
-    # chưa đến hạn: thẻ chỉ báo "sắp đến hạn"
-    pg.evaluate("home()")
-    assert pg.locator("#reviewCard:has-text('Sắp đến hạn ôn lại')").count() == 1
-    assert pg.locator("#reviewCard button").count() == 0
-    # qua 3 ngày: lùi giờ server của dòng "thạo" và hạn ôn trên máy em
-    db("update star_ledger set created_at = created_at - interval '3 days' where student_code = %s and reason_key like 'mas:%%'", code)
-    # bài đã làm cũng lùi 3 ngày (09/12 chọn câu không lặp: câu làm trong 2–3 ngày qua không được hỏi ôn / luyện lại)
-    pg.evaluate("S.attempts.forEach(a=>{a.ts-=3*DAY});['SVA','DO'].forEach(k=>{S.mastery[k].mastered-=3*DAY;S.mastery[k].due=Date.now()-1000});save();home()")
-    pg.wait_for_selector("#reviewCard:has-text('2 mục đến hạn ôn lại')")
-    assert pg.locator("#goalCard").count() == 1
-    pg.click("#reviewCard button:has-text('Ôn ngay')")
-    seen = []
-    for _ in range(6):
-        if pg.locator("text=Xong phần ôn lại").count():
-            break
-        sk, mode = pg.evaluate("[PR.it.s, PR.mode]")
-        if mode == "review":
-            seen.append(sk)
-            assert "quên" in pg.locator(".mut:has-text('Ôn lại mục em đã thạo')").first.inner_text()
-        if sk == "DO" and mode == "review":
-            give_up(pg)
-            synced(pg)
-            pg.wait_for_selector(".toast:has-text('em quên mất rồi')")
-        else:  # nhớ đúng SVA; câu luyện lại DO (cùng mục, sau khi sai) làm đúng
-            answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
-        pg.click("button:has-text('Câu tiếp')")
-    assert sorted(seen) == ["DO", "SVA"]
-    pg.wait_for_selector("text=Xong phần ôn lại")
+    pg.wait_for_selector("#rulesScr")
+    t = pg.inner_text("#rulesScr")
+    assert f"Xong là được {R['mission']} sao" in t and f"Bộ đề chị gợi ý: {R['exam_set_rec']} sao. Bộ em tự chọn: {R['exam_set_free']} sao." in t
+    assert f"được {R['paper_level2']} sao mỗi phần" in t and f"thêm {R['paper_level3']} sao" in t
+    rc = pg.evaluate("SYNC.srv.rate_change")
+    assert (pg.locator("#rulesScr .v3-page").count() == 3) == bool(rc)
+    while pg.locator("#rulesScr").count():
+        pg.click("#rulesNext")
     synced(pg)
-    L = chi.ledger(code)
-    assert L["rev:SVA:2"] == R["review"] and L["lapse:DO:1"] == R["lapse"]
-    assert pg.evaluate("stars()") == 5 + 2 * R["kp_mastered"] + R["review"] + R["lapse"]
-    # luyện lại DO cho thạo → vòng 2, lại +1
-    master(pg, "DO")
-    synced(pg)
-    assert chi.ledger(code)["mas:DO:2"] == R["kp_mastered"]
-    pg.evaluate("starsHistory()")
-    assert pg.locator(".hist:has-text('Quên mục')").count() == 1 and pg.locator(".hist .n.neg:has-text('−2')").count() == 1
-
-
-def test_team_goal_card(page, site, chi):
-    pg = page()
-    login(pg, site, "99", "hs-a6-99")
-    if not pg.evaluate("S.onboarded"):
-        onboard(pg)
+    ack = db("select payload from events where student_code=%s and kind='rules_ack'", code)
+    assert len(ack) == 1 and ack[0][0]["version"] == pg.evaluate("SYNC.srv.settings.rules_version") == 3
+    pg.evaluate("saveState()")
+    pg.wait_for_function("!(JSON.parse(localStorage.getItem('anh6_meta')||'{}').dirty)")
+    pg.reload(); pg.wait_for_function("SYNC.ready")
     pg.evaluate("home()")
-    card = pg.locator("#goalCard")
-    card.wait_for()
-    t = card.inner_text()
-    assert "Đi ăn lẩu cả lớp" in t and "/ 300 ★" in t and "Tài khoản thử" in t
-    team = pg.evaluate("SYNC.srv.team")
-    assert set(team) >= {"stars_total", "my_stars", "n_reached", "score_need", "days_left"}
-    assert "A6-0" not in json.dumps(team)
+    assert pg.locator("#rulesScr").count() == 0, "chỉ hiện một lần"
+    pg.click(".starbox button:has-text('Đổi quà')")
+    pg.click("#earnBtn")
+    e = pg.inner_text("#app")
+    cap = pg.evaluate("SYNC.srv.today_cap")
+    assert f"Hôm nay: {cap['used']}/{cap['cap']} sao luyện đề" in e and "Quên không bị trừ sao." in e
+    pg.click("text=Xem lại thông báo luật mới")
+    pg.wait_for_selector("#rulesScr")
+    while pg.locator("#rulesScr").count():
+        pg.click("#rulesNext")
+    synced(pg)
+    assert len(db("select 1 from events where student_code=%s and kind='rules_ack'", code)) == 1
