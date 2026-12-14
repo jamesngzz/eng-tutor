@@ -171,6 +171,14 @@ def slow_clock(pg):
     pg.evaluate("(()=>{if(window.__skip)return;const o=Date.now.bind(Date);let off=0;window.__skip=ms=>{off+=ms};Date.now=()=>o()+off;})()")
 
 
+def give_up(pg):
+    """10/12: "Em không hiểu" khi chưa thử thì chưa cho đáp án → thử sai một lần rồi mới có lời giải."""
+    pg.click("text=Em không hiểu")
+    if not pg.evaluate("PR.done"):   # 10/12: không còn bước "Em sai vì sao?": sai lần 2 là ghi bài, hiện lời giải
+        answer(pg, pg.evaluate("PR.it"), False); pg.click("#chk")
+    assert pg.evaluate("PR.done")
+
+
 def do_set(pg, sk, skip_ms=0, correct=True):
     pg.evaluate(f"startSet('{sk}')")
     while pg.evaluate("!!SETST"):
@@ -178,7 +186,7 @@ def do_set(pg, sk, skip_ms=0, correct=True):
             pg.evaluate(f"__skip({skip_ms})")
         answer(pg, pg.evaluate("PR.it"), correct); pg.click("#chk")
         if not correct and pg.locator("#chk").count():
-            pg.click("text=Em không hiểu"); pg.locator(".codes button").first.click()
+            give_up(pg)
         if pg.evaluate("!!SETST"):
             pg.evaluate("nextPrac()")
 
@@ -200,11 +208,14 @@ def rules(pg):
     return pg.evaluate("SYNC.srv.rules")
 
 
-def master(pg, sk, limit=12):
+def master(pg, sk, limit=25):
+    # 10/12: thạo theo độ chắc; câu làm vội không tính → giả lập em nghĩ 9 giây mỗi câu
+    slow_clock(pg)
     for _ in range(limit):
         if pg.evaluate(f"!!(S.mastery['{sk}']&&S.mastery['{sk}'].mastered)"):
             return
-        pg.evaluate(f"practiceSkill('{sk}')")
+        pg.evaluate(f"S.lessonSeen=Object.assign(S.lessonSeen||{{}},{{'{sk}':1}});practiceSkill('{sk}')")
+        pg.evaluate("__skip(9000)")
         answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
     raise AssertionError("không thạo được " + sk)
 
@@ -228,12 +239,8 @@ def test_link_diag_mastery_set_stars(page, site, chi):
     assert st["SVA"] == "HONG" and len(st) == 33
     assert chi.ledger(code) == {"diag": 5}
 
-    # luyện chỗ hổng đến thạo → +1 (thạo tạm, luật 160)
-    for _ in range(8):
-        if pg.evaluate("!!(S.mastery.SVA&&S.mastery.SVA.mastered)"):
-            break
-        pg.evaluate("practiceSkill('SVA')")
-        answer(pg, pg.evaluate("PR.it")); pg.click("#chk")
+    # luyện chỗ hổng đến thạo → +1 (thạo tạm, luật 160; 10/12: thạo theo độ chắc, không làm vội)
+    master(pg, "SVA")
     synced(pg)
     R = rules(pg)
     assert chi.ledger(code).get("mas:SVA") == R["kp_mastered"]
@@ -478,7 +485,7 @@ def test_review_due_reward_and_lapse_penalty(page, site, chi):
             seen.append(sk)
             assert "quên" in pg.locator(".mut:has-text('Ôn lại mục em đã thạo')").first.inner_text()
         if sk == "DO" and mode == "review":
-            pg.click("text=Em không hiểu"); pg.locator(".codes button").first.click()
+            give_up(pg)
             synced(pg)
             pg.wait_for_selector(".toast:has-text('em quên mất rồi')")
         else:  # nhớ đúng SVA; câu luyện lại DO (cùng mục, sau khi sai) làm đúng

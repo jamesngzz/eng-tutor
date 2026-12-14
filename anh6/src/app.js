@@ -55,7 +55,7 @@ function plan9(){
  if(!S.kd||!KP_ORDER.every(k=>S.kd.res[k]))return{need:true,acts:[{t:"Làm bài dò kiến thức",sub:"Khoảng 20 phút, tự làm, không mở vở",stars:STAR_RULES.diag,go:"goDiag()"}]};
  const base=predict(S);const acts=[];
  KP_ORDER.forEach(kp=>{const s=kpStatus(kp);if(!s||s==="VUNG"||mas(kp).mastered)return;const o={};o[kp]=.95;acts.push({t:"Thạo mục: "+KPS[kp].n,sub:STATUS[s].t,gain:predict(S,o)-base,stars:STAR_RULES.kpMastered,go:`practiceSkill('${kp}')`});});
- [["R_COMP","Đọc hiểu"],["R_CLOZE","Đọc điền từ"],["VOC","Từ vựng theo unit"],["COMM","Giao tiếp"],["W_CUE","Viết câu từ gợi ý"],["W_RW","Viết lại câu"],["SIGN","Biển báo"],["ERR","Tìm lỗi sai"]].forEach(([sk,n])=>{const o={};o[sk]=.9;const g=predict(S,o)-base;if(g>.05)acts.push({t:"Làm 1 bộ "+SET_N+" câu: "+n,sub:"Luyện dạng đề",gain:g,stars:STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus),go:`startSet('${sk}')`});});
+ [["R_COMP","Đọc hiểu"],["R_CLOZE","Đọc điền từ"],["VOC","Từ vựng theo unit"],["COMM","Giao tiếp"],["W_CUE","Viết câu từ gợi ý"],["W_RW","Viết lại câu"],["SIGN","Biển báo"],["ERR","Tìm lỗi sai"]].forEach(([sk,n])=>{const o={};o[sk]=.9;const g=predict(S,o)-base;if(g>.05)acts.push({t:"Làm 1 bộ "+SET_N+" câu: "+n,sub:"Luyện dạng đề",gain:g,stars:"1–3",go:`startSet('${sk}')`});});
  acts.sort((a,b)=>b.gain-a.gain);
  const pick=[];let sum=base;for(const a of acts){if(pick.length>=4)break;if(sum>=9&&pick.length>=2)break;pick.push(a);sum+=a.gain;}
  return{need:false,base,acts:pick,reach:Math.min(10,Math.round(sum*10)/10)};
@@ -184,7 +184,7 @@ function earnWays(){
  if(!mainDone())w.push({t:"Làm bài dò kiến thức",n:STAR_RULES.diag,go:"goDiag()",sub:"Khoảng 20 phút"});
  if(S.clc&&mainDone()&&!clcDone())w.push({t:"Làm bộ nâng cao CLC",n:STAR_RULES.clc,go:"clcStart()",sub:"Khoảng 5 phút"});
  const g=mainDone()?kpGaps():[];if(g.length)w.push({t:`Luyện cho thạo 1 mục kiến thức (còn ${g.length} mục)`,n:STAR_RULES.kpMastered,go:"startPrac('kp')",sub:"Đúng 3 câu liên tiếp là thạo. Vài ngày sau ôn đúng: +"+STAR_RULES.review+" ★ nữa"});
- if(mainDone())w.push({t:`Làm 1 bộ ${SET_N} câu dạng đề`,n:STAR_RULES.examSet+"–"+(STAR_RULES.examSet+STAR_RULES.examSetBonus),go:"examMenu()",sub:"Câu mới (chưa làm trong 3 ngày), làm kỹ. Đúng ngay từ 8 câu được thêm sao"});
+ if(mainDone())w.push({t:`Làm 1 bộ ${SET_N} câu dạng đề`,n:"1–3",go:"examMenu()",sub:"Câu mới (chưa làm trong 3 ngày), làm kỹ: đúng ngay càng nhiều càng nhiều sao"});
  return w;
 }
 function giftDetail(id){
@@ -264,7 +264,7 @@ function theory(sk){const s=SKILLS[sk];sheet(`<h1>${esc(s.n)}</h1><p>${esc(s.hin
 let SETST=null;
 function examMenu(){
  ensure();
- const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${starsOn("examSet","examSetBonus")?`+${STAR_RULES.examSet}–${STAR_RULES.examSet+STAR_RULES.examSetBonus} ★`:"Không có sao"}</div></button>`;};
+ const tile=sk=>{const ss=S.sets.filter(x=>x.sk===sk);const best=ss.length?Math.max(...ss.map(x=>x.first)):null;const fc=pickCount(sk,"set"),n=Math.min(SET_N,fc),dry=fc<NOREP.setMin;return`<button class="sk ${ss.length?"done":""}" onclick="startSet('${sk}')"><b>${esc(SKILLS[sk].n)}</b><div class="meta">${dry?"Đã làm hết câu mới":ss.length?`Đã làm ${ss.length} bộ · tốt nhất ${best}/${Math.max(...ss.map(x=>x.n))}`:`Bộ ${n} câu`}</div><div class="rw">${starsOn("examSet","examSetBonus")?(typeof setStarsNext==="function"?setStarsNext(sk):"+1–3")+" ★":"Không có sao"}</div></button>`;};
  render(`<div class="top"><h1>📝 Luyện theo dạng đề</h1><button class="link" onclick="home()">Về trang chủ</button></div>
  <div class="mut">${starsOn("examSet","examSetBonus")?`Em thích dạng nào thì làm dạng đó trước. Xong mỗi bộ câu mới được +${STAR_RULES.examSet} sao, đúng ngay từ 80% số câu được thêm +${STAR_RULES.examSetBonus}. Câu em đã làm trong 3 ngày qua và câu làm vội không tính sao.`:"Em thích dạng nào thì làm dạng đó trước. Bộ dạng đề là phần luyện thêm, không có sao. Câu em đã làm trong 3 ngày qua không ra lại."}</div>
  <button class="pri big" style="margin-top:10px" onclick="SETST=null;startPrac('exam')">Để máy chọn dạng em cần nhất</button>
@@ -278,7 +278,7 @@ function startSet(sk){
 }
 /* Hết câu mới cho một dạng: không lặp câu cũ, báo em ngày có lại câu mới */
 function setBack(sk){
- const fd=freshDaysN()*DAY,h=itemHist(sk),pool=ITEMS.filter(i=>i.s===sk),fc=pickCount(sk,"set");
+ const fd=freshDaysN()*DAY,h=itemHist(sk),pool=skPool(sk),fc=pickCount(sk,"set");
  const back=pool.filter(i=>h[i.id]&&now()-h[i.id].last<fd).map(i=>h[i.id].last+fd).sort((a,b)=>a-b);
  return back[Math.max(0,NOREP.setMin-fc-1)]||null;
 }
@@ -364,6 +364,7 @@ function nextPrac(){
  if(!pk&&NOREP.dry.length){const kp=pracScope==="kp";render(`<div class="onb done"><div class="emo">🌙</div><h1>${kp?"Hôm nay em đã làm hết câu mới của các mục cần luyện":"Hết câu mới cần luyện hôm nay"}</h1><p>Chị không cho làm lại câu em vừa làm: làm lại ngay thì em nhớ đáp án chứ không phải nhớ cách làm.</p><p class="mut">Mai em quay lại nhé: câu em làm sai sẽ quay lại để em thử lần nữa.${kp?" Bây giờ em sang luyện dạng đề.":""}</p><button class="pri big" onclick="${kp?"examMenu()":"home()"}">${kp?"Sang luyện dạng đề":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  if(!pk){render(`<div class="onb done"><div class="emo">${pracScope==="kp"?"🎉":"🌙"}</div><h1>${pracScope==="kp"?"Xong phần luyện kiến thức!":"Hết câu cần luyện hôm nay"}</h1><p class="mut">${pracScope==="kp"?"Em đã luyện hết các mục kiến thức cần luyện. Sang Bước 3: luyện theo dạng đề thi.":"Em quay lại vào ngày mai để ôn lại nhé."}</p><button class="pri big" onclick="${pracScope==="kp"?"startPrac('exam')":"home()"}">${pracScope==="kp"?"Sang Bước 3":"Về trang chính"}</button><button class="link" onclick="home()">Về trang chính</button></div>`);return;}
  const {sk,mode}=pk;lastSkill=sk;
+ if(!SETST&&mode==="prac"&&lessonGate(sk))return;  // 10/12: thẻ bài học trước câu luyện đầu tiên của mục
  const it=pickItem(sk,SETST?"set":mode);
  if(!it){if(SETST){SETST.n=SETST.done;return SETST.done?finishSet():setDry(sk);}force=null;return home();}  // không còn câu chưa lặp (máy khác vừa làm): không ra câu cũ
  if(NOREP.note&&NOREP.note!==sk)toast(`Mục ${esc(SKILLS[NOREP.note].n)} em đã làm hết câu mới hôm nay. Chị chuyển sang mục khác.`,4000);
@@ -371,7 +372,7 @@ function nextPrac(){
  PR={it,mode,tries:0,hints:0,done:false,resps:[]};
  cur={id:it.id,t0:now(),tabs:0};
  const m=mas(sk);const au=SKILLS[sk].kp&&kpStatus(sk)==="AU";
- render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":`<div class="mut small">Chuỗi đúng: <span class="streak">${m.streak}</span>/3 <span class="streak3" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<m.streak?"on":""}"></i>`).join("")}</span>${SKILLS[sk].kp&&STAR_RULES.kpMastered?" · thạo được +"+STAR_RULES.kpMastered+" ★":""}</div>`}</div><div id="dock" class="dock"></div></div>
+ render(`<div class="qtop"><button class="back" onclick="SETST=null;home()">Tạm nghỉ</button><div class="qtitle"><b>${SETST?esc(SKILLS[sk].n)+" · câu "+(SETST.done+1)+"/"+SETST.n:mode==="review"?"Ôn lại":pracScope==="kp"?"Bước 2 · Luyện kiến thức":"Bước 3 · Luyện dạng đề"}</b>${SETST?"":confLine(sk,mode)}</div><div id="dock" class="dock"></div></div>
  ${SETST?`<div class="bar"><i style="width:${Math.round(100*SETST.done/SETST.n)}%"></i></div>`:""}
  ${SETST&&SETST.done===0&&SETST.n<SET_N?`<div class="fb hint small">Dạng này còn ${SETST.n} câu mới nên bộ này có ${SETST.n} câu.</div>`:""}
  ${au?`<div class="fb hint small">Mục này em biết nhưng hay ẩu. Trước khi bấm Kiểm tra, em đọc lại câu và soát chính tả một lượt.</div>`:""}
@@ -380,7 +381,7 @@ function nextPrac(){
  <div id="act"><button class="pri big" id="chk" onclick="pracCheck()">Kiểm tra</button>
  <div class="row"><button class="link small" onclick="dontUnderstand()">Em không hiểu</button><button class="link small" style="text-align:right" onclick="theory('${sk}')">Xem lý thuyết</button></div></div></div>
  <div class="qfoot"><span></span><span class="mut small">Hôm nay: ${sessionCount} câu</span></div>`);
- bindItem(it);dock();
+ bindItem(it);dock();lockStart(it);
 }
 function focusNext(){setTimeout(()=>{const b=$("#nxt");if(b)try{b.focus({preventScroll:true});}catch(e){}},30);}
 function lockItem(){document.querySelectorAll(".opt,.tile").forEach(b=>b.disabled=true);const ti=$("#ti");if(ti)ti.disabled=true;}
@@ -391,10 +392,13 @@ const SEEN_SRV=new Set();
 function seenBefore(id){return(S.attempts||[]).some(a=>a.id===id)||SEEN_SRV.has(id);}
 function record(ok1,sol,selfc){
  const it=PR.it,seen=seenBefore(it.id);PR.seen=seen;
- S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
+ // 10/12: độ chắc (adaptive.js). T-027: câu đã gặp mà đúng không cộng độ chắc / chuỗi (sai vẫn trừ)
+ const cf=seen&&ok1?{rush:null}:confRecord(it,ok1,sol);
+ S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
- else{if(ok1){if(!seen){m.streak++;if(m.streak>=3&&!m.mastered){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}}else m.streak=0;}  // câu đã gặp mà đúng: chuỗi giữ nguyên, không cộng
+ else{if(ok1){if(!seen)m.streak++;}else m.streak=0;
+  if(!seen&&!m.mastered&&m.conf>=CONF.pass){m.mastered=now();m.stage=1;m.due=now()+2*DAY;PR.newMas=true;}}
  if(SETST&&it.s===SETST.sk){SETST.done++;if(ok1)SETST.first++;}
  const last2=S.attempts.filter(a=>a.s===it.s&&a.mode!=="diag").slice(-2);
  if(last2.length===2&&last2.every(a=>!a.first)){addFlag(it.s,it.id,"sai 2 câu liên tiếp");S.cool[it.s]=sessionCount+6;}
@@ -405,7 +409,9 @@ function record(ok1,sol,selfc){
 }
 function addFlag(s,id,reason){S.flags.push({s,id,reason,ts:now(),res:false});}
 function pracCheck(){
+ if(lockBlocks())return;
  if(!respOK())return;
+ if(PR.t1==null)PR.t1=now();
  const it=PR.it;PR.resps.push(String(sel));
  const g=grade(it,sel);
  if(g.ok){
@@ -421,7 +427,8 @@ function pracCheck(){
  if(PR.tries===1){
   PR.hints=1;
   if(it.t==="mcq"||it.t==="err"){document.querySelectorAll(".opt").forEach(b=>{if(b.dataset.v===sel){b.classList.add("wrong");b.disabled=true;}});}
-  $("#fb").innerHTML=`<div class="fb hint"><b>Chưa đúng. Gợi ý:</b> ${esc(SKILLS[it.s].hint)}<div class="small" style="margin-top:4px">Em làm lại một lần nữa nhé.</div></div>`;
+  $("#fb").innerHTML=`<div class="fb hint"><b>Chưa đúng. Gợi ý:</b> ${esc(hintFor(it,sel))}<div class="small" style="margin-top:4px">Em làm lại một lần nữa nhé.</div></div>`;
+  rushOnWrong();
   saveNote(it.s,{q:it.sent||it.q,resp:PR.resps[PR.resps.length-1],ans:answerText(it)},$("#fb"));
   if(it.t==="ord")ordReset();
   sel=(it.t==="txt"&&$("#ti"))?$("#ti").value:null;document.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));
@@ -429,24 +436,34 @@ function pracCheck(){
  }
  PR.finalOK=false;showSolution();
 }
-function dontUnderstand(){if(PR.done)return;addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");if(PR.tries===0)saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));save();PR.finalOK=false;showSolution();}
+function dontUnderstand(){if(PR.done)return;
+ // 10/12 (chị): chưa thử trả lời thì không hiện đáp án. Hiện gợi ý / bài học, tính như một lần sai, em phải thử trước.
+ if(PR.tries===0){addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));
+  PR.tries=1;PR.hints=1;PR.asked=true;if(PR.t1==null)PR.t1=now();PR.t1=Math.max(PR.t1,cur.t0+rushMs(PR.it));save();
+  const sk=PR.it.s,has=typeof LESSONS!=="undefined"&&LESSONS[sk];
+  $("#fb").innerHTML=`<div class="fb hint"><b>Chị chưa cho xem đáp án ngay đâu.</b> Em đọc gợi ý rồi thử trả lời một lần. Sai thì chị mới hiện đáp án và giải thích.<div style="margin-top:6px">${esc(hintFor(PR.it,null))}</div>${has?`<button class="link small" style="margin-top:6px" onclick="theory('${sk}')">📘 Mở bài học của mục này</button>`:""}</div>`;
+  return;}addFlag(PR.it.s,PR.it.id,"em bấm Em không hiểu");if(PR.tries===0)saveNote(PR.it.s,{q:PR.it.sent||PR.it.q,resp:"(em bấm Em không hiểu)",ans:answerText(PR.it)},$("#fb"));save();PR.finalOK=false;showSolution();}
 function showSolution(){
  const it=PR.it;lockItem();if(it.t==="mcq"||it.t==="err")markOpts(it,sel);
- $("#fb").innerHTML=`<div class="fb bad"><b>Đáp án: ${ul(answerText(it))}</b><div style="margin-top:4px">${esc(it.ex)}</div></div>
- <div style="margin-top:8px"><b>Em sai vì sao?</b> (chọn một)</div>
- <div class="row codes" style="margin-top:6px">
- <button onclick="selfCode('K')">Chưa biết quy tắc / từ này</button>
- <button onclick="selfCode('B')">Bị bẫy, đọc sót dấu hiệu</button>
- <button onclick="selfCode('A')">Ẩu, sai chính tả</button>
- <button onclick="selfCode('D')">Em đoán</button></div>`;
- $("#act").innerHTML="";
+ // 10/12 (chị): bỏ bước bắt em chọn "Em sai vì sao?" (câu nào sai cũng phải chọn, em hay chọn bừa). Lỗi lấy từ cách chấm
+ // (đáp án sai hay gặp) và từ thời gian làm (vội); em chỉ bấm khi đọc lời giải rồi vẫn chưa hiểu.
+ const why=PR.cause?`<div class="small" style="margin-top:6px">Lỗi em vừa mắc: <b>${esc(PR.cause)}</b></div>`:"";
+ $("#fb").innerHTML=`<div class="fb bad"><b>Đáp án: ${ul(answerText(it))}</b><div style="margin-top:4px">${esc(it.ex)}</div>${why}</div>`;
+ selfCode(null);
 }
 function selfCode(c){
  if(PR.done)return;PR.done=true;
  record(false,true,c);force=PR.it.s;
  const same=SETST||canPick(PR.it.s,"prac");
- $("#act").innerHTML=same?`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`:`<div class="mut small">${NOREP_DRY}</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`;focusNext();
- document.querySelectorAll(".codes button").forEach(b=>b.disabled=true);
+ $("#act").innerHTML=(same?`<div class="mut small">Câu tiếp theo cùng mục, em làm lại để chốt cách làm đúng.</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp (cùng mục) →</button>`:`<div class="mut small">${NOREP_DRY}</div><button class="pri big" id="nxt" onclick="nextPrac()">Câu tiếp →</button>`)+
+  `<button class="link small" id="notYet" style="margin-top:8px" onclick="stillConfused()">🤔 Em đọc lời giải rồi mà vẫn chưa hiểu</button>`;focusNext();
+}
+function stillConfused(){
+ const it=PR.it,a=S.attempts[S.attempts.length-1];if(a&&a.id===it.id)a.self="K";
+ addFlag(it.s,it.id,"đọc lời giải vẫn chưa hiểu");save();
+ if(typeof emit==="function"&&typeof SYNC!=="undefined"&&SYNC.on)emit("still_confused",{item:it.id,kp:it.s});
+ const has=typeof LESSONS!=="undefined"&&LESSONS[it.s];
+ const b=document.getElementById("notYet");if(b)b.outerHTML=`<div class="small mut" style="margin-top:8px">Chị đã ghi lại câu này để giảng cho em.${has?` <button class="link small" onclick="theory('${it.s}')">📘 Mở bài học của mục này</button>`:""}</div>`;
 }
 
 /* ---- Kết quả luyện tập ---- */

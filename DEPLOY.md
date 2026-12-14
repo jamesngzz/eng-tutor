@@ -55,3 +55,8 @@ git commit … && git push       # Vercel tự deploy
 - Trang chị phần ghi: duyệt quà, cộng/trừ sao, tạo em, nhập JSON Zalo — để sau theo chị dặn.
 - Backup hằng đêm (`.github/workflows/backup.yml`) + CI.
 - Đổi mật khẩu database (đã dán vào chat): Supabase → Project Settings → Database → Reset database password, rồi cập nhật `.env.local`.
+
+## 11/12 · Migration 180 (chỉnh sao)
+- Chạy `supabase/migrations/180_anh6_star_tuning.sql` lên project thật (`supabase db push --db-url "$SUPABASE_DB_URL"`, hoặc dán nội dung file vào SQL Editor rồi Run) **trước** khi deploy web mới.
+- Kiểm: `select value from app_settings where key = 'set_rules';` và `select anh__cap(current_date);` → 15.
+- Đổi bậc/phạt: `update app_settings set value = jsonb_set(value, '{rush_per_penalty}', '4') where key = 'set_rules';` (rồi sửa SET_RULES trong anh6/src/economy.js cho khớp).

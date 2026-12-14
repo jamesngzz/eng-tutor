@@ -31,6 +31,30 @@ function stripCtx(q,r){
 }
 /* Mọi cách đọc "X's" (sau danh từ/tên) thành "X is" — tối đa 4 chỗ "'s" trong câu */
 function sIsAlts(s){const w=s.split(" ");const idx=w.map((t,i)=>/^[a-z0-9]+'s$/.test(t)?i:-1).filter(i=>i>=0).slice(0,4);const out=[];for(let m=1;m<(1<<idx.length);m++){const v=w.slice();idx.forEach((i,j)=>{if(m>>j&1)v[i]=v[i].slice(0,-2)+" is";});out.push(v.join(" "));}return out;}
+/* ---- Cách gõ khác mà vẫn đúng (10/12) ---- */
+const US_UK=[["color","colour"],["neighbor","neighbour"],["favorite","favourite"],["center","centre"],["theater","theatre"],["traveling","travelling"],["traveled","travelled"],["gray","grey"],["meter","metre"],["liter","litre"],["realize","realise"],["organize","organise"],["behavior","behaviour"],["canceled","cancelled"],["jewelry","jewellery"]];
+const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+function toUK(x){US_UK.forEach(([u,k])=>{x=x.replace(new RegExp("\\b"+u,"g"),k);});return x;}
+function toWords(x){return x.replace(/\b(\d{1,2})\b/g,(m,d)=>+d<=20?NUMW[+d]:m);}
+const SL=x=>x.replace(/\s*\/\s*/g," / ");
+const FULLQ={};
+function fullAns(it){ // câu đầy đủ: điền đáp án vào chỗ trống (bỏ gợi ý trong ngoặc, bỏ lệnh trước dấu ":")
+ if(FULLQ[it.id])return FULLQ[it.id];
+ const q=String(it.q).split("\n")[0].replace(/^[^:]*:\s/,""),n=q.split("____").length-1,out=[];
+ if(n>=1)it.ans.forEach(a=>{const parts=n>1?a.split(/\s*\/\s*/):[a];if(parts.length!==n)return;let k=0;out.push(norm(q.replace(/____/g,()=>parts[k++]).replace(/\([^)]*\)/g," ")));});
+ return FULLQ[it.id]=out;
+}
+function altOK(it,resp,A){
+ const fix=x=>SL(toUK(x));
+ const AA=A.map(fix).concat(fullAns(it).map(fix));
+ const base=norm(resp),vs=[base,toWords(base)];
+ for(const v0 of vs){
+  const c=[v0];if(it.pre&&v0.indexOf(norm(it.pre))!==0)c.push(norm(it.pre+" "+v0));
+  if(String(it.q).indexOf("____")>=0){const q2=String(it.q).replace(/\([^)]*\)\s*/g,"");c.slice().forEach(x=>{c.push(stripCtx(it.q,x));c.push(stripCtx(q2,x));});}
+  if(c.some(x=>AA.includes(fix(x))))return true;
+ }
+ return false;
+}
 function grade(it,resp){
  if(resp==null)return{ok:false};
  if(it.t==="mcq"||it.t==="err")return{ok:resp===it.ans};
@@ -41,6 +65,12 @@ function grade(it,resp){
  if(it.kind==="kp")r=stripCtx(it.q,r);
  const A=it.ans.map(norm);
  if(A.includes(r))return{ok:true};
+ // Câu nhiều chỗ trống "a / b" (10/12, em gõ "go/read" bị chấm sai): khoảng trắng quanh dấu / không tính
+ const sl=x=>x.replace(/\s*\/\s*/g," / ");
+ if(r.indexOf("/")>=0&&A.map(sl).includes(sl(r)))return{ok:true};
+ // Cách gõ khác mà vẫn đúng (10/12, rà sau lỗi "go/read"): chép thêm chữ quanh chỗ trống (câu dạng đề),
+ // viết cả câu, chính tả Mỹ (color, neighbor, center…), số bằng chữ số (3 = three). Chỉ thêm đường "đúng".
+ if(altOK(it,resp,A))return{ok:true};
  // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
  if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
@@ -213,12 +243,23 @@ function kpGaps(){return activeKPs().filter(kp=>{const st=kpStatus(kp);return st
      → 3) câu làm lâu nhất (≥ 2 ngày), không trùng câu ôn trước. Không còn câu nào → trả null (không lặp). */
 const NOREP={wrongGap:DAY,reviewGap:2*DAY,setMin:5,note:null,dry:[]};
 function freshDaysN(){try{return typeof freshDays==="function"?freshDays():3;}catch(e){return 3;}}
+/* Kho câu của một mục/dạng (10/12): câu của chính nó + câu dạng đề gắn thêm (KP_EXTRA, kpmap.js).
+   Câu gắn thêm là bản sao mang s = mục đang luyện (để chuỗi đúng, thạo, ôn, sự kiện tính cho mục đó), giữ nguyên id. */
+const POOLS={};
+function skPool(sk){
+ if(POOLS[sk])return POOLS[sk];
+ const own=ITEMS.filter(i=>i.s===sk),have=new Set(own.map(i=>i.id)),vis=new Set(ITEMS.map(i=>i.id));
+ const extra=(typeof KP_EXTRA!=="undefined"&&KP_EXTRA[sk]||[]).filter(id=>vis.has(id)&&!have.has(id)).map(id=>Object.assign({},BYID[id],{s:sk,xs:BYID[id].s}));
+ return POOLS[sk]=own.concat(extra);
+}
+/* Lịch sử theo mã câu, mọi chế độ: câu làm ở dạng đề thì khi luyện mục (và ngược lại) cũng tính là đã làm. */
 function itemHist(sk){
- const h={};(S.attempts||[]).forEach(a=>{if(a.s!==sk)return;const x=h[a.id]||(h[a.id]={n:0,last:-Infinity,ok:true});x.n++;if(a.ts>=x.last){x.last=a.ts;x.ok=!!a.first;}});
+ const ids=new Set(skPool(sk).map(i=>i.id));
+ const h={};(S.attempts||[]).forEach(a=>{if(!ids.has(a.id))return;const x=h[a.id]||(h[a.id]={n:0,last:-Infinity,ok:true});x.n++;if(a.ts>=x.last){x.last=a.ts;x.ok=!!a.first;}});
  return h;
 }
 function pickTiers(sk,mode,t){
- t=t||now();const pool=ITEMS.filter(i=>i.s===sk),h=itemHist(sk),fd=freshDaysN()*DAY;
+ t=t||now();const pool=skPool(sk),h=itemHist(sk),fd=freshDaysN()*DAY;
  const age=i=>t-h[i.id].last,oldest=(a,b)=>h[a.id].last-h[b.id].last,wrongFirst=(a,b)=>(h[a.id].ok-h[b.id].ok)||oldest(a,b);
  const fresh=shuffle(pool.filter(i=>!h[i.id]));
  if(mode==="review"){
@@ -238,13 +279,14 @@ function pickCount(sk,mode){return pickTiers(sk,mode).reduce((n,x)=>n+x.length,0
 function canPick(sk,mode){return pickTiers(sk,mode).some(x=>x.length);}
 function pickSkill(scope){
  const t=now();NOREP.note=null;NOREP.dry=[];
- if(force){const f=force;force=null;if(canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
+ if(force){const f=force;force=null;if(!parked(f)&&canPick(f,"prac"))return{sk:f,mode:"prac"};NOREP.note=f;}
  const list=scope==="kp"?activeKPs():EXAM_SK;
  for(const sk of list){const m=S.mastery[sk];if(m&&m.mastered&&m.stage<3&&m.due<=t&&(scope==="exam"||kpStatus(sk)!=="VUNG")&&canPick(sk,"review"))return{sk,mode:"review"};}
  let best=null,bp=-1;
  for(const sk of list){
   const m=mas(sk);if(m.mastered)continue;
   if(S.cool[sk]&&S.cool[sk]>sessionCount)continue;
+  if(parked(sk))continue;  // 10/12: mục em rối đã báo chị giảng, tạm dừng 1 ngày
   let p;
   if(scope==="kp"){const st=kpStatus(sk);if(!st||st==="VUNG")continue;p={HONG:3,CHUA:2,AU:1}[st]+(1-skillStats(sk).acc);}
   else p=SKILLS[sk].w*(1-skillStats(sk).acc)+(needTeacher(sk)?0.3:0);
@@ -252,10 +294,37 @@ function pickSkill(scope){
   p+=Math.random()*0.02;
   if(p>bp){bp=p;best=sk;}
  }
- if(!best&&scope==="kp"){const g=kpGaps().filter(k=>canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
+ if(!best&&scope==="kp"){const g=kpGaps().filter(k=>!parked(k)&&canPick(k,"prac"));if(g.length)best=g[0];else kpGaps().forEach(k=>{if(!NOREP.dry.includes(k))NOREP.dry.push(k);});}
  return best?{sk:best,mode:"prac"}:null;
 }
+/* Hạn mức Unit 4 (10/12, chị: "unit 4 nhiều quá"): kho dạng đề lệch về Unit 4 (2 handout đều là Unit 4).
+   Trong một bộ đề (hoặc 10 câu luyện dạng đề gần nhất trong 6 giờ) đã có UNITQ.cap câu Unit 4 thì ưu tiên câu unit khác
+   cùng tầng; tầng đó chỉ còn câu Unit 4 thì vẫn lấy (không rút ngắn bộ, không lặp câu). Dạng So sánh là ngữ pháp Unit 4 nên không áp. */
+const UNITQ={cap:3,per:10,win:6*3600*1000,skip:{G_COMP:1}};
+function isU4(it){return!!it&&it.u===4;}
+function u4Used(sk){
+ const at=S.attempts||[];
+ if(SETST&&SETST.sk===sk)return at.filter(a=>a.s===sk&&a.ts>=SETST.t0&&isU4(BYID[a.id])).length;
+ const t=now();return at.filter(a=>a.s===sk&&a.mode!=="diag"&&a.mode!=="review"&&t-a.ts<UNITQ.win).slice(-UNITQ.per).filter(a=>isU4(BYID[a.id])).length;
+}
+function parked(sk){return!!(S&&S.park&&S.park[sk]&&now()-S.park[sk]<DAY);}
+/* Câu khó (10/12, chị: "đánh trọng số xuất hiện ít hơn"): câu có it.hard (từ khó, ít gặp). Trong HARDQ.per câu gần nhất
+   của mục đã có HARDQ.cap câu khó thì ưu tiên câu không khó cùng tầng (tầng chỉ còn câu khó thì vẫn lấy, không lặp câu).
+   Mục "Từ mới trong bài đọc" (VOCR): ưu tiên từ của đoạn em đã đọc. */
+const HARDQ={cap:1,per:5};
+function hardUsed(sk){return(S.attempts||[]).filter(a=>a.s===sk&&a.mode!=="diag").slice(-HARDQ.per).filter(a=>BYID[a.id]&&BYID[a.id].hard).length;}
+function readPas(){const r=new Set();(S.attempts||[]).forEach(a=>{const it=BYID[a.id];if(it&&it.pas)r.add(it.pas);});return r;}
 function pickItem(sk,mode){
- for(const tier of pickTiers(sk,mode||"prac"))if(tier.length)return tier[0];
+ mode=mode||"prac";
+ const q=mode!=="review"&&EXAM_SK.includes(sk)&&!UNITQ.skip[sk]&&u4Used(sk)>=UNITQ.cap;
+ const h=mode!=="review"&&hardUsed(sk)>=HARDQ.cap;
+ const rp=sk==="VOCR"?readPas():null;
+ for(const tier of pickTiers(sk,mode))if(tier.length){
+  let c=tier;
+  if(q){const o=c.filter(i=>!isU4(i));if(o.length)c=o;}
+  if(h){const o=c.filter(i=>!i.hard);if(o.length)c=o;}
+  if(rp&&rp.size){const o=c.filter(i=>rp.has(i.pas2));if(o.length)c=o;}
+  return c[0];
+ }
  return null;
 }

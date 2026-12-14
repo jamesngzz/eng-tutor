@@ -27,8 +27,9 @@ PROBE = r"""(oldIds) => {
     out.newIds.push(it.id);
     const bad = m => out.errors.push(it.id + ": " + m);
     if (!SKILLS[it.s]) bad("mã dạng không có trong SKILLS");
-    if ((it.t === "mcq" || it.t === "txt") && !it.src) bad("câu mới thiếu src");
-    if (it.kind && it.src !== "w51") bad("câu đề thi không được có kind");   // T-027: 140 câu kiến thức tuần 51 có kind "kp", src "w51"
+    const kp = it.kind === "kp" && (it.s === "WFX" || it.s === "VOCR" || it.src === "w51");  // 10/12 Họ từ / Từ mới bài đọc; 14/12 T-027: 140 câu w51
+    if ((it.t === "mcq" || it.t === "txt") && !it.src && !kp) bad("câu mới thiếu src");
+    if (it.kind && !kp) bad("câu đề thi không được có kind");
     if (it.src === "w51" && (it.kind !== "kp" || !KPS[it.s])) bad("câu w51 phải là câu mục kiến thức");
     if (!it.ex || it.ex.length < 3) bad("thiếu ex");
     if (it.pas && !PASSAGES[it.pas]) bad("không có đoạn văn " + it.pas);

@@ -192,6 +192,8 @@ hook("nextPrac",function(o,a){
  const ft=document.querySelector("#app .qfoot .mut");if(ft){const left=Math.max(1,Math.ceil((r.spec.minutes*60000-r.active)/60000));ft.textContent=`Nhiệm vụ: còn tối đa ${r.spec.max_items-r.n} câu · khoảng ${left} phút`;}
  return res;
 });
+// gộp 14/12: thẻ bài học (adaptive.js lessonGate) không chen vào giữa nhiệm vụ; nhiệm vụ đo phần em nhớ được
+if(typeof lessonGate==="function")hook("lessonGate",function(o,a){if(MIS.next)return false;return o.apply(this,a);});
 hook("pickSkill",function(o,a){if(MIS.next){NOREP.note=null;NOREP.dry=[];return{sk:MIS.next.it.s,mode:"prac"};}return o.apply(this,a);});
 hook("pickItem",function(o,a){if(MIS.next&&a[0]===MIS.next.it.s)return MIS.next.it;return o.apply(this,a);});
 hook("record",function(o,a){
