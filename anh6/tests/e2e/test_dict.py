@@ -32,7 +32,6 @@ def start(page, site, chi):
 
 def test_lookup_save_wordbook_review(page, site, chi):
     code, pg = start(page, site, chi)
-    stars0 = pg.evaluate("stars()")
     force_item(pg, "VOC-01")  # We use a ____ to find the right direction when we go hiking.
     assert pg.locator("#dictTg").get_attribute("aria-pressed") == "false"   # 10/12: nút "Em gặp từ mới", mặc định tắt
     pg.click("#dictTg")
@@ -77,30 +76,26 @@ def test_lookup_save_wordbook_review(page, site, chi):
     ev = chi.get(f"events?student_code=eq.{code}&kind=eq.word_lookup&select=payload")
     assert any(e["payload"].get("src") == "dict" and e["payload"].get("word") == "find" and e["payload"].get("item") == "VOC-01" for e in ev)
 
-    # Sổ từ mới + Ôn từ
+    # Sổ từ mới + Ôn từ. Gộp 14/12: từ 10/12 (vocab_daily.js) nút ôn trong Sổ từ mới mở bộ "Từ vựng mỗi ngày"
+    # (câu trắc nghiệm có đúng sai, có sao như bộ đề), không còn thẻ lật tự chấm → kiểm theo cách mới.
     pg.evaluate("SETST=null;wordsPage()")
     assert sorted(pg.evaluate("[...document.querySelectorAll('.wcard>b')].map(b=>b.textContent)")) == ["find", "the right direction"]
-    assert pg.locator("#wrvGo").count() == 1
+    assert pg.locator("#wrvGo").count() == 1 and "Từ vựng mỗi ngày" in pg.inner_text("#wrvGo")
     pg.click("#wrvGo")
-    first = pg.locator(".wrv-w").inner_text()
-    assert pg.locator("#wrvBack").is_hidden()
-    pg.click("#wrvFlip")
-    assert pg.locator("#wrvBack").is_visible()
-    pg.click("#wrvNo")                      # chưa nhớ → quay lại trong lượt này
-    seen = [first]
-    for _ in range(6):
-        if pg.locator("#wrv").count() == 0:
-            break
-        seen.append(pg.locator(".wrv-w").inner_text())
-        pg.keyboard.press("Enter")          # lật bằng bàn phím
-        pg.keyboard.press("2")              # nhớ rồi
-    assert seen.count(first) == 2, seen
-    assert pg.locator("text=Xong lượt ôn từ").count() == 1
+    assert pg.evaluate("SETST&&SETST.sk") == "TUVUNG"
+    wq = pg.evaluate("SETST.queue.filter(i=>i.s==='WQ').map(i=>S.words[i.wq].w)")
+    assert sorted(wq) == ["find", "the right direction"], wq   # từ đã lưu, đến lượt ôn, đứng đầu bộ
+    for _ in range(2):
+        assert pg.evaluate("PR.it.s") == "WQ"
+        assert pg.evaluate("PR.it.ans") in pg.inner_text("#ic")   # nghĩa đúng nằm trong 4 lựa chọn
+        pg.evaluate("()=>{cur.t0=Date.now()-9000;PR.unlockAt=0;sel=PR.it.ans;pracCheck();}")
+        assert "Đúng rồi" in pg.inner_text("#fb")
+        pg.evaluate("nextPrac()")
     rv = pg.evaluate("S.words.map(w=>w.rv)")
-    assert all(r["box"] == 1 and r["due"] > pg.evaluate("now()") + 20 * 3600 * 1000 for r in rv), rv
-    assert pg.evaluate("stars()") == stars0, "ôn từ không cộng/trừ sao"
+    assert all(r["box"] == 1 and r["n"] == 1 and r["due"] > pg.evaluate("now()") + 20 * 3600 * 1000 for r in rv), rv
     synced(pg)
-    assert len(chi.get(f"events?student_code=eq.{code}&kind=eq.word_review&select=payload")) == 3
+    wr = chi.get(f"events?student_code=eq.{code}&kind=eq.word_review&select=payload")
+    assert len(wr) == 2 and all(e["payload"].get("quiz") is True and e["payload"].get("ok") is True for e in wr), wr
 
 
 def test_no_lookup_in_diag_and_no_answer_leak(page, site, chi):
@@ -150,6 +145,8 @@ def test_new_item_without_entry_uses_common(page, site, chi):
     pg.evaluate("""()=>{const it={id:'VOC-99',s:'VOC',t:'mcq',q:'The zebra is crossing the street near my school.',opts:['x1','x2','x3','x4'],ans:'x1',ex:''};
       ITEMS.push(it);BYID[it.id]=it;}""")
     force_item(pg, "VOC-99")
+    if pg.locator("#dictTg").get_attribute("aria-pressed") == "false":   # 10/12: nút "Em gặp từ mới" mặc định tắt
+        pg.click("#dictTg")
     word(pg, "street").click()
     assert pg.evaluate("DICT.common.street[0]") in pg.locator("#dpop").inner_text()
     pg.keyboard.press("Escape")
