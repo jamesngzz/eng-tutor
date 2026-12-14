@@ -164,7 +164,7 @@ hook("kdRecord",function(o,a){
  if(SYNC.on)emit("answer",Object.assign({mode:"diag",set_cid:null},itemPayload(it),{kp:it.s,
    resps:[x.resp,x.resp2].filter(v=>v!=null),out:x.out,first:x.out==="R"||x.out==="G",correct:x.out!=="W",
    cause:x.cause||null,typo:!!x.typo,unsure:!!x.guess,hints:0,sol:false,self:null,
-   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where}));
+   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,seen_before:seenBefore(it.id)}));
  const before=S;const r=o.apply(this,a);
  if(SYNC.on&&S===before){
   if(!main0&&d.mainAt){emit("diag_finish",{key:"diag",counts:diagCounts(KP_ORDER)},"ev:diag");claimQ("diag","diag","ev:diag",STAR_RULES.diag,"Làm xong bài dò kiến thức");}
@@ -185,7 +185,7 @@ hook("record",function(o,a){
  const mode=PR.mode==="review"?"review":(pracScope==="exam"?"exam":"kp"),setc=SETST?String(SETST.t0):null;
  const p=Object.assign({mode,set_cid:setc},itemPayload(it),{resps:PR.resps.slice(),out:ok1?"R":(PR.finalOK?"F":"W"),first:!!ok1,correct:!!PR.finalOK,
    cause:PR.cause||null,typo:false,unsure:false,hints:PR.hints,sol:!!a[1],self:a[2]||null,
-   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where});
+   active_ms:activeMs(),wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,seen_before:seenBefore(it.id)});   // T-027: câu đã gặp (tính trước khi ghi lần này)
  const r=o.apply(this,a);
  if(SYNC.on){
   emit("answer",p);

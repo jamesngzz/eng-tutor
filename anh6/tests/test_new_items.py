@@ -3,6 +3,7 @@
 - trắc nghiệm/tìm lỗi: đáp án nằm trong lựa chọn, ≤ 4 lựa chọn, không trùng nhau; câu đọc có đoạn văn;
 - không có hai câu cùng dạng trùng nội dung (câu mới với nhau và với câu cũ) trong các câu còn hiện;
 - câu bị ẩn vì lặp (dedup.js) vẫn được kiểm như mọi câu (duyệt BYID);
+- T-027 (14/12): 140 câu mục kiến thức tuần 51 (`src: "w51"`, `kind: "kp"`, mã ghi sẵn) kiểm cùng luật;
 - mã câu cũ (golden.json mục grade) vẫn tồn tại và trỏ đúng câu cũ: answerText khớp golden, đề q khớp bản gốc legacy."""
 import json, pathlib, subprocess, sys
 import pytest
@@ -27,7 +28,8 @@ PROBE = r"""(oldIds) => {
     const bad = m => out.errors.push(it.id + ": " + m);
     if (!SKILLS[it.s]) bad("mã dạng không có trong SKILLS");
     if ((it.t === "mcq" || it.t === "txt") && !it.src) bad("câu mới thiếu src");
-    if (it.kind) bad("câu đề thi không được có kind");
+    if (it.kind && it.src !== "w51") bad("câu đề thi không được có kind");   // T-027: 140 câu kiến thức tuần 51 có kind "kp", src "w51"
+    if (it.src === "w51" && (it.kind !== "kp" || !KPS[it.s])) bad("câu w51 phải là câu mục kiến thức");
     if (!it.ex || it.ex.length < 3) bad("thiếu ex");
     if (it.pas && !PASSAGES[it.pas]) bad("không có đoạn văn " + it.pas);
     if (it.t === "mcq") {

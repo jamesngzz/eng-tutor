@@ -28,9 +28,10 @@ FROZEN = ["content.js", "private_notes.js", "content2.js", "engine.js"]
 LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rules.js", "private_stars.js",
              "rules2.js", "gifts_legacy.js", "app.js", "teacher_legacy.js", "boot_legacy.js"]
 # bản em: cùng vị trí, thay khối riêng tư bằng stub, thêm sync/rewards/economy (luật sao 160), từ điển (dict + dictionary), boot mới;
+# mission.js (T-027, 14/12): nhiệm vụ hôm nay, câu kiểm, khoá menu dạng đề tới khi xong nhiệm vụ
 # dedup.js (10/12): ẩn câu lặp khỏi ITEMS (BYID giữ nguyên) — chi.html cũng ghép để tính giống bản em
 STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "dedup.js", "engine.js", "rules.js", "stub_stars.js",
-              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "dict.js", "dictionary.js", "boot.js"]
+              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "dict.js", "dictionary.js", "mission.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
              "chi.html"]  # bản em không có lối vào trang chị (chị chỉ vào bằng URL)

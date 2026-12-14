@@ -51,6 +51,10 @@ function freshAvail(sk){const days=freshDays(),t=now(),pool=ITEMS.filter(i=>i.s=
  return{n,back,size:pool.length};}
 function setExplain(s,ev){
  const need=Math.ceil(.8*ev.n),rd=/^R_/.test(s.sk);
+ if(!starsOn("examSet","examSetBonus")){   // T-027: bộ dạng đề 0 sao (reward_rules) → không giải thích chuyện tính sao
+  const t=SYNC.srv&&SYNC.srv.team;
+  return`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ dạng đề không có sao: đây là phần luyện thêm.`+(t?`<br><span class="small">${esc(t.emoji||"🎯")} Cả lớp: ${Math.max(0,t.stars_total)}/${t.stars_target} ★ cho buổi ${esc((t.title||"").toLowerCase())}.</span>`:"");
+ }
  let h=`Em đúng ngay <b>${ev.first}/${ev.n}</b> câu. Bộ này: <b>★ +${ev.stars}</b>.`;
  if(ev.stars>=STAR_RULES.examSet)h+=ev.bonus?" Có cả sao thưởng vì em đúng ngay nhiều câu mới.":` ${ev.q}/${ev.n} câu mới, làm kỹ. Đúng ngay từ ${need} câu là có thêm ${STAR_RULES.examSetBonus} sao.`;
  const why=[];
@@ -79,7 +83,7 @@ hook("finishSet",function(o,a){
  const r=o.apply(this,a);
  const s=ECON.lastSet,ev=ECON.lastEval;ECON.lastSet=null;
  if(SYNC.on&&s&&ev){const p=document.querySelector("#app .onb p");if(p)p.innerHTML=setExplain(s,ev);
-  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=ev.stars>=STAR_RULES.examSet+STAR_RULES.examSetBonus?"🌟":ev.stars?"⭐":"🔁";}
+  const e=document.querySelector("#app .onb .emo");if(e)e.textContent=!starsOn("examSet","examSetBonus")?"⭐":ev.stars>=STAR_RULES.examSet+STAR_RULES.examSetBonus?"🌟":ev.stars?"⭐":"🔁";}
  return r;
 });
 hook("record",function(o,a){
@@ -104,8 +108,10 @@ async function econLapseCheck(){
  wait.forEach((nm,sk)=>{
   const row=rec.find(x=>x.kind==="lapse"&&x.reason_key.startsWith("lapse:"+sk+":")&&!ECON.seenLapse.has(x.reason_key));
   if(row){ECON.seenLapse.add(row.reason_key);
-   econToast(`<span class="s">★ −${-row.delta}</span> · Mục ${esc(nm)} em quên mất rồi. Không sao: luyện lại cho thạo (+${STAR_RULES.kpMastered} ★), 2 ngày sau ôn đúng +${STAR_RULES.review} ★, 5 ngày sau thêm +${STAR_RULES.review} ★. Lấy lại nhiều hơn số vừa mất.`,7000);}
-  else econToast(`Mục ${esc(nm)} em chưa nhớ, mục này quay lại phần luyện. Thạo lại: +${STAR_RULES.kpMastered} ★, rồi ôn đúng hạn: +${STAR_RULES.review} ★ mỗi lần.`,6000);
+   econToast(starsOn("kpMastered","review")?`<span class="s">★ −${-row.delta}</span> · Mục ${esc(nm)} em quên mất rồi. Không sao: luyện lại cho thạo (+${STAR_RULES.kpMastered} ★), 2 ngày sau ôn đúng +${STAR_RULES.review} ★, 5 ngày sau thêm +${STAR_RULES.review} ★. Lấy lại nhiều hơn số vừa mất.`
+     :`<span class="s">★ −${-row.delta}</span> · Mục ${esc(nm)} em quên mất rồi. Mục này quay lại phần luyện: luyện lại cho thạo, rồi ôn đúng hạn để nhớ lâu.`,7000);}
+  else econToast(starsOn("kpMastered","review")?`Mục ${esc(nm)} em chưa nhớ, mục này quay lại phần luyện. Thạo lại: +${STAR_RULES.kpMastered} ★, rồi ôn đúng hạn: +${STAR_RULES.review} ★ mỗi lần.`
+     :`Mục ${esc(nm)} em chưa nhớ, mục này quay lại phần luyện. Luyện lại cho thạo, rồi ôn đúng hạn để nhớ lâu.`,6000);
  });
  try{dock();}catch(e){}
 }
@@ -114,7 +120,7 @@ hook("nextPrac",function(o,a){
   pracScope=EXAM_SK.includes(d[0])?"exam":"kp";}   // mục kiến thức chỉ được hỏi ôn trong phạm vi kp, dạng đề trong exam
  const r=o.apply(this,a);
  if(SYNC.on&&PR&&PR.mode==="review"){const el=document.querySelector("#app .streak"),line=el&&el.closest(".mut");
-  if(line)line.innerHTML=`Ôn lại mục em đã thạo · nhớ đúng <b>+${STAR_RULES.review} ★</b> · quên <b>−${STAR_RULES.lapse} ★</b> và luyện lại`;}
+  if(line)line.innerHTML=`Ôn lại mục em đã thạo · ${STAR_RULES.review?`nhớ đúng <b>+${STAR_RULES.review} ★</b> · `:""}quên ${STAR_RULES.lapse?`<b>−${STAR_RULES.lapse} ★</b> và `:""}luyện lại`;}
  return r;
 });
 function startReview(){pracScope="exam";sessionCount=0;force=null;SETST=null;ECON.reviewOnly=true;nextPrac();}
@@ -145,10 +151,10 @@ function reviewCardHTML(){
  if(!mainDone())return"";
  const d=dueList(),od=d.filter(k=>S.mastery[k].due<now()-2*DAY).length;
  if(d.length)return`<div class="card review-card" id="reviewCard"><b>⏰ ${d.length} mục đến hạn ôn lại</b><div class="mut small">${esc(names(d,3))}</div>
-  <div class="small" style="margin-top:6px">Nhớ đúng: <b>+${STAR_RULES.review} ★</b> mỗi mục, không tính trần ngày. Quên: <b>−${STAR_RULES.lapse} ★</b> (trừ cả vào sao của lớp) và mục đó quay lại phần luyện.${od?` Có ${od} mục quá hạn hơn 2 ngày: để càng lâu càng dễ quên.`:""}</div>
+  <div class="small" style="margin-top:6px">${STAR_RULES.review?`Nhớ đúng: <b>+${STAR_RULES.review} ★</b> mỗi mục, không tính trần ngày. `:"Ôn đúng hạn giúp em nhớ lâu. "}Quên: ${STAR_RULES.lapse?`<b>−${STAR_RULES.lapse} ★</b> (trừ cả vào sao của lớp) và `:""}mục đó quay lại phần luyện.${od?` Có ${od} mục quá hạn hơn 2 ngày: để càng lâu càng dễ quên.`:""}</div>
   <button class="pri big" style="margin-top:8px" onclick="startReview()">Ôn ngay (${d.length} câu)</button></div>`;
  const s=soonList(3*DAY);
- if(s.length)return`<div class="card review-card" id="reviewCard"><b>🗓 Sắp đến hạn ôn lại</b><div class="mut small">${esc(dayLabel(S.mastery[s[0]].due))}: ${esc(names(s,3))}. Quay lại hôm đó, nhớ đúng mỗi mục +${STAR_RULES.review} ★.</div></div>`;
+ if(s.length)return`<div class="card review-card" id="reviewCard"><b>🗓 Sắp đến hạn ôn lại</b><div class="mut small">${esc(dayLabel(S.mastery[s[0]].due))}: ${esc(names(s,3))}. Quay lại hôm đó${STAR_RULES.review?`, nhớ đúng mỗi mục +${STAR_RULES.review} ★`:" để ôn lại"}.</div></div>`;
  return"";
 }
 function teamCardHTML(){
@@ -160,7 +166,7 @@ function teamCardHTML(){
  let nudge;
  if(t.stars_done&&t.score_done)nudge="Cả lớp đã đạt! Chị Trúc sẽ hẹn ngày đi ăn 🎉";
  else if(t.over)nudge="Đã hết hạn tháng này.";
- else if(!t.stars_done)nudge=`Mỗi ngày cả lớp cần thêm khoảng <b>${t.per_day} ★</b>. Góp nhiều nhất: ôn lại mục đến hạn (+${STAR_RULES.review} ★ mỗi mục, không tính trần).`;
+ else if(!t.stars_done)nudge=`Mỗi ngày cả lớp cần thêm khoảng <b>${t.per_day} ★</b>. ${STAR_RULES.review?`Góp nhiều nhất: ôn lại mục đến hạn (+${STAR_RULES.review} ★ mỗi mục, không tính trần).`:"Góp nhiều nhất: làm nhiệm vụ hôm nay mỗi ngày và làm tốt bài trên lớp."}`;
  else nudge=`Sao đủ rồi! Giờ cần thêm ${t.score_need-t.n_reached} bạn có điểm dự đoán từ ${fmt1(+t.score_min)}: luyện đúng mục trong "Để lên 9 điểm".`;
  return`<div class="card goal-card" id="goalCard">
  <div class="goal-top"><span class="goal-emo">${esc(t.emoji||"🎯")}</span><div><b>${esc(t.title)}${mon?` cuối tháng ${+mon}`:""}</b><div class="mut small">${t.over?"Đã hết hạn":`Còn ${t.days_left} ngày (đến ${dl}). Cần đạt cả 2 điều:`}</div></div></div>
