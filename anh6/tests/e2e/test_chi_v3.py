@@ -40,31 +40,36 @@ def test_overview_class_goal_replaces_300(page, chi_url, chi):
 
 
 def test_rules_edit_and_history(page, chi_url, chi, db):
-    old = q(db, "select amount from reward_rules where app='anh6-hk1' and kind='mission'")[0][0]
+    old = q(db, "select amount from reward_rules where app='anh6-hk1' and kind='clc'")[0][0]
     t0 = since(db)
     try:
         pg = page()
         open_sao(pg, chi_url)
         for k in ("mission", "mission_week", "exam_set_rec", "exam_set_free", "review", "paper_home", "paper_mock", "lapse"):
             assert pg.locator(f'#sRules tr[data-rule="{k}"]').count() == 1, k
-        assert pg.input_value("#rule-mission") == str(old)
+        assert pg.input_value("#rule-clc") == str(old)
+        # bản 4: luật cũ chỉ đọc, gắn "không dùng từ bản 4"
+        for k in ("mission", "mission_week", "review", "lapse", "exam_set", "exam_set_bonus", "kp_mastered", "paper_home"):
+            if pg.locator(f'#sRules tr[data-rule="{k}"]').count():
+                assert pg.locator(f'#sRules tr[data-rule="{k}"][data-legacy] :text("không dùng từ bản 4")').count() == 1, k
+                assert pg.locator(f"#rule-{k}").count() == 0, k
         # sai định dạng → báo, không gọi server
-        pg.fill("#rule-mission", "1.5")
-        pg.click('#sRules tr[data-rule="mission"] button:has-text("Lưu")')
+        pg.fill("#rule-clc", "1.5")
+        pg.click('#sRules tr[data-rule="clc"] button:has-text("Lưu")')
         pg.wait_for_selector('[data-msg="rules"]:has-text("số nguyên")')
-        pg.fill("#rule-mission", str(old + 1))
-        pg.click('#sRules tr[data-rule="mission"] button:has-text("Lưu")')
+        pg.fill("#rule-clc", str(old + 1))
+        pg.click('#sRules tr[data-rule="clc"] button:has-text("Lưu")')
         pg.wait_for_selector(f'[data-msg="rules"]:has-text("{old} → {old + 1} ★")')
-        assert q(db, "select amount from reward_rules where app='anh6-hk1' and kind='mission'") == [(old + 1,)]
-        pg.wait_for_selector("#sEdits tr:has-text('Xong nhiệm vụ'), #sEdits tr:has-text('Nhiệm vụ')")
-        assert pg.input_value("#rule-mission") == str(old + 1)
+        assert q(db, "select amount from reward_rules where app='anh6-hk1' and kind='clc'") == [(old + 1,)]
+        pg.wait_for_selector("#sEdits tr:has-text('Bộ CLC')")
+        assert pg.input_value("#rule-clc") == str(old + 1)
         assert q(db, "select count(*) from rules_edits where at >= %s", t0)[0][0] >= 1
         # trả lại qua giao diện
-        pg.fill("#rule-mission", str(old))
-        pg.click('#sRules tr[data-rule="mission"] button:has-text("Lưu")')
+        pg.fill("#rule-clc", str(old))
+        pg.click('#sRules tr[data-rule="clc"] button:has-text("Lưu")')
         pg.wait_for_selector(f'[data-msg="rules"]:has-text("{old + 1} → {old} ★")')
     finally:
-        q(db, "update reward_rules set amount=%s where app='anh6-hk1' and kind='mission'", old)
+        q(db, "update reward_rules set amount=%s where app='anh6-hk1' and kind='clc'", old)
         q(db, "delete from rules_edits where at >= %s", t0)
 
 

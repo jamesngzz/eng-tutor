@@ -241,12 +241,14 @@ def test_vong_plan_import_decide_and_daily(page, chi_url, chi, db, tmp_path):
         assert pg.locator("#sDaily td[data-cell]").count() == 4 * 7
         cell = f'#sDaily td[data-cell="A6-04|{day}"]'
         pg.click(cell + ' button:has-text("Đã nhận bài viết")')
-        pg.wait_for_selector(f'[data-msg="daily"]:has-text("+{home} ★")')
+        # bản 4: bài viết không có sao (paper_home = 0) → chỉ ghi nhận
+        pg.wait_for_selector(f'[data-msg="daily"]:has-text("+{home} ★")' if home else '[data-msg="daily"]:has-text("bài viết không có sao")')
         pg.wait_for_selector(cell + ' :text("Đã nộp bài viết")')
         assert pg.locator(cell + " button").count() == 0
-        assert chi.ledger("A6-04").get("home:" + day) == home
-        assert chi.rpc("anh_grant_home", p_code="A6-04", p_day=day) == 0, "bấm lần hai không cộng"
-        assert q(db, "select count(*) from star_ledger where student_code='A6-04' and reason_key=%s", "home:" + day) == [(1,)]
+        if home:
+            assert chi.ledger("A6-04").get("home:" + day) == home
+            assert chi.rpc("anh_grant_home", p_code="A6-04", p_day=day) == 0, "bấm lần hai không cộng"
+            assert q(db, "select count(*) from star_ledger where student_code='A6-04' and reason_key=%s", "home:" + day) == [(1,)]
     finally:
         q(db, "delete from assignments where id = any(%s::uuid[])", aids)
         q(db, "delete from plan_items where id = any(%s::uuid[])", pids)
