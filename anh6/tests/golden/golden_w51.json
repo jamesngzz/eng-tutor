@@ -1,0 +1,1645 @@
+{
+ "ADJ-21": {
+  "answerText": "wonderful",
+  "grade": {
+   "k:": false,
+   "k:wonderful": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-22": {
+  "answerText": "carefully",
+  "grade": {
+   "k:": false,
+   "k:carefully": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-23": {
+  "answerText": "happy",
+  "grade": {
+   "k:": false,
+   "k:happy": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-24": {
+  "answerText": "beautifully",
+  "grade": {
+   "k:": false,
+   "k:beautifully": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-25": {
+  "answerText": "good",
+  "grade": {
+   "k:": false,
+   "k:good": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-26": {
+  "answerText": "well",
+  "grade": {
+   "k:": false,
+   "k:well": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-27": {
+  "answerText": "quiet",
+  "grade": {
+   "k:": false,
+   "k:quiet": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-28": {
+  "answerText": "slowly",
+  "grade": {
+   "k:": false,
+   "k:slowly": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-29": {
+  "answerText": "safely",
+  "grade": {
+   "k:": false,
+   "k:safely": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADJ-30": {
+  "answerText": "tired",
+  "grade": {
+   "k:": false,
+   "k:tired": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADJ",
+  "t": "txt"
+ },
+ "ADV-21": {
+  "answerText": "is often",
+  "grade": {
+   "k:": false,
+   "k:is often": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-22": {
+  "answerText": "doesn't usually open",
+  "grade": {
+   "k:": false,
+   "k:does not usually open": true,
+   "k:doesn't usually open": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-23": {
+  "answerText": "Are the streets always",
+  "grade": {
+   "k:": false,
+   "k:Are the streets always": true,
+   "k:are the streets always": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-24": {
+  "answerText": "are never",
+  "grade": {
+   "k:": false,
+   "k:are never": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-25": {
+  "answerText": "Does your mum often make",
+  "grade": {
+   "k:": false,
+   "k:Does your mum often make": true,
+   "k:does your mum often make": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-26": {
+  "answerText": "sometimes visits",
+  "grade": {
+   "k:": false,
+   "k:sometimes visits": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-27": {
+  "answerText": "is usually",
+  "grade": {
+   "k:": false,
+   "k:is usually": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-28": {
+  "answerText": "don't often eat",
+  "grade": {
+   "k:": false,
+   "k:do not often eat": true,
+   "k:don't often eat": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-29": {
+  "answerText": "is always",
+  "grade": {
+   "k:": false,
+   "k:is always": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "ADV-30": {
+  "answerText": "doesn't usually go",
+  "grade": {
+   "k:": false,
+   "k:does not usually go": true,
+   "k:doesn't usually go": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "ADV",
+  "t": "txt"
+ },
+ "BE-21": {
+  "answerText": "are",
+  "grade": {
+   "k:": false,
+   "k:are": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-22": {
+  "answerText": "aren't",
+  "grade": {
+   "k:": false,
+   "k:are not": true,
+   "k:aren't": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-23": {
+  "answerText": "Are",
+  "grade": {
+   "k:": false,
+   "k:Are": true,
+   "k:are": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-24": {
+  "answerText": "Do",
+  "grade": {
+   "k:": false,
+   "k:Do": true,
+   "k:do": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-25": {
+  "answerText": "doesn't like",
+  "grade": {
+   "k:": false,
+   "k:does not like": true,
+   "k:doesn't like": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-26": {
+  "answerText": "aren't",
+  "grade": {
+   "k:": false,
+   "k:are not": true,
+   "k:aren't": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-27": {
+  "answerText": "Is",
+  "grade": {
+   "k:": false,
+   "k:Is": true,
+   "k:is": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-28": {
+  "answerText": "are",
+  "grade": {
+   "k:": false,
+   "k:are": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-29": {
+  "answerText": "Does",
+  "grade": {
+   "k:": false,
+   "k:Does": true,
+   "k:does": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "BE-30": {
+  "answerText": "is",
+  "grade": {
+   "k:": false,
+   "k:is": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "BE",
+  "t": "txt"
+ },
+ "CONJ-21": {
+  "answerText": "Although",
+  "grade": {
+   "k:": false,
+   "k:Although": true,
+   "k:although": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-22": {
+  "answerText": "However",
+  "grade": {
+   "k:": false,
+   "k:However": true,
+   "k:however": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-23": {
+  "answerText": "so",
+  "grade": {
+   "k:": false,
+   "k:so": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-24": {
+  "answerText": "because",
+  "grade": {
+   "k:": false,
+   "k:because": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-25": {
+  "answerText": "However",
+  "grade": {
+   "k:": false,
+   "k:However": true,
+   "k:however": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-26": {
+  "answerText": "Although",
+  "grade": {
+   "k:": false,
+   "k:Although": true,
+   "k:although": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-27": {
+  "answerText": "so",
+  "grade": {
+   "k:": false,
+   "k:so": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-28": {
+  "answerText": "because",
+  "grade": {
+   "k:": false,
+   "k:because": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-29": {
+  "answerText": "Although",
+  "grade": {
+   "k:": false,
+   "k:Although": true,
+   "k:although": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "CONJ-30": {
+  "answerText": "Although the park is small, it is very beautiful.",
+  "grade": {
+   "k:": false,
+   "k:Although the park is small, it is very beautiful.": true,
+   "k:The park is small. However, it is very beautiful.": true,
+   "k:although the park is small it is very beautiful": true,
+   "k:the park is small however it is very beautiful": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "CONJ",
+  "t": "txt"
+ },
+ "DBL-21": {
+  "answerText": "busier and busier",
+  "grade": {
+   "k:": false,
+   "k:busier and busier": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-22": {
+  "answerText": "noisier and noisier",
+  "grade": {
+   "k:": false,
+   "k:noisier and noisier": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-23": {
+  "answerText": "more and more expensive",
+  "grade": {
+   "k:": false,
+   "k:more and more expensive": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-24": {
+  "answerText": "worse and worse",
+  "grade": {
+   "k:": false,
+   "k:worse and worse": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-25": {
+  "answerText": "The colder it gets, the more people stay at home.",
+  "grade": {
+   "k:": false,
+   "k:The colder it gets, the more people stay at home.": true,
+   "k:the colder it gets the more people stay at home": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-26": {
+  "answerText": "The more you practise, the better you speak English.",
+  "grade": {
+   "k:": false,
+   "k:The more you practice, the better you speak English.": true,
+   "k:The more you practise, the better you speak English.": true,
+   "k:the more you practice the better you speak english": true,
+   "k:the more you practise the better you speak english": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-27": {
+  "answerText": "The bigger a city gets, the worse its traffic becomes.",
+  "grade": {
+   "k:": false,
+   "k:The bigger a city gets, the worse its traffic becomes.": true,
+   "k:The bigger the city gets, the worse its traffic becomes.": true,
+   "k:the bigger a city gets the worse its traffic becomes": true,
+   "k:the bigger the city gets the worse its traffic becomes": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-28": {
+  "answerText": "more and more famous",
+  "grade": {
+   "k:": false,
+   "k:more and more famous": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-29": {
+  "answerText": "The earlier we leave, the sooner we arrive.",
+  "grade": {
+   "k:": false,
+   "k:The earlier we leave, the sooner we arrive.": true,
+   "k:The earlier we leave, the sooner we will arrive.": true,
+   "k:the earlier we leave the sooner we arrive": true,
+   "k:the earlier we leave the sooner we will arrive": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DBL-30": {
+  "answerText": "quieter and quieter",
+  "grade": {
+   "k:": false,
+   "k:more and more quiet": true,
+   "k:quieter and quieter": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DBL",
+  "t": "txt"
+ },
+ "DIR2-21": {
+  "answerText": "past",
+  "grade": {
+   "k:": false,
+   "k:past": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-22": {
+  "answerText": "on",
+  "grade": {
+   "k:": false,
+   "k:on": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-23": {
+  "answerText": "along",
+  "grade": {
+   "k:": false,
+   "k:along": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-24": {
+  "answerText": "at",
+  "grade": {
+   "k:": false,
+   "k:at": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-25": {
+  "answerText": "first",
+  "grade": {
+   "k:": false,
+   "k:first": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-26": {
+  "answerText": "on",
+  "grade": {
+   "k:": false,
+   "k:ahead": true,
+   "k:on": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-27": {
+  "answerText": "opposite",
+  "grade": {
+   "k:": false,
+   "k:opposite": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-28": {
+  "answerText": "past",
+  "grade": {
+   "k:": false,
+   "k:past": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-29": {
+  "answerText": "on",
+  "grade": {
+   "k:": false,
+   "k:on": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DIR2-30": {
+  "answerText": "at",
+  "grade": {
+   "k:": false,
+   "k:at": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DIR2",
+  "t": "txt"
+ },
+ "DO-21": {
+  "answerText": "Do",
+  "grade": {
+   "k:": false,
+   "k:Do": true,
+   "k:do": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-22": {
+  "answerText": "does",
+  "grade": {
+   "k:": false,
+   "k:does": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-23": {
+  "answerText": "doesn't play",
+  "grade": {
+   "k:": false,
+   "k:does not play": true,
+   "k:doesn't play": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-24": {
+  "answerText": "do",
+  "grade": {
+   "k:": false,
+   "k:do": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-25": {
+  "answerText": "Does",
+  "grade": {
+   "k:": false,
+   "k:Does": true,
+   "k:does": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-26": {
+  "answerText": "don't go",
+  "grade": {
+   "k:": false,
+   "k:do not go": true,
+   "k:don't go": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-27": {
+  "answerText": "do",
+  "grade": {
+   "k:": false,
+   "k:do": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-28": {
+  "answerText": "like",
+  "grade": {
+   "k:": false,
+   "k:like": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-29": {
+  "answerText": "Do",
+  "grade": {
+   "k:": false,
+   "k:Do": true,
+   "k:do": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "DO-30": {
+  "answerText": "don't live",
+  "grade": {
+   "k:": false,
+   "k:do not live": true,
+   "k:don't live": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "DO",
+  "t": "txt"
+ },
+ "INT-21": {
+  "answerText": "far more crowded",
+  "grade": {
+   "k:": false,
+   "k:far more crowded": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-22": {
+  "answerText": "much older",
+  "grade": {
+   "k:": false,
+   "k:much older": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-23": {
+  "answerText": "a lot cheaper",
+  "grade": {
+   "k:": false,
+   "k:a lot cheaper": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-24": {
+  "answerText": "slightly heavier",
+  "grade": {
+   "k:": false,
+   "k:slightly heavier": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-25": {
+  "answerText": "considerably wider",
+  "grade": {
+   "k:": false,
+   "k:considerably wider": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-26": {
+  "answerText": "far less stressful",
+  "grade": {
+   "k:": false,
+   "k:far less stressful": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-27": {
+  "answerText": "much",
+  "grade": {
+   "k:": false,
+   "k:much": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-28": {
+  "answerText": "bigger",
+  "grade": {
+   "k:": false,
+   "k:bigger": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-29": {
+  "answerText": "far",
+  "grade": {
+   "k:": false,
+   "k:far": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "INT-30": {
+  "answerText": "much more beautiful",
+  "grade": {
+   "k:": false,
+   "k:much more beautiful": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "INT",
+  "t": "txt"
+ },
+ "LESS-21": {
+  "answerText": "less expensive",
+  "grade": {
+   "k:": false,
+   "k:less expensive": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-22": {
+  "answerText": "the least crowded",
+  "grade": {
+   "k:": false,
+   "k:the least crowded": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-23": {
+  "answerText": "less noisy",
+  "grade": {
+   "k:": false,
+   "k:less noisy": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-24": {
+  "answerText": "the least heavy",
+  "grade": {
+   "k:": false,
+   "k:the least heavy": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-25": {
+  "answerText": "the least difficult",
+  "grade": {
+   "k:": false,
+   "k:the least difficult": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-26": {
+  "answerText": "less polluted than",
+  "grade": {
+   "k:": false,
+   "k:less polluted than": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-27": {
+  "answerText": "the least expensive",
+  "grade": {
+   "k:": false,
+   "k:the least expensive": true,
+   "k:the least expensive café": true,
+   "k:the least expensive one": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-28": {
+  "answerText": "less dangerous",
+  "grade": {
+   "k:": false,
+   "k:less dangerous": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-29": {
+  "answerText": "big",
+  "grade": {
+   "k:": false,
+   "k:big": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "LESS-30": {
+  "answerText": "the least comfortable",
+  "grade": {
+   "k:": false,
+   "k:the least comfortable": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "LESS",
+  "t": "txt"
+ },
+ "PHV-21": {
+  "answerText": "wore out",
+  "grade": {
+   "k:": false,
+   "k:wore out": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-22": {
+  "answerText": "take off",
+  "grade": {
+   "k:": false,
+   "k:take off": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-23": {
+  "answerText": "dressed up",
+  "grade": {
+   "k:": false,
+   "k:dressed up": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-24": {
+  "answerText": "Get in",
+  "grade": {
+   "k:": false,
+   "k:Get in": true,
+   "k:get in": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-25": {
+  "answerText": "cut down on",
+  "grade": {
+   "k:": false,
+   "k:cut down on": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-26": {
+  "answerText": "turned around",
+  "grade": {
+   "k:": false,
+   "k:turned around": true,
+   "k:turned round": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-27": {
+  "answerText": "shows off",
+  "grade": {
+   "k:": false,
+   "k:shows off": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-28": {
+  "answerText": "warm up",
+  "grade": {
+   "k:": false,
+   "k:warm up": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-29": {
+  "answerText": "broke in",
+  "grade": {
+   "k:": false,
+   "k:broke in": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PHV-30": {
+  "answerText": "took off",
+  "grade": {
+   "k:": false,
+   "k:took off": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PHV",
+  "t": "txt"
+ },
+ "PODD-21": {
+  "answerText": "country",
+  "grade": {
+   "k:c[ou]ntry": true,
+   "k:cl[ou]d": false,
+   "k:h[ou]se": false,
+   "k:m[ou]th": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-22": {
+  "answerText": "put",
+  "grade": {
+   "k:b[u]s": false,
+   "k:c[u]p": false,
+   "k:p[u]t": true,
+   "k:s[u]n": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-23": {
+  "answerText": "breakfast",
+  "grade": {
+   "k:br[ea]kfast": true,
+   "k:ch[ea]p": false,
+   "k:m[ea]t": false,
+   "k:t[ea]": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-24": {
+  "answerText": "cake",
+  "grade": {
+   "k:c[a]ke": true,
+   "k:c[a]r": false,
+   "k:f[a]rm": false,
+   "k:f[a]ther": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-25": {
+  "answerText": "ship",
+  "grade": {
+   "k:f[ee]t": false,
+   "k:m[ee]t": false,
+   "k:sh[ee]p": false,
+   "k:sh[i]p": true,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-26": {
+  "answerText": "sugar",
+  "grade": {
+   "k:[s]ea": false,
+   "k:[s]ister": false,
+   "k:[s]ix": false,
+   "k:[s]ugar": true,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-27": {
+  "answerText": "hot",
+  "grade": {
+   "k:br[o]ther": false,
+   "k:h[o]t": true,
+   "k:m[o]ney": false,
+   "k:m[o]ther": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-28": {
+  "answerText": "food",
+  "grade": {
+   "k:b[oo]k": false,
+   "k:c[oo]k": false,
+   "k:f[oo]d": true,
+   "k:l[oo]k": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-29": {
+  "answerText": "kite",
+  "grade": {
+   "k:b[i]g": false,
+   "k:k[i]te": true,
+   "k:s[i]t": false,
+   "k:sw[i]m": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PODD-30": {
+  "answerText": "school",
+  "grade": {
+   "k:[s]chool": true,
+   "k:[s]ure": false,
+   "k:[sh]op": false,
+   "k:[sh]ort": false,
+   "null": false
+  },
+  "s": "PODD",
+  "t": "mcq"
+ },
+ "PREP1-21": {
+  "answerText": "in front of",
+  "grade": {
+   "k:": false,
+   "k:in front of": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-22": {
+  "answerText": "behind",
+  "grade": {
+   "k:": false,
+   "k:behind": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-23": {
+  "answerText": "opposite",
+  "grade": {
+   "k:": false,
+   "k:opposite": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-24": {
+  "answerText": "next to",
+  "grade": {
+   "k:": false,
+   "k:beside": true,
+   "k:next to": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-25": {
+  "answerText": "between",
+  "grade": {
+   "k:": false,
+   "k:between": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-26": {
+  "answerText": "behind",
+  "grade": {
+   "k:": false,
+   "k:behind": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-27": {
+  "answerText": "in front of",
+  "grade": {
+   "k:": false,
+   "k:in front of": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-28": {
+  "answerText": "behind",
+  "grade": {
+   "k:": false,
+   "k:behind": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-29": {
+  "answerText": "opposite",
+  "grade": {
+   "k:": false,
+   "k:opposite": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "PREP1-30": {
+  "answerText": "between",
+  "grade": {
+   "k:": false,
+   "k:between": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "PREP1",
+  "t": "txt"
+ },
+ "RWC-21": {
+  "answerText": "Tran Phu Street is the longest street in my town.",
+  "grade": {
+   "k:": false,
+   "k:Tran Phu Street is the longest in my town.": true,
+   "k:Tran Phu Street is the longest street in my town.": true,
+   "k:tran phu street is the longest in my town": true,
+   "k:tran phu street is the longest street in my town": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-22": {
+  "answerText": "This is the most beautiful beach I have ever seen.",
+  "grade": {
+   "k:": false,
+   "k:This is the most beautiful beach I have ever seen.": true,
+   "k:This is the most beautiful beach I've ever seen.": true,
+   "k:This is the most beautiful beach that I have ever seen.": true,
+   "k:this is the most beautiful beach i have ever seen": true,
+   "k:this is the most beautiful beach i've ever seen": true,
+   "k:this is the most beautiful beach that i have ever seen": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-23": {
+  "answerText": "I have never read a more interesting book than this one.",
+  "grade": {
+   "k:": false,
+   "k:I have never read a more interesting book than this one.": true,
+   "k:I have never read a more interesting book than this.": true,
+   "k:I have never read such an interesting book.": true,
+   "k:I've never read a more interesting book than this one.": true,
+   "k:i have never read a more interesting book than this": true,
+   "k:i have never read a more interesting book than this one": true,
+   "k:i have never read such an interesting book": true,
+   "k:i've never read a more interesting book than this one": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-24": {
+  "answerText": "Nam's house is farther from school than my house.",
+  "grade": {
+   "k:": false,
+   "k:Nam's house is farther from school than mine.": true,
+   "k:Nam's house is farther from school than my house.": true,
+   "k:Nam's house is further from school than mine.": true,
+   "k:Nam's house is further from school than my house.": true,
+   "k:Nam's house is not as near to school as mine.": true,
+   "k:Nam's house is not as near to school as my house.": true,
+   "k:nam's house is farther from school than mine": true,
+   "k:nam's house is farther from school than my house": true,
+   "k:nam's house is further from school than mine": true,
+   "k:nam's house is further from school than my house": true,
+   "k:nam's house is not as near to school as mine": true,
+   "k:nam's house is not as near to school as my house": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-25": {
+  "answerText": "The city centre is not as quiet as the suburbs.",
+  "grade": {
+   "k:": false,
+   "k:The city centre is not as quiet as the suburbs.": true,
+   "k:The city centre isn't as quiet as the suburbs.": true,
+   "k:the city centre is not as quiet as the suburbs": true,
+   "k:the city centre isn't as quiet as the suburbs": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-26": {
+  "answerText": "Lan Ha Bay is less famous than Ha Long Bay.",
+  "grade": {
+   "k:": false,
+   "k:Lan Ha Bay is less famous than Ha Long Bay.": true,
+   "k:lan ha bay is less famous than ha long bay": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-27": {
+  "answerText": "Your bike is more expensive than mine.",
+  "grade": {
+   "k:": false,
+   "k:Your bike is more expensive than mine.": true,
+   "k:Your bike is more expensive than my bike.": true,
+   "k:your bike is more expensive than mine": true,
+   "k:your bike is more expensive than my bike": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-28": {
+  "answerText": "Minh is the tallest in my class.",
+  "grade": {
+   "k:": false,
+   "k:Minh is the tallest boy in my class.": true,
+   "k:Minh is the tallest in my class.": true,
+   "k:Minh is the tallest person in my class.": true,
+   "k:Minh is the tallest student in my class.": true,
+   "k:minh is the tallest boy in my class": true,
+   "k:minh is the tallest in my class": true,
+   "k:minh is the tallest person in my class": true,
+   "k:minh is the tallest student in my class": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-29": {
+  "answerText": "This is the most peaceful village I have ever visited.",
+  "grade": {
+   "k:": false,
+   "k:This is the most peaceful village I have ever visited.": true,
+   "k:This is the most peaceful village I've ever visited.": true,
+   "k:This is the most peaceful village that I have ever visited.": true,
+   "k:this is the most peaceful village i have ever visited": true,
+   "k:this is the most peaceful village i've ever visited": true,
+   "k:this is the most peaceful village that i have ever visited": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "RWC-30": {
+  "answerText": "My essay is not as good as Mai's.",
+  "grade": {
+   "k:": false,
+   "k:My essay is not as good as Mai's essay.": true,
+   "k:My essay is not as good as Mai's.": true,
+   "k:My essay isn't as good as Mai's.": true,
+   "k:my essay is not as good as mai's": true,
+   "k:my essay is not as good as mai's essay": true,
+   "k:my essay isn't as good as mai's": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "RWC",
+  "t": "txt"
+ },
+ "SUP-21": {
+  "answerText": "the busiest",
+  "grade": {
+   "k:": false,
+   "k:the busiest": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-22": {
+  "answerText": "the best",
+  "grade": {
+   "k:": false,
+   "k:the best": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-23": {
+  "answerText": "the most important",
+  "grade": {
+   "k:": false,
+   "k:the most important": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-24": {
+  "answerText": "the coldest",
+  "grade": {
+   "k:": false,
+   "k:the coldest": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-25": {
+  "answerText": "the smallest",
+  "grade": {
+   "k:": false,
+   "k:the smallest": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-26": {
+  "answerText": "the worst",
+  "grade": {
+   "k:": false,
+   "k:the worst": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-27": {
+  "answerText": "the most famous",
+  "grade": {
+   "k:": false,
+   "k:the most famous": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-28": {
+  "answerText": "the tallest",
+  "grade": {
+   "k:": false,
+   "k:the tallest": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-29": {
+  "answerText": "the cheapest",
+  "grade": {
+   "k:": false,
+   "k:the cheapest": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ },
+ "SUP-30": {
+  "answerText": "the most peaceful",
+  "grade": {
+   "k:": false,
+   "k:the most peaceful": true,
+   "k:zzz": false,
+   "null": false
+  },
+  "s": "SUP",
+  "t": "txt"
+ }
+}
