@@ -264,9 +264,13 @@ def test_het_gio_tu_nop(pg):
 def test_trang_chu_diem_du_doan_va_phan_mat_diem(pg):
     setup(pg)
     pg.evaluate("MKS.data=null;MKS.code=null;localStorage.removeItem('anh6_mocks');localStorage.removeItem('anh6_mock');MK=null;home()")
-    assert "Làm đề thi thử đầu tiên để biết điểm" in pg.inner_text("#homeMain")
-    assert "Để lên 9 điểm" not in pg.inner_text("#homeMain")
-    assert pg.locator("#mockCard >> text=Làm đề thi thử").count() == 1
+    # home2 (16/12): chưa có đề thi thử → điểm tạm tính (công thức cũ từ bài dò + bộ đề), predict(S) vẫn null
+    pc = pg.inner_text("#predCard")
+    est = pg.evaluate("fmt1(predict(S,{}))")
+    assert f"Điểm tạm tính {est} (từ bài dò và bộ đề) · làm 1 đề thi thử để biết điểm sát hơn" in pc, pc
+    assert pg.evaluate("predict(S)") is None
+    assert "Để lên 9 điểm" not in pg.inner_text("#app") and pg.locator("#weakCard").count() == 0
+    assert pg.locator("#mockCard #mockBtn").count() == 1
     # 2 đề gần nhất: 6 và 8 → 7; phần Đọc hiểu mất nhiều nhất; câu sai gắn mục SUP → "Luyện thêm chỗ hổng"
     sec = lambda read, lex: [{"key": "phon", "name": "Ngữ âm", "pts": 1, "got": 1}, {"key": "lexgr", "name": "Từ vựng – Ngữ pháp", "pts": 3.5, "got": lex},
                              {"key": "read", "name": "Đọc hiểu", "pts": 2.5, "got": read}]
@@ -278,13 +282,14 @@ def test_trang_chu_diem_du_doan_va_phan_mat_diem(pg):
         {"mock_id": "mock:1", "day": "2026-12-12", "started_at": "2026-12-12T10:00:00Z", "submitted_at": "2026-12-12T10:50:00Z", "score": 2,
          "sections": sec(0, 0), "wrong": [], "blanks": [], "stars": 5, "pending": False}]}
     pg.evaluate("(d)=>{d.mocks[0].day=vnDay();MKS.data=d;MKS.code=S.code;MKS.at=Date.now();home();}", data)
-    home = pg.inner_text("#homeMain")
-    assert "Dựa trên 2 đề" in home and pg.evaluate("predict(S)") == 7
-    assert "Điểm dự đoán 7" in pg.inner_text(".sky h1")
+    pc = pg.inner_text("#predCard")
+    assert "Dựa trên 2 đề" in pc and pg.evaluate("predict(S)") == 7 and "tạm tính" not in pc
+    assert pg.inner_text("#predCard .h2-score b") == "7"
     weak = pg.inner_text("#weakCard")
     assert "Đọc hiểu" in weak and "1,75" in weak   # 2,5 − (1 + 0,5)/2
     card = pg.inner_text("#mockCard")
-    assert "Hôm nay: đã làm 1/2 đề" in card and "Sao chờ hôm nay: +5 ⭐" in card and "Đề gần nhất" in card
+    assert "hôm nay đã làm 1/2 đề" in card and "+5 ⭐" in card
+    assert "Sao chờ hôm nay: +5 ⭐" in pg.inner_text("#mockPend") and "đề gần nhất" in pg.inner_text("#mkPred")
     # phần mất nhiều điểm không có câu sai gắn mục → bộ đề dạng em sai nhiều nhất trong phần
     assert "Làm bộ đề: Đọc hiểu" in weak
     data["mocks"][0]["sections"] = sec(2.5, 1.0)
@@ -304,5 +309,8 @@ def test_toi_da_2_de_moi_ngay(pg):
       MKS.code=S.code;MKS.at=Date.now();localStorage.removeItem('anh6_mock');MK=null;home()""")
     card = pg.inner_text("#mockCard")
     assert "đã làm đủ 2 đề thi thử" in card and pg.locator("#mockBtn").count() == 0, card
-    assert "làm từ 15 phút" in card, card
+    # xong nhiệm vụ, còn lượt đề thi thử → việc chính là đề thi thử, ghi luật 15 phút
+    pg.evaluate("MKS.data.mocks.pop();misToday().done={p1:true,p2:true,p3:true,chest:true};home()")
+    card = pg.inner_text("#mockCard")
+    assert pg.locator("#homeMain > #mockCard.h2-next #mockBtn").count() == 1 and "làm từ 15 phút" in card, card
     pg.evaluate("MKS.data=null;MKS.code=null")

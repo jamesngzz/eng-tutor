@@ -123,7 +123,7 @@ def test_a699_nhiem_vu_moi_ngay_ruong_sao_cho(page, site, fx99):
     assert d["day"] == day and d["parts"] == [1, 2, 3] and d["practice"], "không có bài giao vẫn có nhiệm vụ (sinh từ hàng luyện)"
     card = pg.inner_text("#misCard")
     R = pg.evaluate("SYNC.srv.rules")
-    assert f"Xong cả 3 ô: mở rương +{R['chest']} ⭐" in card and "Làm ô ① Kiểm và ôn" in card
+    assert f"xong cả 3 ô mở rương +{R['chest']} ⭐" in card and "Làm ô ① Kiểm và ôn" in card
 
     # ① Kiểm và ôn
     pg.click("#misGoBtn")

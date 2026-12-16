@@ -273,7 +273,7 @@ def test_link_diag_mastery_set_stars(page, site, chi):
     assert not any(k.startswith("mas:") for k in chi.ledger(code))
     pg.reload(); pg.wait_for_function("SYNC.ready")
     assert pg.evaluate("stars()") == 5
-    assert pg.locator(".starbox .num").first.inner_text() == "★ 5"
+    assert pg.locator("#starCard .h2-st b").first.inner_text() == "★ 5"
     pg.wait_for_selector("#misPend")
     assert f"+{full} ⭐" in pg.inner_text("#misPend")
 
@@ -360,7 +360,7 @@ def test_gift_add_redeem_teacher_gives(page, site, chi):
     chi.rpc("anh_adjust_stars", p_code=code, p_delta=10, p_reason="sao test")
     pg = page()
     login(pg, site, code, pw); onboard(pg)
-    pg.click(".starbox button:has-text('Đổi quà')")
+    pg.click("#starCard button:has-text('Đổi quà')")
     pg.click("text=+ Thêm quà mới")
     pg.fill("#gl1", "https://shopee.vn/Gau-bong-Kuromi-i.1.2"); pg.fill("#gl3", "85000")
     pg.click("text=Lưu vào danh sách quà của em")
@@ -375,7 +375,7 @@ def test_gift_add_redeem_teacher_gives(page, site, chi):
     pg.reload(); pg.wait_for_function("SYNC.ready")
     assert pg.evaluate("stars()") == 7, "đã trao không trừ thêm"
     pg.route("**/rest/v1/**", lambda r: r.abort())
-    pg.click(".starbox button:has-text('Đổi quà')")
+    pg.click("#starCard button:has-text('Đổi quà')")
     msgs = []
     pg.on("dialog", lambda d: msgs.append(d.message))
     pg.click("button.gift:has-text('Sticker')"); pg.click("text=Xin đổi quà")
@@ -514,8 +514,9 @@ def test_goal_cards_own_and_class_numbers(page, site, chi):
         pg.wait_for_selector("#weekCard")
         pg.wait_for_selector("#classCard")
         assert pg.locator("#goalCard").count() == 0, "bỏ thẻ 300★ cũ"
-        ids = pg.evaluate("[...document.querySelectorAll('#homeMain .card')].map(x=>x.id).filter(x=>['misCard','weekCard','classCard','recCard'].includes(x))")
-        assert ids == [x for x in ["misCard", "weekCard", "classCard", "recCard"] if x in ids]
+        # home2: mục tiêu tuần, mục tiêu lớp ở cột phải (sau điểm dự đoán, sao); bộ gợi ý là dòng trong "Làm thêm" (cột trái)
+        ids = pg.evaluate("[...document.querySelectorAll('#homeSide .card')].map(x=>x.id).filter(x=>['predCard','starCard','weekCard','classCard'].includes(x))")
+        assert ids == ["predCard", "starCard", "weekCard", "classCard"], ids
         g = pg.evaluate("V3.goals")
         assert set(g["week"]) >= {"mission_days", "mission_target", "home", "home_target", "kp_up", "kp_up_target", "days_left", "done"}
         assert set(g["klass"]) >= {"my_l2", "per_student_l2", "class_l3", "class_l3_target", "students_ok", "students_total", "deadline"}
@@ -529,8 +530,8 @@ def test_goal_cards_own_and_class_numbers(page, site, chi):
         assert f"{cd} / 5 ngày" in w and f"{g['week']['home']} / {g['week']['home_target']} bài" in w
         rec = pg.evaluate("V3.rec")
         assert rec["day"] == vn_day() and len(rec["skills"]) == 2 and server_rec("A6-99") == rec["skills"]
-        if pg.locator("#recCard").count():
-            assert all(pg.evaluate(f"SKILLS['{x}'].n") in pg.inner_text("#recCard") for x in rec["skills"])
+        left = pg.evaluate("(h2RecLeft()||[]).map(k=>SKILLS[k].n)")
+        assert all(n in pg.inner_text("#homeMain") for n in left), left
         synced(pg)
         gv = [r[0]["which"] for r in db("select payload from events where student_code='A6-99' and sid=%s and kind='goal_view'", sid)]
         assert sorted(gv) == ["class", "week"]
@@ -570,7 +571,7 @@ def test_rules_screen_once_ack_reopen(page, site, chi):
     pg.reload(); pg.wait_for_function("SYNC.ready")
     pg.evaluate("home()")
     assert pg.locator("#rulesScr").count() == 0, "chỉ hiện một lần"
-    pg.click(".starbox button:has-text('Đổi quà')")
+    pg.click("#starCard button:has-text('Đổi quà')")
     pg.click("#earnBtn")
     e = pg.inner_text("#app")
     cap = pg.evaluate("SYNC.srv.today_cap")

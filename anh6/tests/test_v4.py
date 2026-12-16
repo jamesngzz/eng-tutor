@@ -118,8 +118,10 @@ def test_the_nhiem_vu_3_o_va_nhung_thu_da_bo(pg):
     card = pg.inner_text("#misCard")
     assert pg.locator("#homeMain > #misCard").count() == 1
     assert pg.locator("#misCard .mis-cell").count() == 3
-    for s in ("Kiểm và ôn", "Luyện chỗ hổng", "Từ vựng", "Xong cả 3 ô: mở rương +2 ⭐", "Tuần này: 1 ngày có rương", "+1 ⭐"):
+    # home2: nhiệm vụ là việc chính (thẻ lớn đầu cột trái), một dòng lý do; số ngày có rương ở Mục tiêu tuần (cột phải)
+    for s in ("Việc tiếp theo".upper(), "Kiểm và ôn", "Luyện chỗ hổng", "Từ vựng", "Mỗi ô +1 ⭐, xong cả 3 ô mở rương +2 ⭐", "+1 ⭐"):
         assert s in card, s
+    assert "Tuần này: ngày có rương" in pg.inner_text("#weekCard") and "1 / 5 ngày" in pg.inner_text("#weekCard")
     assert "Làm ô ① Kiểm và ôn" in card
     assert pg.evaluate("document.getElementById('misCell2').disabled"), "ô ② mở sau ô ①"
     home = pg.inner_text("#homeMain")
@@ -127,7 +129,7 @@ def test_the_nhiem_vu_3_o_va_nhung_thu_da_bo(pg):
     for s in ("Lộ trình của em", "Kiểm tra bài cũ", "Từ vựng mỗi ngày", "thạo", "Độ chắc", "+1–3", "Luyện kiến thức"):
         assert s not in home, s
     assert pg.locator("#chkCard, #vdCard, .path").count() == 0
-    assert pg.locator("#moreCard >> text=Chọn dạng đề").count() == 1
+    assert pg.locator("#moreCard #examLink").count() == 1 and pg.locator("#misGoBtn").count() == 1
     assert pg.locator("#vocabMore").count() == 0, "luyện thêm từ vựng hiện sau khi xong ô ③"
     assert pg.locator("#misExtraBtn").count() == 0, "luyện thêm chỗ hổng hiện sau khi xong nhiệm vụ"
 
@@ -135,7 +137,7 @@ def test_the_nhiem_vu_3_o_va_nhung_thu_da_bo(pg):
 def test_cuoi_tuan_chi_o_1_va_3(pg):
     setup(pg, today={"weekend": True, "parts": [1, 3]})
     card = pg.inner_text("#misCard")
-    assert pg.locator("#misCard .mis-cell").count() == 2 and "Xong cả 2 ô: mở rương +2 ⭐" in card
+    assert pg.locator("#misCard .mis-cell").count() == 2 and "xong cả 2 ô mở rương +2 ⭐" in card
     assert pg.locator("#misCell2").count() == 0
 
 
@@ -143,7 +145,8 @@ def test_xong_nhiem_vu_thi_co_luyen_them(pg):
     setup(pg, today={"practice": ["BE"], "done": {"p1": True, "p2": True, "p3": True, "chest": True},
                      "week": {"chest_days": 3, "streak3": True, "streak5": False}})
     card = pg.inner_text("#misCard")
-    assert "Đã mở rương hôm nay +2 ⭐" in card and "Xong nhiệm vụ hôm nay" in card and "đủ 3 ngày: ✓" in card
+    assert "Đã mở rương hôm nay +2 ⭐" in card and "Xong nhiệm vụ hôm nay" in card and "đủ 3 ngày: ✓" in pg.inner_text("#weekCard")
+    assert pg.locator("#homeSide > #misCard").count() == 1, "xong nhiệm vụ: thẻ nhiệm vụ nhỏ ở cột phải"
     assert pg.locator("#misExtraBtn").count() == 1 and pg.locator("#vocabMore").count() == 1
     pg.click("#misExtraBtn")
     assert pg.evaluate("MIS.live") == "x" and "Luyện thêm chỗ hổng" in pg.inner_text(".qtitle") and "không có sao" in pg.inner_text(".qtitle")
@@ -387,8 +390,8 @@ def test_ruong_chuoi_va_sao_cho_duoc_cong(pg):
 def test_bo_de_luon_lam_duoc_sao_cho(pg):
     setup(pg, today={"done": {"p1": True}})
     pg.evaluate("V3.rec={day:vnDay(),skills:['SIGN','VOC']};home()")
-    rec = pg.inner_text("#recCard")
-    assert "+2 ⭐" in rec and "sao chờ" in rec and "🔒" not in rec
+    rec = pg.inner_text("#moreCard")   # home2: bộ gợi ý là dòng trong "Làm thêm" + một dòng sao chờ
+    assert "Bộ đề gợi ý: Biển báo" in rec and "+2 ⭐" in rec and "sao chờ" in rec and "🔒" not in rec
     pg.evaluate("startSet('SIGN')")
     assert pg.locator(".sheet").count() == 0 and pg.evaluate("SETST&&SETST.sk") == "SIGN", "không còn hộp 'làm nhiệm vụ trước'"
     r = pg.evaluate(RUN, {"ok": True})

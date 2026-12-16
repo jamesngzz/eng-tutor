@@ -33,9 +33,10 @@ LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rule
 # bản 4 (14/12): mission.js = nhiệm vụ hôm nay 3 ô theo anh_today + luật đếm "chắc trên web"; v4.js (thay v3.js) = trang chủ,
 #   luật sao bản 4, sao chờ, màn luật mới; recheck.js ("Kiểm tra bài cũ") bỏ; item_kps.js = mục gắn cho câu đề (coordinator ghép)
 # dedup.js (10/12): ẩn câu lặp khỏi ITEMS (BYID giữ nguyên) — chi.html cũng ghép để tính giống bản em
+# home2.js (16/12): trang chủ bản 2 khi đăng nhập (một chỗ vẽ 2 cột), sau mock.js
 # M2 (14/12): mock_pool.js ngay sau dedup.js rút câu kho đề thi thử khỏi ITEMS (MOCK_ITEMS); mock.js = đề thi thử có giờ, sau v4.js
 STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "mock_pool.js", "kpmap.js", "item_kps.js", "extra_items.js", "engine.js", "rules.js", "stub_stars.js",
-              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "listen.js", "wordfam_ui.js", "vocab_daily.js", "mission.js", "v4.js", "mock.js", "boot.js"]
+              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "listen.js", "wordfam_ui.js", "vocab_daily.js", "mission.js", "v4.js", "mock.js", "home2.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
              "chi.html"]  # bản em không có lối vào trang chị (chị chỉ vào bằng URL)

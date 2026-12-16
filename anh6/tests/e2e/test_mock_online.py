@@ -36,8 +36,8 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
     login(pg, site, code, pw)
     pg.evaluate(SETUP)
     poll(pg, "!!document.getElementById('mockCard')")
-    assert "Hôm nay: đã làm 0/2 đề" in pg.inner_text("#mockCard")
-    assert "Làm đề thi thử đầu tiên để biết điểm" in pg.inner_text("#homeMain")
+    assert "hôm nay đã làm 0/2 đề" in pg.inner_text("#mockCard")
+    assert "Điểm tạm tính" in pg.inner_text("#predCard")   # home2: chưa có đề thi thử → điểm tạm tính từ bài dò + bộ đề
 
     # ---- đề 1: server ghi giờ bắt đầu; gọi lại cùng mã không đặt lại giờ ----
     mid = start(pg)
@@ -84,10 +84,11 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
     pg.evaluate("MKS.at=0;home()")
     poll(pg, "MKS.data&&MKS.data.mocks&&MKS.data.mocks.filter(m=>m.submitted_at).length===2")
     pg.evaluate("home()")
-    assert "Dựa trên 2 đề" in pg.inner_text("#homeMain")
-    assert pg.locator("#weakCard").count() == 1 and "Để lên 9 điểm" not in pg.inner_text("#homeMain")
+    assert "Dựa trên 2 đề" in pg.inner_text("#predCard")
+    assert pg.locator("#weakCard").count() == 1 and "Để lên 9 điểm" not in pg.inner_text("#app")
     card = pg.inner_text("#mockCard")
-    assert "Hôm nay: đã làm 2/2 đề · 1 đề có sao" in card and "Sao chờ hôm nay: +5" in card, card
+    assert pg.evaluate("mkStartedToday()") == 2 and pg.evaluate("mkTodayCount()") == 1
+    assert "Sao chờ hôm nay: +5" in pg.inner_text("#mockPend"), card
     # 190: đủ 2 đề hôm nay → không còn nút làm đề; server cũng chặn đề thứ 3
     assert "đã làm đủ 2 đề thi thử" in card and pg.locator("#mockBtn").count() == 0
 
