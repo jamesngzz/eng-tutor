@@ -36,7 +36,7 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
     login(pg, site, code, pw)
     pg.evaluate(SETUP)
     poll(pg, "!!document.getElementById('mockCard')")
-    assert "Hôm nay: 0/2" in pg.inner_text("#mockCard")
+    assert "Hôm nay: đã làm 0/2 đề" in pg.inner_text("#mockCard")
     assert "Làm đề thi thử đầu tiên để biết điểm" in pg.inner_text("#homeMain")
 
     # ---- đề 1: server ghi giờ bắt đầu; gọi lại cùng mã không đặt lại giờ ----
@@ -86,7 +86,10 @@ def test_de_thi_thu_sao_cho_rush_va_trang_chi(page, site, chi, need187):
     pg.evaluate("home()")
     assert "Dựa trên 2 đề" in pg.inner_text("#homeMain")
     assert pg.locator("#weakCard").count() == 1 and "Để lên 9 điểm" not in pg.inner_text("#homeMain")
-    assert "Hôm nay: 1/2" in pg.inner_text("#mockCard") and "Sao chờ hôm nay: +5" in pg.inner_text("#mockCard")
+    card = pg.inner_text("#mockCard")
+    assert "Hôm nay: đã làm 2/2 đề · 1 đề có sao" in card and "Sao chờ hôm nay: +5" in card, card
+    # 190: đủ 2 đề hôm nay → không còn nút làm đề; server cũng chặn đề thứ 3
+    assert "đã làm đủ 2 đề thi thử" in card and pg.locator("#mockBtn").count() == 0
 
     # ---- trang chị: view đề thi thử ----
     rows = chi.get(f"v_anh_mocks_chi?student_code=eq.{code}&select=mock_id,n,answered,stars,pending,score&order=started_at")

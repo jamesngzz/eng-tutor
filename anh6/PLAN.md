@@ -937,3 +937,10 @@ Chị duyệt làm trình phát. Thêm dạng đề **LISTEN "Nghe"** ở phần
 - `mock_submit` thêm **`plays:{<pas>: n}`**.
 - Kết quả: pytest 169 xanh, 1 bỏ qua; `supabase test db` 294 xanh (13 file).
 - Test: `test_mock.py` 11 (thêm: phần Nghe đầu, một bài, đúng thứ tự, không ghép bài, bỏ phần khi hết câu nghe, trình phát 2 lượt + giữ lượt khi tải lại + rời phần thì tắt), e2e `test_mock_online.py` (câu 1 có trình phát, bấm nghe → `audio_play ctx mock`, `plays` trong `mock_submit`).
+
+**16/12 — chị duyệt sau dữ liệu 15/12 (migration 190).**
+- Dữ liệu: A6-01 làm 5 đề thi thử liền trong 1 giờ, mỗi đề 9–12 phút, 7,25–9,5 điểm; cả 5 đề 0 sao vì luật "làm từ 50% thời gian" (30 phút). Em làm nhanh thật, không ẩu. Mỗi đề tiêu 40 câu chưa gặp: A6-01 đã hết câu PRON, VOC (còn 1), WF, SIGN, R_COMP, G_PREP/G_THERE/G_WILL.
+- `mock_min_time` 0,5 → **0,25** (60 phút → làm từ 15 phút là có sao).
+- **Tối đa 2 đề thi thử mỗi ngày, kể cả đề không có sao** (`mock_daily` dùng chung cho số đề có sao và số đề được bắt đầu): `anh_mock_start` báo `mock_limit` khi hôm nay (giờ VN) đã bắt đầu đủ 2 đề; mở lại đề đang làm vẫn được. Web: thẻ trang chủ "Hôm nay: đã làm x/2 đề · y đề có sao"; đủ 2 thì thay nút bằng "Hôm nay em đã làm đủ 2 đề thi thử. Mai em làm tiếp nhé."
+- Đáp án thêm (chị duyệt, chỉ sai → đúng): W_RW-21 nhận "The old library is older than the new one/library."; W_RW-66 nhận "I am going to visit my grandparents next weekend."
+- Test: `supabase/tests/14_mock_limits.test.sql`, `test_mock.py::test_toi_da_2_de_moi_ngay`, e2e đề thi thử kiểm đủ 2 đề thì hết nút.

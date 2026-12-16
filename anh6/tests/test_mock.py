@@ -154,6 +154,8 @@ def test_cham_diem_theo_diem_phan(pg):
 def start_mock(pg):
     pg.evaluate(FAKE_RPC)
     pg.evaluate("SYNC.srv.rules.mock=5")   # reward_rules mock (migration 187)
+    # 190: tối đa 2 đề/ngày → mỗi test bắt đầu với danh sách đề trống (các test trước đã làm đề trong cùng trang)
+    pg.evaluate("MKS.data={daily:2,minutes:60,stars:5,today_count:0,mocks:[],structure:null};MKS.code=S.code;MKS.at=Date.now()")
     pg.evaluate("try{localStorage.removeItem('anh6_mock')}catch(e){};MK=null;mockIntro()")
     assert "không báo đúng sai" in pg.inner_text("#mkIntro")
     pg.click("#mkStart")
@@ -282,7 +284,7 @@ def test_trang_chu_diem_du_doan_va_phan_mat_diem(pg):
     weak = pg.inner_text("#weakCard")
     assert "Đọc hiểu" in weak and "1,75" in weak   # 2,5 − (1 + 0,5)/2
     card = pg.inner_text("#mockCard")
-    assert "Hôm nay: 1/2" in card and "Sao chờ hôm nay: +5 ⭐" in card and "Đề gần nhất" in card
+    assert "Hôm nay: đã làm 1/2 đề" in card and "Sao chờ hôm nay: +5 ⭐" in card and "Đề gần nhất" in card
     # phần mất nhiều điểm không có câu sai gắn mục → bộ đề dạng em sai nhiều nhất trong phần
     assert "Làm bộ đề: Đọc hiểu" in weak
     data["mocks"][0]["sections"] = sec(2.5, 1.0)
@@ -290,4 +292,17 @@ def test_trang_chu_diem_du_doan_va_phan_mat_diem(pg):
     pg.evaluate("(d)=>{d.mocks[0].day=vnDay();MKS.data=d;home();}", data)
     weak = pg.inner_text("#weakCard")
     assert "Từ vựng – Ngữ pháp" in weak and pg.locator("#weakBtn >> text=Luyện thêm chỗ hổng").count() == 1
+    pg.evaluate("MKS.data=null;MKS.code=null")
+
+
+def test_toi_da_2_de_moi_ngay(pg):
+    """190 (chị duyệt 16/12): đã bắt đầu đủ 2 đề hôm nay → thẻ trang chủ không còn nút, báo mai làm tiếp; làm từ 15 phút là có sao."""
+    setup(pg)
+    pg.evaluate("""MKS.data={daily:2,minutes:60,stars:5,min_time:0.25,today_count:1,structure:null,mocks:[
+      {mock_id:'mock:1',day:vnDay(),started_at:new Date().toISOString(),submitted_at:new Date().toISOString(),score:8,sections:[]},
+      {mock_id:'mock:2',day:vnDay(),started_at:new Date().toISOString(),submitted_at:new Date().toISOString(),score:9,sections:[]}]};
+      MKS.code=S.code;MKS.at=Date.now();localStorage.removeItem('anh6_mock');MK=null;home()""")
+    card = pg.inner_text("#mockCard")
+    assert "đã làm đủ 2 đề thi thử" in card and pg.locator("#mockBtn").count() == 0, card
+    assert "làm từ 15 phút" in card, card
     pg.evaluate("MKS.data=null;MKS.code=null")

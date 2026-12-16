@@ -31,6 +31,7 @@ function mkDaily(){const d=MKS.data;return d&&d.daily!=null?+d.daily:2;}
 function mkMinAns(){const d=MKS.data;return d&&d.min_answered!=null?+d.min_answered:.8;}
 function mkMinTime(){const d=MKS.data;return d&&d.min_time!=null?+d.min_time:.5;}
 function mkStars(){return v4R("mock")||+((MKS.data&&MKS.data.stars)||0);}
+function mkStartedToday(){const t=vnDay();return((MKS.data&&MKS.data.mocks)||[]).filter(m=>m.day===t).length;}   // 190: tối đa mkDaily() đề/ngày, kể cả đề không có sao
 function mkTodayCount(){const d=MKS.data;return d&&d.today_count!=null?+d.today_count:0;}
 const mkF=x=>(Math.round((+x||0)*100)/100).toLocaleString("vi-VN",{maximumFractionDigits:2});
 function mkDur(ms){ms=+ms||0;const s=Math.round(ms/1000);if(s<60)return s+" giây";const m=Math.floor(s/60);return m+" phút"+(s%60&&m<10?" "+(s%60)+" giây":"");}
@@ -136,6 +137,7 @@ function mkOnScreen(){return!!document.getElementById("mkQ");}
 function mockIntro(){
  if(!SYNC.on||!S)return home();
  if(mkLocal())return mkShow();
+ if(mkStartedToday()>=mkDaily())return home();
  mkStyle();
  const st=mkStruct(),n=st.sections.reduce((a,s)=>a+(s.slots||[]).reduce((b,x)=>b+(+x[1]||0),0),0),daily=mkDaily(),stars=mkStars();
  render(`<div class="top"><h1>📝 Đề thi thử</h1><button class="link" onclick="home()">Về trang chủ</button></div>
@@ -145,7 +147,7 @@ function mockIntro(){
  <li>Trong lúc làm, chị <b>không báo đúng sai</b>, không có gợi ý, không tra từ, không xem lý thuyết. Nộp bài xong em mới xem đáp án và giải thích.</li>
  <li>Em được nhảy qua lại giữa các câu và đánh dấu 🚩 câu muốn xem lại, như làm trên giấy.</li>
  <li>Đồng hồ chạy từ lúc em bấm Bắt đầu. Thoát ra thì bài vẫn được giữ trên máy này và đồng hồ vẫn chạy. Hết giờ, chị tự nộp bài.</li>
- ${stars?`<li>⭐ +${stars} sao mỗi đề nếu em trả lời từ ${Math.round(100*mkMinAns())}% số câu <b>và</b> làm từ ${Math.round(mkMinTime()*(+st.minutes||60))} phút trở lên. Tối đa ${daily} đề có sao mỗi ngày (hôm nay: ${mkTodayCount()}/${daily}). Sao không tính theo điểm.</li>`:""}
+ ${stars?`<li>⭐ +${stars} sao mỗi đề nếu em trả lời từ ${Math.round(100*mkMinAns())}% số câu <b>và</b> làm từ ${Math.round(mkMinTime()*(+st.minutes||60))} phút trở lên. Mỗi ngày em làm tối đa ${daily} đề (hôm nay đã làm: ${mkStartedToday()}/${daily}). Sao không tính theo điểm.</li>`:""}
  ${stars&&typeof allDone==="function"&&!allDone()?`<li>Em chưa xong nhiệm vụ hôm nay: sao đề thi thử là <b>sao chờ</b>, xong nhiệm vụ trong hôm nay mới được cộng.</li>`:""}
  </ul>
  ${st.hypothesis?`<div class="mut small">Cấu trúc đề đang dựa theo đề thi các năm trước. Khi có cấu trúc chính thức, chị sẽ cập nhật.</div>`:""}
@@ -166,7 +168,7 @@ async function mockBegin(){
    off:isFinite(off)?off:0,i:0,ans:{},seq:{},flag:{},ms:{},opts:{},plays:{},tab:0,t:now()};
   mkSave();MIS.live=null;MIS.next=null;SETST=null;
   mkShow();
- }catch(e){say(e&&e.code==="offline"?"Cần có mạng để bắt đầu đề thi thử (chị ghi giờ bắt đầu trên máy chủ). Em kiểm tra mạng (wifi hoặc 4G) rồi bấm lại.":errVI(e));}
+ }catch(e){say(e&&/mock_limit/.test(String(e.message||e.code||""))?`Hôm nay em đã làm đủ ${mkDaily()} đề thi thử. Mai em làm tiếp nhé.`:e&&e.code==="offline"?"Cần có mạng để bắt đầu đề thi thử (chị ghi giờ bắt đầu trên máy chủ). Em kiểm tra mạng (wifi hoặc 4G) rồi bấm lại.":errVI(e));}
 }
 
 /* ---- màn làm bài: không báo đúng sai, không gợi ý, không tra từ ---- */
@@ -388,9 +390,10 @@ function mkCardHTML(){
  const L=(MKS.data&&MKS.data.mocks)||[],sd=m=>m.star_day||m.day,pt=L.filter(m=>m.pending&&sd(m)===t),pl=L.filter(m=>m.pending&&sd(m)&&sd(m)<t&&sd(m)>=vnDay(now()-6*DAY));
  const sumq=a=>a.reduce((x,m)=>x+(+m.requested||stars),0),last=mkDone()[0];
  return`<div class="card goal-card" id="mockCard"><div class="card-h">📝 Đề thi thử</div>
- <div class="mut small">${mkMinutes()} phút, như đề thi học kỳ, toàn câu em chưa làm.${stars?` +${stars} ⭐ mỗi đề (trả lời từ ${Math.round(100*mkMinAns())}% số câu, làm từ ${Math.round(mkMinTime()*mkMinutes())} phút), tối đa ${daily} đề có sao mỗi ngày.`:""}</div>
- ${stars?`<div class="small" style="margin-top:6px" id="mockToday">Hôm nay: <b>${cnt}/${daily}</b> đề có sao</div>`:""}
+ <div class="mut small">${mkMinutes()} phút, như đề thi học kỳ, toàn câu em chưa làm.${stars?` +${stars} ⭐ mỗi đề (trả lời từ ${Math.round(100*mkMinAns())}% số câu, làm từ ${Math.round(mkMinTime()*mkMinutes())} phút), mỗi ngày tối đa ${daily} đề.`:""}</div>
+ ${stars?`<div class="small" style="margin-top:6px" id="mockToday">Hôm nay: đã làm <b>${mkStartedToday()}/${daily}</b> đề · <b>${cnt}</b> đề có sao</div>`:""}
  ${act?`<div class="mk-doing">Em đang làm dở một đề · còn <b id="mkLeftHome">${mkClock(mkLeft())}</b></div><button class="pri big" id="mockBtn" onclick="mkShow()">Làm tiếp đề thi thử</button>`
+  :mkStartedToday()>=daily?`<div class="small mut" style="margin-top:8px" id="mockLimit">Hôm nay em đã làm đủ ${daily} đề thi thử. Mai em làm tiếp nhé.</div>`
   :`<button class="pri big" style="margin-top:8px" id="mockBtn" onclick="mockIntro()">Làm đề thi thử</button>`}
  ${pt.length?`<div class="mis-pend" id="mockPend">Sao chờ hôm nay: <b>+${sumq(pt)} ⭐</b> từ ${pt.length} đề thi thử. Xong nhiệm vụ hôm nay để nhận.</div>`:""}
  ${pl.length?`<div class="mis-pend" id="mockLost">Sao chờ đề thi thử hôm trước đã mất: +${sumq(pl)} ⭐ (hôm đó em chưa xong nhiệm vụ).</div>`:""}
