@@ -26,7 +26,7 @@ select is(anh_log_events(null, '[{"cid":"c1","sid":"s1","t":1765100000000,"k":"o
                                  {"cid":"c2","sid":"s1","t":1765100001000,"k":"answer","id":"SVA-01"}]'), 2, 'ghi 2 sự kiện');
 select is(anh_log_events(null, '[{"cid":"c1","sid":"s1","t":1765100000000,"k":"open"},
                                  {"cid":"c3","sid":"s1","t":1765100002000,"k":"vis"}]'), 1, 'gửi lại cid cũ không lưu trùng');
-select throws_ok($$select anh_log_events(null, '[{"k":"open"}]')$$, 'P0001', 'bad_batch', 'thiếu cid → bad_batch');
+select is(anh_log_events(null, '[{"k":"open"}]'), 0, 'thiếu cid → bỏ riêng sự kiện đó, không báo lỗi cả lô (191)');
 select is(anh_load_state(null), null, 'chưa có state → null');
 select isnt(anh_save_state(null, '{"code":"A6-01","attempts":[1]}'), null, 'save_state trả giờ lưu');
 select lives_ok($$select anh_save_state(null, '{"code":"A6-01","attempts":[1,2]}')$$, 'save_state ghi đè');
