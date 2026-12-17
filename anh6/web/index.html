@@ -451,7 +451,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "99f2092", "cv": "98b2f535915a", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "dd95f86", "cv": "2db26967296b", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -8628,6 +8628,248 @@ hook("home",function(o,a){
 });
 // thẻ nhiệm vụ / mục tiêu vẽ lại sau khi tải: giữ thẻ đề thi thử đúng chỗ
 hook("misHomeCard",function(o,a){const r=o.apply(this,a);try{if(document.getElementById("homeMain")&&!document.getElementById("mockCard"))mkHome();}catch(e){}return r;});
+/* Câu dành riêng cho bài xác nhận 17/12; không đưa vào luyện thường hay kho thi thử.
+   Không tên thật; câu tự gõ, nhiều ngữ cảnh và kiểu hỏi. BYID giữ để đọc lịch sử. */
+const KC_ITEMS={};
+function kcAdd(kp,rows){
+ KC_ITEMS[kp]=rows.map(([q,ans],i)=>{
+  const it={id:`KC-20261217-${kp}-${String(i+1).padStart(2,"0")}`,s:kp,t:"txt",kind:"kp",q,
+   ans:Array.isArray(ans)?ans:[ans],pats:[],ex:KPS[kp].hint};
+  BYID[it.id]=it;return it;
+ });
+}
+kcAdd("BE",[
+ ["Điền một từ: ____ your cousins at the sports centre now?","Are"],
+ ["Điền một từ: ____ your uncle drive to work every day?","Does"],
+ ["Điền một từ: Why ____ these shoes so expensive?","are"],
+ ["Điền một từ: Where ____ the school bus stop in the morning?","does"],
+ ["Điền một từ: ____ there a mirror above the sink?","Is"],
+ ["Điền một từ: What time ____ the children have lunch?","do"],
+ ["Điền một từ: This suitcase ____ not very heavy.","is"],
+ ["Điền một từ: We ____ not use the lift after midnight.","do"],
+ ["Điền một từ: How old ____ your twin brothers?","are"],
+ ["Điền một từ: ____ this machine need clean water?","Does"]
+]);
+kcAdd("DO",[
+ ["Điền một từ: My grandparents ____ not eat meat.","do"],
+ ["Điền một từ: ____ the new pupil know your name?","Does"],
+ ["Điền một từ: When ____ you and your sister practise the piano?","do"],
+ ["Điền dạng đúng: The museum does not ____ (open) on Mondays.","open"],
+ ["Viết câu phủ định: Our coach works on Sundays.",["Our coach does not work on Sundays.","Our coach doesn't work on Sundays."]],
+ ["Viết thành câu hỏi Yes/No: The last train leaves at ten.","Does the last train leave at ten?"],
+ ["Sửa đúng một từ: Does your sister collects stamps?","collect"],
+ ["Điền một từ: How often ____ these workers check the machines?","do"],
+ ["Viết câu phủ định: I borrow books from that library.",["I do not borrow books from that library.","I don't borrow books from that library."]],
+ ["Điền câu trả lời ngắn: Does the cafe sell sandwiches? — No, it ____.",["doesn't","does not"]]
+]);
+kcAdd("PREP1",[
+ ["Điền một từ: The cinema is on your left; the bank is on your right. You are standing ____ them.","between"],
+ ["Điền một từ: The bakery faces the pharmacy across the road. It is ____ the pharmacy.","opposite"],
+ ["Điền một từ: The garage is at the back of the house. It is ____ the house.","behind"],
+ ["Điền hai từ: The seats are side by side. My seat is ____ yours.","next to"],
+ ["Điền ba từ: The driver sits at the front; the passengers sit further back. The driver sits ____ the passengers.","in front of"],
+ ["Điền một từ: The number 46 comes ____ 45 and 47.","between"],
+ ["Điền một từ: The hotel is across the street from the station. The hotel is ____ the station.","opposite"],
+ ["Điền một từ: I cannot see the dog because it is hiding at the back of the sofa. It is ____ the sofa.","behind"],
+ ["Điền hai từ: In this row, locker 8 is immediately beside locker 9. Locker 8 is ____ locker 9.","next to"],
+ ["Điền ba từ: The teacher faces the pupils from the front of the room. She stands ____ the class.","in front of"]
+]);
+kcAdd("ADV",[
+ ["Viết lại câu, đặt usually đúng vị trí: The caretaker unlocks the gate at six.","The caretaker usually unlocks the gate at six."],
+ ["Viết lại câu, đặt never đúng vị trí: Our neighbours are noisy at night.","Our neighbours are never noisy at night."],
+ ["Viết lại câu, đặt often đúng vị trí: My nephew reads comics after dinner.","My nephew often reads comics after dinner."],
+ ["Viết lại câu, đặt always đúng vị trí: The classrooms are clean.","The classrooms are always clean."],
+ ["Viết lại câu, đặt sometimes đúng vị trí: We take the ferry to school.",["We sometimes take the ferry to school.","Sometimes we take the ferry to school.","We take the ferry to school sometimes."]],
+ ["Viết lại câu, đặt rarely đúng vị trí: I am tired before lunchtime.","I am rarely tired before lunchtime."],
+ ["Viết lại câu, đặt usually đúng vị trí: They do not watch television before school.",["They do not usually watch television before school.","They don't usually watch television before school."]],
+ ["Viết lại câu, đặt often đúng vị trí: Does your cousin visit the aquarium?","Does your cousin often visit the aquarium?"],
+ ["Viết lại câu, đặt never đúng vị trí: The bus arrives early.","The bus never arrives early."],
+ ["Viết lại câu, đặt always đúng vị trí: Are the windows open?","Are the windows always open?"]
+]);
+kcAdd("CONJ",[
+ ["Điền because hoặc although: ____ the path was wet, we finished the walk.","Although"],
+ ["Điền because hoặc although: The shop closed early ____ the owner was ill.","because"],
+ ["Điền so hoặc because: The printer had no paper, ____ I could not print the ticket.","so"],
+ ["Điền so hoặc although: ____ the suitcase looks small, it holds a lot of clothes.","Although"],
+ ["Nối bằng although, bắt đầu bằng Although: The soup was hot. I drank it.","Although the soup was hot, I drank it."],
+ ["Nối bằng because: We stayed at the station. Our train was late.","We stayed at the station because our train was late."],
+ ["Điền however hoặc because: The room is tiny. ____, it has a wonderful view.","However"],
+ ["Điền so hoặc because: Please speak quietly ____ the baby is asleep.","because"],
+ ["Nối bằng so: The bridge was closed. We took another road.","The bridge was closed, so we took another road."],
+ ["Nối bằng although, bắt đầu bằng Although: My cousin is young. She cooks very well.","Although my cousin is young, she cooks very well."]
+]);
+kcAdd("ADJ",[
+ ["Điền dạng đúng: Please carry the glass ____ (careful).","carefully"],
+ ["Điền dạng đúng: The final question is surprisingly ____ (easy).","easy"],
+ ["Điền dạng đúng: That mechanic works very ____ (quick).","quickly"],
+ ["Điền dạng đúng: Your new jacket looks ____ (beautiful).","beautiful"],
+ ["Điền dạng đúng của good: My cousin plays chess very ____.","well"],
+ ["Điền dạng đúng: These instructions are ____ (clear).","clear"],
+ ["Điền dạng đúng: The children waited ____ (patient) outside.","patiently"],
+ ["Điền dạng đúng: The music sounds ____ (wonderful).","wonderful"],
+ ["Điền dạng đúng: Please close the drawer ____ (quiet).","quietly"],
+ ["Sửa một từ: The team played bad yesterday.","badly"]
+]);
+kcAdd("HOW",[
+ ["Điền many hoặc much: How ____ flour do we need for these cakes?","much"],
+ ["Điền many hoặc much: How ____ batteries are in the box?","many"],
+ ["Điền many hoặc much: How ____ traffic is there near the bridge?","much"],
+ ["Điền many hoặc much: How ____ slices of bread would you like?","many"],
+ ["Điền many hoặc much: How ____ homework have you got tonight?","much"],
+ ["Điền many hoặc much: How ____ pieces of advice did she give you?","many"],
+ ["Điền many hoặc much: How ____ luggage can we take on the coach?","much"],
+ ["Điền many hoặc much: How ____ teeth does a baby usually have at birth?","many"],
+ ["Điền many hoặc much: How ____ money is left in your purse?","much"],
+ ["Điền many hoặc much: How ____ cartons of milk should I buy?","many"]
+]);
+kcAdd("SUP",[
+ ["Điền dạng đúng: This is the ____ (narrow) street in our village.",["narrowest","most narrow"]],
+ ["Điền dạng đúng: Of the four bags, this one is the ____ (heavy).","heaviest"],
+ ["Điền dạng đúng: That is the ____ (expensive) camera in the shop.","most expensive"],
+ ["Điền dạng đúng: Friday is our ____ (busy) day of the week.","busiest"],
+ ["Điền dạng đúng: This is the ____ (good) seat in the theatre.","best"],
+ ["Điền dạng đúng: It was the ____ (bad) storm of the year.","worst"],
+ ["Điền dạng đúng: Which is the ____ (large) ocean in the world?","largest"],
+ ["Điền dạng đúng: That was the ____ (interesting) part of the tour.","most interesting"],
+ ["Điền dạng đúng: The blue tent is the ____ (small) of the three.","smallest"],
+ ["Viết lại bắt đầu bằng This puzzle: No other puzzle in this book is more difficult than this puzzle.","This puzzle is the most difficult puzzle in this book."]
+]);
+kcAdd("DBL",[
+ ["Hoàn thành bằng dạng của cold: As winter approaches, the nights get ____.","colder and colder"],
+ ["Hoàn thành bằng dạng của crowded: More tourists arrive each day. The beach becomes ____.","more and more crowded"],
+ ["Điền dạng đúng: The ____ (hard) you practise, the better you play.","harder"],
+ ["Điền dạng đúng: The earlier we leave, the ____ (little) traffic we meet.","less"],
+ ["Hoàn thành bằng dạng của expensive: Ticket prices keep rising. Tickets are becoming ____.","more and more expensive"],
+ ["Điền dạng đúng: The ____ (much) you read, the more words you learn.","more"],
+ ["Hoàn thành bằng dạng của dark: The sun is setting. The sky is getting ____.","darker and darker"],
+ ["Điền dạng đúng: The faster you run, the ____ (tired) you feel.","more tired"],
+ ["Hoàn thành bằng dạng của confident: With each presentation, the speaker becomes ____.","more and more confident"],
+ ["Điền dạng đúng: The ____ (few) mistakes you make, the higher your score is.","fewer"]
+]);
+kcAdd("RWC",[
+ ["Viết lại dùng expensive, bắt đầu bằng The scooter: The bicycle is cheaper than the scooter.","The scooter is more expensive than the bicycle."],
+ ["Viết lại dùng as ... as, bắt đầu bằng The red rope: The red rope is shorter than the blue rope.",["The red rope is not as long as the blue rope.","The red rope isn't as long as the blue rope."]],
+ ["Viết lại dùng quiet, bắt đầu bằng The village: The town is noisier than the village.","The village is quieter than the town."],
+ ["Viết lại dùng as ... as, bắt đầu bằng The armchair: The sofa is more comfortable than the armchair.",["The armchair is not as comfortable as the sofa.","The armchair isn't as comfortable as the sofa."]],
+ ["Viết lại dùng old, bắt đầu bằng The stone bridge: The wooden bridge is newer than the stone bridge.","The stone bridge is older than the wooden bridge."],
+ ["Viết lại dùng as ... as, bắt đầu bằng The test: The test is easier than the homework.",["The test is not as difficult as the homework.","The test isn't as difficult as the homework.","The test is not as hard as the homework.","The test isn't as hard as the homework."]],
+ ["Viết lại dùng high, bắt đầu bằng The north tower: The south tower is lower than the north tower.","The north tower is higher than the south tower."],
+ ["Viết lại dùng less, bắt đầu bằng The documentary: The comedy is more exciting than the documentary.","The documentary is less exciting than the comedy."],
+ ["Viết lại dùng light, bắt đầu bằng The orange suitcase: The green suitcase is heavier than the orange suitcase.","The orange suitcase is lighter than the green suitcase."],
+ ["Viết lại dùng as ... as, bắt đầu bằng The local train: The express train is faster than the local train.",["The local train is not as fast as the express train.","The local train isn't as fast as the express train."]]
+]);
+kcAdd("WF4",[
+ ["Điền dạng đúng: These factories cause air ____ (pollute).","pollution"],
+ ["Điền dạng đúng: This narrow lane is very ____ (noise) at night.","noisy"],
+ ["Điền dạng đúng: The river is badly ____ (pollute).","polluted"],
+ ["Điền dạng đúng: The bus service is very ____ (convenience) for us.","convenient"],
+ ["Điền dạng đúng: This castle is a ____ (history) building.","historic"],
+ ["Điền dạng đúng: The town is ____ (fame) for its silk.","famous"],
+ ["Điền dạng đúng: Living near a station is a great ____ (convenient).","convenience"],
+ ["Điền dạng đúng: I ____ (like) this road because it is always crowded. (nghĩa: không thích)","dislike"],
+ ["Điền dạng đúng: Closing the bridge is ____ (convenient) for people who use it every day. (nghĩa: bất tiện)","inconvenient"],
+ ["Điền dạng đúng: The ____ (noisy) from the traffic keeps me awake.","noise"]
+]);
+kcAdd("PHV",[
+ ["Điền một từ: The doctor told him to cut down ____ sugary drinks.","on"],
+ ["Điền một từ: We do not need to dress ____ for this picnic; casual clothes are fine.","up"],
+ ["Điền hai từ: The runners jog slowly to ____ their muscles before the race.","warm up"],
+ ["Điền hai từ: Please ____ your helmet before entering the classroom.","take off"],
+ ["Điền một từ: The path ends here. We need to turn ____ and go back.",["around","round"]],
+ ["Điền một từ: He likes to show ____ by telling everyone how expensive his watch is.","off"],
+ ["Điền một từ: Walking on rough stones can wear ____ your shoes.","out"],
+ ["Điền một từ: What time did you get ____ last night? — I arrived home at nine.","in"],
+ ["Điền hai từ ở quá khứ: Someone ____ through an upstairs window and stole the paintings.","broke in"],
+ ["Điền hai từ ở quá khứ: The aircraft ____ from the island just before the storm arrived.","took off"]
+]);
+/* Kiểm tra sau buổi học: 10 câu mới/mục, >=9 đúng lần đầu. Kết quả riêng với solid của bản 4.
+   Dùng answer mode web_check để trang chị đọc được; không gắn part/ngày nhiệm vụ, không xin sao.
+   Retention dùng câu mới sau 3 và 7 ngày từ lần confirm đạt; trượt thì học lại và confirm vào ngày khác. */
+const KC_N=10,KC_PASS=9;
+function kcStore(){return S.knowledgeChecks||(S.knowledgeChecks={runs:[],live:null});}
+function kcLast(kp){return kcStore().runs.filter(r=>r.kp===kp).slice(-1)[0]||null;}
+function kcNext(kp){
+ const r=kcLast(kp);
+ if(!r||!r.pass)return{stage:"confirm",due:r?r.finished+DAY:0};
+ if(r.stage==="retention7")return{stage:"done",due:0};
+ return{stage:r.stage==="confirm"?"retention3":"retention7",
+  due:r.stage==="confirm"?r.base+3*DAY:Math.max(r.base+7*DAY,r.finished+4*DAY),base:r.base};
+}
+function kcPool(kp){
+ if(!KPS[kp])return[];
+ return (KC_ITEMS[kp]||[]).concat(skPool(kp)).filter(i=>v4Typed(i,kp)&&!seenBefore(i.id)&&!v4Excl(i.id));
+}
+function kcTargets(){
+ const d=misToday();if(!d)return[];
+ const ks=d.kp_state||{};
+ return[...new Set([].concat((d.assigned&&d.assigned.kps)||[],d.practice||[],(d.checks||[]).map(x=>x.kp),
+  Object.keys(ks).filter(k=>ks[k].in_queue),kcStore().runs.map(r=>r.kp)))].filter(k=>KPS[k]);
+}
+function kcDate(t){return new Date(t).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});}
+function kcStage(s){return s==="confirm"?"Xác nhận kiến thức":s==="retention3"?"Nhớ lại sau 3 ngày":"Nhớ lại sau 7 ngày";}
+function kcCard(){
+ if(!mainDone()||!misToday())return"";
+ const live=kcStore().live,ks=kcTargets();if(!live&&!ks.length)return"";
+ return`<div class="card" id="knowledgeCheckCard"><div class="card-h">✅ Tự làm không lý thuyết</div>
+ <p>Kiểm tra phần em đã học với chị: mỗi mục 10 câu mới, đúng ngay ít nhất 9 câu. Sau đó kiểm tra nhớ lại sau 3 và 7 ngày.</p>
+ <button class="big" id="knowledgeCheckBtn" onclick="kcMenu()">${live?"Làm tiếp bài kiểm tra":"Chọn mục vừa học trên lớp"}</button></div>`;
+}
+function kcMenu(){
+ const live=kcStore().live;if(live)return kcShow();
+ const ks=kcTargets();
+ render(`<div class="top"><h1>Tự làm không lý thuyết</h1></div><div class="card"><p>Chọn phần em đã học với chị. Không mở vở, lý thuyết, gợi ý hay từ điển. Mỗi câu chỉ nộp một lần; đáp án hiện sau khi nộp cả bài.</p>
+ <b>Đạt từng mục: đúng ít nhất ${KC_PASS}/${KC_N} câu mới.</b><p>Đạt bài này là bước xác nhận ban đầu; bài kiểm tra sau 3 và 7 ngày sẽ cho biết em còn nhớ không.</p></div>
+ ${ks.map(k=>{const nx=kcNext(k),last=kcLast(k),n=kcPool(k).length,wait=nx.due>now(),done=nx.stage==="done";
+  return`<div class="card"><b>${esc(misKpName(k))}</b>${last?`<p>Lần gần nhất: ${last.right}/${KC_N} · ${last.pass?"Đạt":"Cần ôn lại"} · ${kcDate(last.finished)}</p>`:""}
+  <p>${done?"Đã đạt cả hai lần kiểm tra nhớ lại.":wait?`${kcStage(nx.stage)}: từ ${kcDate(nx.due)}. ${last&&!last.pass?"Em ôn lại phần sai trước nhé.":""}`:
+   n<KC_N?`Chưa đủ câu mới (${n}/${KC_N}). Chị cần bổ sung câu trước khi xác nhận.`:kcStage(nx.stage)}</p>
+  ${!done&&!wait&&n>=KC_N?`<button class="pri big" data-kc="${k}" onclick="kcStart('${k}')">Làm ${KC_N} câu</button>`:""}</div>`;}).join("")||'<div class="card">Chưa tải được các mục cần kiểm tra. Em về trang chủ rồi thử lại nhé.</div>'}
+ <button class="link" onclick="home()">Về trang chủ</button>`);
+}
+function kcStart(kp){
+ if(kcStore().live)return kcShow();
+ if(!kcTargets().includes(kp))return kcMenu();
+ const nx=kcNext(kp),pool=kcPool(kp);
+ if(nx.stage==="done"||nx.due>now()||pool.length<KC_N)return kcMenu();
+ const own=pool.filter(i=>(KC_ITEMS[kp]||[]).some(x=>x.id===i.id));
+ const id=uuid(),q=shuffle(own.length>=KC_N?own:pool).slice(0,KC_N).map(i=>i.id);
+ kcStore().live={id,kp,stage:nx.stage,base:nx.base||null,started:now(),q,res:[]};
+ emit("knowledge_check_start",{check_id:id,kp,stage:nx.stage,items:q,n:KC_N,pass_min:KC_PASS,theory_visible:false});
+ save();kcShow();
+}
+function kcShow(){
+ const r=kcStore().live;if(!r)return kcMenu();
+ const it=v4Item(r.q[r.res.length],r.kp);
+ if(!it)return render(`<div class="card">Chưa tải được câu hỏi của bài đang làm. Em tải lại trang để thử lại; kết quả đã nộp vẫn được lưu.</div><button onclick="home()">Về trang chủ</button>`);
+ PR=null;SETST=null;MIS.live=null;curOpts=prepOpts(it);cur={id:it.id,t0:now(),tabs:0};
+ render(`<div class="top"><b>${kcStage(r.stage)}</b><span>${r.res.length+1}/${KC_N}</span></div>
+ <div class="card" id="knowledgeCheck">${itemHTML(it,curOpts,true)}<button class="pri big" id="chk" onclick="kcSubmit()">Nộp câu này</button></div>
+ <p class="mut">Tự làm, không mở tài liệu. Đúng sai và đáp án hiện sau khi nộp đủ ${KC_N} câu.</p><button class="link" onclick="home()">Tạm dừng, làm tiếp sau</button>`);
+ bindItem(it);
+}
+function kcSubmit(){
+ const r=kcStore().live;if(!r||!document.getElementById("knowledgeCheck")||!respOK())return;
+ const it=v4Item(r.q[r.res.length],r.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),seen=seenBefore(it.id),t=now();
+ const p=Object.assign(itemPayload(it),{mode:"web_check",kp:r.kp,check_id:r.id,check_stage:r.stage,item_t:it.t,
+  theory_visible:false,source:"web",resps:[resp],out:ok?"R":"W",first:ok,correct:ok,hints:0,sol:false,unsure:false,
+  seen_before:seen,active_ms:activeMs(),wall_ms:t-cur.t0,tabs:cur.tabs,where:S.where,cause:g.cause||null,typo:!!g.typo});
+ const cid=emit("answer",p,"kc:"+r.id+":"+r.res.length);
+ S.attempts.push({id:it.id,s:r.kp,mode:"web_check",scope:"knowledge_check",ts:t,first:ok,correct:ok,resp,hints:0,sol:false,ms:t-cur.t0,tabs:cur.tabs,check_id:r.id,sup:false,...(seen?{sb:true}:{})});
+ r.res.push({id:it.id,ok,resp,seen,cid});
+ save();if(r.res.length<KC_N)return kcShow();
+ r.finished=t;r.right=r.res.filter(x=>x.ok).length;r.pass=r.right>=KC_PASS&&!r.res.some(x=>x.seen);r.base=r.base||t;
+ emit("knowledge_check_finish",{check_id:r.id,kp:r.kp,stage:r.stage,n:r.res.length,right:r.right,pass_min:KC_PASS,pass:r.pass,
+  base:r.base,theory_visible:false,answer_cids:r.res.map(x=>x.cid)});
+ kcStore().runs.push(r);kcStore().live=null;save();kcResult(r);
+}
+function kcResult(r){
+ const nx=kcNext(r.kp);
+ render(`<div class="top"><h1>${esc(misKpName(r.kp))}</h1></div><div class="card" id="knowledgeCheckResult"><h2>${r.right}/${KC_N} · ${r.pass?"Đạt":"Cần ôn lại"}</h2>
+ <p>${!r.pass?"Chị chưa xác nhận mục này. Em xem lại các câu sai, ôn cùng chị rồi kiểm tra bằng câu mới vào ngày khác.":
+  nx.stage==="done"?"Em đã đạt cả lần xác nhận và hai lần kiểm tra nhớ lại.":`${r.stage==="confirm"?"Em đã đạt bước xác nhận kiến thức khi tự làm.":"Em đã đạt lần kiểm tra nhớ lại này."} Lần kiểm tra tiếp theo từ ${kcDate(nx.due)}.`}</p>
+ ${r.res.map(x=>{const it=v4Item(x.id,r.kp);return`<div style="margin-top:16px">${x.ok?"✓":"✗"} ${it?ul(it.sent||it.q):esc(x.id)}<br>Em viết: <b>${esc(x.resp)}</b>${!x.ok&&it?`<br>Đáp án: <b>${esc(answerText(it))}</b><br>${esc(it.ex||"")}`:""}</div>`;}).join("")}</div>
+ <button class="pri big" onclick="kcMenu()">Xem các mục cần kiểm tra</button><button class="link" onclick="home()">Về trang chủ</button>`);
+}
 /* ============ TRANG CHỦ BẢN 2 (16/12, chị: "trang chủ rối, quá nhiều thẻ") ============
    Chỉ khi đăng nhập (SYNC.on). Bản không đồng bộ (mở file, golden) giữ trang chủ cũ của app.js.
    Một chỗ vẽ cả trang (h2Paint), ghép từ dữ liệu / hàm sẵn có; không đổi luật, sao, engine, nhiệm vụ, đề thi thử.
@@ -8790,7 +9032,7 @@ function h2Paint(){
  ensure();v3Style();misStyle();mkStyle();if(typeof dictStyle==="function")dictStyle();
  const k=h2Pick(),sy=window.scrollY;
  document.body.dataset.view="home";
- app.innerHTML=`<div class="home home2"><div id="homeMain"><div class="h2-hello">Chào ${esc(S.nick||("bạn số "+String(S.code).replace(/^A6-/,"")))} 👋</div>${h2Next(k)}${h2More(k)}</div><div id="homeSide">${h2Side(k)}</div></div>`;
+ app.innerHTML=`<div class="home home2"><div id="homeMain"><div class="h2-hello">Chào ${esc(S.nick||("bạn số "+String(S.code).replace(/^A6-/,"")))} 👋</div>${kcCard()}${h2Next(k)}${h2More(k)}</div><div id="homeSide">${h2Side(k)}</div></div>`;
  document.querySelectorAll('input[name=wh]').forEach(r=>r.onchange=e=>{S.where=e.target.value;save();});
  try{H2_kb();const kb=document.getElementById("kbCard"),hm=document.getElementById("homeMain");if(kb&&hm)hm.appendChild(kb);}catch(e){}
  [["week","weekCard"],["class","classCard"]].forEach(([w,id])=>{if(document.getElementById(id)&&!V3.viewed[w]){V3.viewed[w]=1;emit("goal_view",{which:w});}});

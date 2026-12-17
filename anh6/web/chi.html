@@ -121,7 +121,7 @@ table.mx td.c{text-align:center;font-weight:800;min-width:70px}
 <div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
 <div id="tip" role="tooltip"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "99f2092", "cv": "98b2f535915a", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "dd95f86", "cv": "2db26967296b", "env": "prod"};
 
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
@@ -3778,15 +3778,16 @@ async function loadDetail(){
  const r=st.route,c=encodeURIComponent(r.em),f=detFilter("ngay");
  const mode=r.mode?"&mode=eq."+encodeURIComponent(r.mode):"";
  const lim=(st.det&&st.det.code===r.em&&st.det.limit)||PAGE;
- const [daily,ans,kp,mas,led,red,items]=await Promise.all([
+ const [daily,ans,kp,mas,led,red,items,checks]=await Promise.all([
   get(`v_anh_chi_daily?student_code=eq.${c}${f}&order=ngay`),
   get(`v_anh_chi_answers?student_code=eq.${c}${f}${mode}&order=ts.desc&limit=${lim+1}`),
   get(`v_anh_chi_kp?student_code=eq.${c}`),
   get(`v_anh_chi_mastery?student_code=eq.${c}`),
   ledgerQ(c),
   get(`redemptions?student_code=eq.${c}&app=eq.anh6-hk1&order=requested_at.desc&select=id,student_code,requested_at,decided_at,stars,status,gift_snapshot,note`),
-  get(`v_anh_chi_items?student_code=eq.${c}&sai=gt.0&order=sai.desc,luot.desc&limit=15`)]);
- st.det={code:r.em,daily,ans:ans.slice(0,lim),more:ans.length>lim,limit:lim,kp,mas,led,red,items};
+  get(`v_anh_chi_items?student_code=eq.${c}&sai=gt.0&order=sai.desc,luot.desc&limit=15`),
+  get(`events?student_code=eq.${c}&kind=eq.knowledge_check_finish&select=ts,payload&order=ts.desc&limit=100`)]);
+ st.det={code:r.em,daily,ans:ans.slice(0,lim),more:ans.length>lim,limit:lim,kp,mas,led,red,items,checks};
 }
 // sổ sao của em; cột pending (sao chờ) có từ migration 186 — máy chủ cũ thì lấy không có cột này
 async function ledgerQ(c){
@@ -3928,7 +3929,13 @@ function detailHTML(){
   <button data-act="range" data-d="7">7 ngày</button><button data-act="range" data-d="14">14 ngày</button><button data-act="range" data-d="all">Toàn bộ</button>
   <span style="flex:1"></span><button class="pri" data-act="csvOne">⬇ CSV câu trả lời của em (theo bộ lọc)</button></div>`;
  if(!d||d.code!==r.em)return head+`<div class="mut">Đang tải…</div>`;
- return head+detQueueHTML(r.em)+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
+ return head+knowledgeChecksHTML(d)+detQueueHTML(r.em)+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
+}
+function knowledgeChecksHTML(d){
+ const list=d.checks||[];
+ return`<h2>Kiểm tra không lý thuyết</h2><div class="card"><p>Benchmark từng mục: đúng ngay ít nhất 9/10 câu mới. Xác nhận ban đầu và retention được ghi riêng; không thay mức thạo bài giấy.</p>
+ ${list.length?`<div class="scroll"><table class="dt"><tr><th>Ngày</th><th>Kiến thức</th><th>Lần kiểm</th><th>Đúng ngay</th><th>Kết quả</th></tr>
+ ${list.map(e=>{const p=e.payload||{};return`<tr><td>${dt(e.ts)}</td><td>${h(skName(p.kp))}</td><td>${p.stage==="confirm"?"Xác nhận":p.stage==="retention3"?"Retention 3 ngày":"Retention 7 ngày"}</td><td>${num(p.right)}/${num(p.n)}</td><td>${p.pass?"Đạt":"Cần ôn lại"}</td></tr>`;}).join("")}</table></div>`:"Chưa có bài kiểm tra đã nộp."}</div>`;
 }
 function detQueueHTML(c){
  return`<h2>Hàng luyện &amp; chuỗi (bản 4)</h2><div class="card" id="detQueue">${st.kst?ksStudentHTML(c,"det"):`<div class="banner err">${h(st.kstErr?kstMissing():"Đang tải…")}</div>`}</div>`;
