@@ -1,5 +1,17 @@
 # Web ôn HK1 Tiếng Anh 6 → P0.5 production: kế hoạch kỹ thuật cho Claude Code
 
+## 17/12/2026 · Bài xác nhận không lý thuyết (đã chốt benchmark với người dùng)
+
+- Sau buổi trên lớp làm tốt khi có lý thuyết: từng mục làm **10 câu mới, đúng ngay >=9/10** để đạt xác nhận ban đầu. Không lý thuyết, gợi ý, từ điển hay làm lại; chỉ xem đáp án sau khi nộp đủ 10 câu. Không gộp accuracy các mục.
+- `src/knowledge_check.js`: thẻ trên trang chủ, chọn mục đã học trong danh sách giao/luyện/kiểm hiện tại và hàng luyện; lưu bài đang làm, kết quả riêng trong `S.knowledgeChecks` qua cơ chế snapshot sẵn có. Không thay kết luận `solid` của bản 4 hay mức thạo trên giấy.
+- `src/knowledge_check_items.js`: 120 câu tự gõ dành riêng, 10/mục cho BE, DO, PREP1, ADV, CONJ, ADJ, HOW, SUP, DBL, RWC, WF4, PHV. PHV/WF4 bám danh sách Unit 4 trong KPS. Các câu chỉ vào BYID/KC_ITEMS, không vào ITEMS nên luyện thường không tiêu mất câu kiểm. Khi bộ riêng còn đủ 10 thì ưu tiên lấy bộ riêng.
+- Câu kiểm chỉ lấy câu chưa gặp trong lịch sử trên máy và danh sách server; không lấy câu của kho thi thử. Không đủ 10: không mở bài, không xác nhận. Bộ dự phòng dùng cùng tiêu chí câu tự gõ/ngữ âm của nhiệm vụ.
+- Retention: từ **3 và 7 ngày tính từ lần confirm đạt**; mỗi lần vẫn cần 10 câu mới và >=9 đúng. Nếu lần retention đầu làm muộn, lần hai cách lần đầu ít nhất 4 ngày, tránh làm cả hai trong một buổi. Trượt: quay về bước confirm, chỉ thử lại sau ít nhất 24 giờ để ôn lại. Hoàn tất 2 lần thì hiển thị đã đạt hai lần retention. **Kho riêng hiện chỉ đủ một lần confirm/mục**; retention dùng câu mới còn lại của kho cũ, thiếu thì cần bổ sung nội dung trước khi mở, không giảm số câu hay dùng lại câu đã gặp.
+- Sự kiện: `knowledge_check_start`, `answer` (`mode:web_check`, `check_id`, `check_stage`, `theory_visible:false`, không có `part`/`mission_id`), `knowledge_check_finish` (right/n, pass, answer_cids). Không có claim sao. Trang giáo viên hiển thị các lần nộp riêng trong chi tiết từng em. Không migration database; giữ cách chấm phía trình duyệt hiện có của P0.5.
+- Kiểm tra: `node anh6/tests/check_knowledge.js` (120 đáp án đúng/sai qua engine thật, 9/10 vs 8/10, câu mới, trì hoãn đáp án, tiếp tục bài, payload, giới hạn thử lại, thiếu kho, lịch 3/7 ngày, retention trượt/hoàn tất); `python3 anh6/build.py`; `git diff --check`. Chromium bị hệ điều hành sandbox chặn khởi chạy; mở trang smoke `file://` bị chính sách URL trình duyệt từ chối. Chưa chạy được kiểm thử giao diện/full golden và chưa deploy.
+
+---
+
 Bản 2 · 07/12/2026 · Người đọc: Claude Code (làm), chị Nam (duyệt)
 Quyết định gốc: D-019 (P0.5 Toán), D-020 (sao, quà), D-021 (dùng chung database, chị đã đồng ý), D-022 (P1 sau thi).
 Hạn: **thứ Năm 10/12/2026, 22:00** (T-024).
