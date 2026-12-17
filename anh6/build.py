@@ -36,7 +36,7 @@ LEGACY_JS = ["content.js", "private_notes.js", "content2.js", "engine.js", "rule
 # home2.js (16/12): trang chủ bản 2 khi đăng nhập (một chỗ vẽ 2 cột), sau mock.js
 # M2 (14/12): mock_pool.js ngay sau dedup.js rút câu kho đề thi thử khỏi ITEMS (MOCK_ITEMS); mock.js = đề thi thử có giờ, sau v4.js
 STUDENT_JS = ["config.js", "content.js", "stub_notes.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "mock_pool.js", "kpmap.js", "item_kps.js", "extra_items.js", "engine.js", "rules.js", "stub_stars.js",
-              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "listen.js", "wordfam_ui.js", "vocab_daily.js", "mission.js", "v4.js", "mock.js", "home2.js", "boot.js"]
+              "rules2.js", "gifts_legacy.js", "app.js", "sync.js", "rewards.js", "economy.js", "lessons.js", "adaptive.js", "testkit.js", "dict.js", "dict_pas_a.js", "dict_pas_b.js", "dictionary.js", "listen.js", "wordfam_ui.js", "vocab_daily.js", "mission.js", "v4.js", "mock.js", "knowledge_check_items.js", "knowledge_check.js", "home2.js", "boot.js"]
 # chuỗi không bao giờ được nằm trong bản em
 FORBIDDEN = ["STARS_START={\"A6", "paper_07_12", "Ẩu có hệ thống", "tCopyAll", "wipeAll", "TKEY", "service_role", "sb_secret",
              "chi.html"]  # bản em không có lối vào trang chị (chị chỉ vào bằng URL)
@@ -51,7 +51,7 @@ def read(name):
 
 def content_version():
     h = hashlib.sha256()
-    for f in ("content.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "mock_pool.js", "kpmap.js", "item_kps.js"):  # dedup.js/mock_pool.js/kpmap.js đổi tập câu em gặp
+    for f in ("content.js", "content2.js", "wordfam_kp.js", "wordfam.js", "vocab_kp.js", "vocab_pas_a.js", "vocab_pas_b.js", "items_tail.js", "dedup.js", "mock_pool.js", "kpmap.js", "item_kps.js", "knowledge_check_items.js"):  # cả câu kiểm riêng
         h.update(read(f).encode("utf-8"))
     return h.hexdigest()[:12]
 
