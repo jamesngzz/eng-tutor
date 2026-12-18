@@ -64,14 +64,19 @@ function lockBlocks(){
  return false;
 }
 // sau lần sai đầu: làm vội thì cú gõ búa
+const JUNK_MSG="Em viết đủ câu nhé";
+function junkBox(){return owlBox(JUNK_MSG+".","Câu em gõ ngắn quá so với đáp án. Câu gõ quá ngắn không được đếm. Em đọc lại đề, viết đủ phần đề yêu cầu (cả câu nếu đề bảo viết lại).",false);}
 function rushOnWrong(){
+ if(PR&&typeof junkResp==="function"&&junkResp(PR.it,PR.resps[PR.resps.length-1])){const f=$("#fb");if(f)f.insertAdjacentHTML("afterbegin",junkBox());return;}   // w52 §2.2
  if(!PR||PR.t1==null||PR.t1-cur.t0>=rushMs(PR.it))return;
  const fb=$("#fb");if(!fb)return;
  fb.insertAdjacentHTML("afterbegin",owlBox("Bốp! Chậm lại nào!",`Em làm câu này trong <b style="display:inline;font-size:inherit">${rushSecs()} giây</b>, chưa kịp đọc hết câu và nghĩa của câu. Câu làm vội không được đếm, chuỗi đúng của phần này lại về 0. Đọc kỹ rồi hãy chọn nhé.`,true));
 }
 // đúng mà làm vội: nhắc ngay (câu vội không được đếm vào chuỗi "chắc trên web")
 function rushNote(){
- const fb=$("#fb"),last=S.attempts[S.attempts.length-1];if(!fb||!PR||!last||!last.rush||!last.first)return;
+ const fb=$("#fb"),last=S.attempts[S.attempts.length-1];
+ if(fb&&PR&&last&&last.junk&&!fb.querySelector(".owl")){fb.insertAdjacentHTML("afterbegin",junkBox());return;}   // w52 §2.2
+ if(!fb||!PR||!last||!last.rush||!last.first)return;
  fb.insertAdjacentHTML("afterbegin",owlBox("Đúng, nhưng nhanh quá!",`Em làm trong ${rushSecs()} giây. Câu làm vội không được đếm, dù đúng. Đọc kỹ từng câu thì mới chắc được.`,false));
 }
 hook("record",function(o,a){const r=o.apply(this,a);try{stuckCheck();}catch(e){}setTimeout(rushNote,0);return r;});

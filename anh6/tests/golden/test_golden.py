@@ -13,6 +13,9 @@ import pytest
 from common import ANH6, HERE, run_probe
 
 GOLDEN = json.loads((HERE / "golden.json").read_text(encoding="utf-8"))
+# Mục kiến thức thêm sau legacy, chị duyệt: ART (w52, HUONG_DAN_TECH_w52 §1.1) — vào KPS nhưng không vào KP_ORDER / KP_CLC
+# (bài dò, mainDone, điểm dự đoán giữ nguyên), nên chỉ thêm một khoá ở classifyAll / needSecond / counts.kps của bản em.
+NEW_KPS = {"ART"}
 
 
 @pytest.fixture(scope="module")
@@ -60,6 +63,10 @@ def test_section(results, bundle, section):
     elif bundle == "web" and section == "stripCtx":
         assert all(x in built[section] for x in GOLDEN[section])  # đáp án mới chỉ thêm dòng
     elif bundle == "web" and section == "counts":
-        assert built["counts"]["items"] >= GOLDEN["counts"]["items"] and built["counts"]["kps"] == GOLDEN["counts"]["kps"]
+        assert built["counts"]["items"] >= GOLDEN["counts"]["items"] and built["counts"]["kps"] == GOLDEN["counts"]["kps"] + len(NEW_KPS)
+    elif bundle == "web" and section in ("classifyAll", "needSecond"):
+        # mục mới chị duyệt (NEW_KPS) chỉ thêm khoá; mọi mục cũ khớp 100%
+        assert set(built[section]) == set(GOLDEN[section]) | NEW_KPS
+        assert {k: v for k, v in built[section].items() if k not in NEW_KPS} == GOLDEN[section]
     else:
         assert built[section] == GOLDEN[section]

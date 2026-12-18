@@ -26,6 +26,23 @@ function misKpName(kp){const d=MIS.data;return KPS[kp]?KPS[kp].n:(d&&d.kp_info&&
 function misKind(kp){const d=MIS.data,k=d&&d.kp_info&&d.kp_info[kp];return k&&k.kind?k.kind:(KPS[kp]&&isBtnKP(kp)?"phon":null);}
 /* câu tự gõ (luật đếm): txt / ord; mục ngữ âm (kind phon) được cả trắc nghiệm */
 function v4Typed(it,kp){return!!it&&(it.t==="txt"||it.t==="ord"||(it.t==="mcq"&&misKind(kp)==="phon"));}
+/* w52 §2.2 (chị duyệt): câu tự gõ mà em gõ rác / quá ngắn (vd "df" cho câu viết lại) → rush (không tính vào chuỗi, kể cả
+   không làm đứt chuỗi), nhắc "Em viết đủ câu nhé", cờ RUSH cho chị. Ngắn = đáp án dài (≥ 20 chữ cái, tức câu viết / cụm dài)
+   mà em gõ dưới 40% độ dài đáp án ngắn nhất (không tính khoảng trắng; phần cho sẵn pre không tính nếu em không gõ lại);
+   rác = đáp án ≥ 6 chữ mà em gõ ≥ 2 chữ không có nguyên âm. Câu chấm đúng không bao giờ là rác.
+   Ngưỡng 20: rà export 18/12, câu điền ngắn như "isn't" cho "doesn't usually go" là lỗi kiến thức thật, phải đứt chuỗi như cũ. */
+const JUNK={ratio:0.4,minLen:20,vowelMin:6};
+function junkResp(it,resp){
+ if(!it||it.t!=="txt"||resp==null)return false;
+ const s=String(resp);if(!s.trim())return false;
+ try{if(grade(it,s).ok)return false;}catch(e){return false;}
+ const len=x=>norm(x).replace(/\s+/g,"").length,pre=it.pre?norm(it.pre):"",rs=norm(s);
+ const ans=(it.ans||[]).map(a=>{const x=norm(a);return pre&&rs.indexOf(pre)!==0&&x.indexOf(pre)===0?x.slice(pre.length):x;});
+ const L=ans.map(len).filter(n=>n>0);if(!L.length)return false;
+ const need=Math.min.apply(null,L),n=len(s);
+ if(need>=JUNK.minLen&&n<JUNK.ratio*need)return true;
+ return need>=JUNK.vowelMin&&n>=2&&!/[aeiouy]/.test(rs);
+}
 // M2: câu trong kho đề thi thử không bao giờ ra ở nhiệm vụ / luyện (M1 chưa có kho: MOCK_POOL không tồn tại thì không loại gì)
 function v4Excl(id){return typeof MOCK_POOL!=="undefined"&&!!(MOCK_POOL&&(MOCK_POOL.has?MOCK_POOL.has(id):MOCK_POOL[id]));}
 /* độ khó: 0 viết lại cả câu / xếp câu · 1 sửa lỗi · 2 điền · 3 trắc nghiệm */
@@ -138,7 +155,7 @@ function kpLineText(kp){const l=kpLeft(kp);return l.solid?"Phần này em đã c
 function kpLine(sk){return KPS[sk]?`<div class="mut small confline">${esc(kpLineText(sk))}</div>`:"";}
 /* ghi một câu vào chuỗi đếm trên máy. mode: 'check' (câu kiểm/ôn: đứt chuỗi có tính, sai là mất chắc), 'exam' (câu bộ đề), 'prac' */
 function v4Count(it,o){
- const kp=o.kp||itemKps(it)[0];if(!kp||!KPS[kp]||o.seen)return;
+ const kp=o.kp||itemKps(it)[0];if(!kp||!KPS[kp]||o.seen||o.junk)return;   // w52: câu gõ rác / quá ngắn không tính
  if(o.ok1){if(v4Typed(it,kp)&&(o.mode==="check"||!o.rush))MIS.loc.push({kp,ok:true,day:vnDay(),cid:o.cid});return;}
  let lose=o.mode==="check";
  if(o.mode==="exam"){const t=now();lose=(S.attempts||[]).filter(a=>a.scope==="exam"&&!a.first&&!a.sb&&t-a.ts<7*DAY&&itemKps(BYID[a.id])[0]===kp).length>=2;}
@@ -165,7 +182,13 @@ hook("emit",function(o,a){
   if(!Array.isArray(p.kps))p.kps=[...new Set([p.kp].concat(tag).filter(Boolean))];
   if(p.seen_before==null)p.seen_before=false;
   if(p.mode!=="diag"&&p.mode!=="web_check"&&p.mode!=="mock"){const c=misCtx();if(c)Object.assign(p,c);}   // M2: câu đề thi thử không thuộc nhiệm vụ
-  return o.apply(this,[a[0],p].concat([].slice.call(a,2)));
+  // w52 §2.2: câu tự gõ rác / quá ngắn → rush (server 192 bỏ qua khi đếm chuỗi) + cờ RUSH cho chị. Không áp cho bài dò,
+  // đề thi thử, từ vựng, bài xác nhận 10 câu (có check_id, luật riêng).
+  const r0=(p.resps||[])[0];
+  if(p.rush==null&&p.mode!=="diag"&&p.mode!=="mock"&&p.mode!=="vocab"&&!p.check_id&&junkResp(it,r0)){p.rush=true;p.rush_why="short";}
+  const cid=o.apply(this,[a[0],p].concat([].slice.call(a,2)));
+  if(p.rush_why==="short")o.apply(this,["flag",{kp:p.kp||null,id:p.id,reason:"RUSH",why:"short",resp:String(r0).slice(0,80),answer_cid:cid||null}]);
+  return cid;
  }
  return o.apply(this,a);
 });
@@ -177,7 +200,7 @@ hook("record",function(o,a){
  if(it&&!tv){
   const last=S.attempts[S.attempts.length-1],q=SYNC.q&&SYNC.q.length?SYNC.q[SYNC.q.length-1]:null;
   const cid=q&&q.type==="ev"&&q.e.k==="answer"?q.e.cid:null;
-  v4Count(it,{ok1:!!a[0],seen,rush:!!(last&&last.rush),mode:set?"exam":"prac",cid,kp:KPS[it.s]?it.s:null});
+  v4Count(it,{ok1:!!a[0],seen,rush:!!(last&&last.rush),junk:!!(last&&last.junk),mode:set?"exam":"prac",cid,kp:KPS[it.s]?it.s:null});
  }
  if(r2&&it){r2.used.push(it.id);r2.n++;if(a[0])r2.first++;r2.active+=act;r2.lastWrong=a[0]?null:it.s;save();}
  if(it&&!set&&KPS[it.s])setTimeout(()=>misNote(it,!!a[0],seen),0);
@@ -186,7 +209,7 @@ hook("record",function(o,a){
 function misNote(it,ok1,seen){
  const fb=$("#fb");if(!fb||fb.querySelector(".confnote"))return;
  const last=S.attempts[S.attempts.length-1],rush=!!(last&&last.rush);
- const why=seen?"câu em đã gặp: không đếm":!ok1?"chưa đúng ngay: đếm lại từ đầu":rush?"làm vội: không đếm":!v4Typed(it,it.s)?"câu trắc nghiệm: không đếm":"câu mới, đúng ngay: +1";
+ const why=seen?"câu em đã gặp: không đếm":last&&last.junk?"câu viết chưa đủ: không đếm":!ok1?"chưa đúng ngay: đếm lại từ đầu":rush?"làm vội: không đếm":!v4Typed(it,it.s)?"câu trắc nghiệm: không đếm":"câu mới, đúng ngay: +1";
  fb.insertAdjacentHTML("beforeend",`<div class="confnote"><b>${esc(misKpName(it.s))}</b> (${why}). ${esc(kpLineText(it.s))}.</div>`);
 }
 
@@ -256,13 +279,14 @@ function p1Show(){
 }
 function p1Submit(){
  if(!respOK())return;
- const r=S.v4.p1,x=r.q[r.i],it=v4Item(x.id,x.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),act=activeMs(),seen=seenBefore(it.id);
+ const r=S.v4.p1,x=r.q[r.i],it=v4Item(x.id,x.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),act=activeMs(),seen=seenBefore(it.id),junk=junkResp(it,resp);
  const cid=emit("answer",Object.assign({mode:"web_check",set_cid:null},itemPayload(it),{kp:x.kp,resps:[resp],out:ok?"R":"W",first:ok,correct:ok,
    cause:g.cause||null,typo:!!g.typo,unsure:false,hints:0,sol:false,self:null,active_ms:act,wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,
    seen_before:seen,part:1,day:r.day,mission_id:"day:"+r.day},x.rv?{review:true,stage:x.rv}:{}));
- S.attempts.push(Object.assign({id:it.id,s:x.kp,mode:"web_check",scope:"mission",ts:now(),first:ok,correct:ok,resp,cause:g.cause||null,typo:!!g.typo,hints:0,sol:false,self:null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{},x.rv?{review:true,stage:x.rv}:{}));
- if(!ok)mas(x.kp).streak=0;
- v4Count(it,{kp:x.kp,ok1:ok,seen,mode:"check",cid});
+ S.attempts.push(Object.assign({id:it.id,s:x.kp,mode:"web_check",scope:"mission",ts:now(),first:ok,correct:ok,resp,cause:g.cause||null,typo:!!g.typo,hints:0,sol:false,self:null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{},x.rv?{review:true,stage:x.rv}:{},junk?{rush:true,junk:true}:{}));
+ if(!ok&&!junk)mas(x.kp).streak=0;
+ v4Count(it,{kp:x.kp,ok1:ok,seen,junk,mode:"check",cid});
+ if(junk&&typeof toast==="function")toast("Em viết đủ câu nhé. Câu gõ quá ngắn không được đếm.",3000);
  r.res.push({id:it.id,kp:x.kp,ok,resp,rv:x.rv||0});r.i++;
  if(r.i>=r.q.length)r.step="done";
  save();
