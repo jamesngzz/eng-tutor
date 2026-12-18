@@ -74,7 +74,7 @@ def test_the_bai_hoc_truoc_khi_luyen(pg):
 def test_bai_hoc_va_goi_y_khong_lo_dap_an(pg):
     bad = pg.evaluate("""()=>{const out=[];
      for(const sk in LESSONS){if(!SKILLS[sk])out.push('mục lạ '+sk);}
-     for(const it of Object.values(BYID)){if(it.kind!=='kp')continue;const h=hintFor(it,null);
+     for(const it of Object.values(BYID)){if(it.kind!=='kp'||/^KC-/.test(it.id))continue;const h=hintFor(it,null);
       if(!h)out.push('không có gợi ý '+it.id);
       if(it.s==='PHV'&&it.ans&&new RegExp('\\\\b'+String(it.ans[0]).replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'\\\\b','i').test(h.split('(')[0]))out.push('lộ '+it.id);}
      return out;}""")

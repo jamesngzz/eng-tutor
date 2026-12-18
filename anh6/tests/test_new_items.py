@@ -17,7 +17,8 @@ PROBE = r"""(oldIds) => {
   const nq = s => norm(String(s).replace(/\[|\]/g, ""));
   const out = {items: {}, newIds: [], errors: [], counts: {}};
   // mọi câu (kể cả câu bị ẩn vì lặp trong dedup.js: vẫn nằm trong BYID, cùng thứ tự ITEMS gốc)
-  const ALL = Object.values(BYID);
+  // trừ bộ xác nhận KC-* (knowledge_check_items.js): kiểm riêng ở tests/check_knowledge.js
+  const ALL = Object.values(BYID).filter(it => !/^KC-/.test(it.id));
   ALL.forEach(it => {
     out.items[it.id] = {q: it.q, answerText: answerText(it), src: it.src || null, s: it.s, kind: it.kind || null, isNew: !OLD.has(it.id)};
     out.counts[it.s] = (out.counts[it.s] || 0) + 1;

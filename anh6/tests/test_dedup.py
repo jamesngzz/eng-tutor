@@ -49,7 +49,8 @@ def test_an_dung_cho(data):
             if k not in vis:
                 bad.append((i, "câu giữ " + k + " không hiện"))
     assert not bad, bad[:10]
-    assert len(data["items"]) + len(data["hidden"]) + len(data["pooled"]) == len(data["all"])
+    kc = [i for i in data["all"] if i.startswith("KC-")]   # bộ xác nhận 120 câu: chỉ ở BYID (knowledge_check_items.js)
+    assert len(data["items"]) + len(data["hidden"]) + len(data["pooled"]) + len(kc) == len(data["all"])
 
 
 def test_khong_con_cau_lap(data):
