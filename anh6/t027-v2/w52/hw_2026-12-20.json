@@ -1,0 +1,397 @@
+{
+ "hw_id": "hw-2026-12-20",
+ "title": "Bài về nhà bắt buộc trước buổi Chủ nhật 20/12",
+ "open": "2026-12-18T21:00:00+07:00",
+ "due": "2026-12-20T12:00:00+07:00",
+ "bonus_stars": 10,
+ "students": {
+  "A6-01": [
+   {
+    "day": "2026-12-19",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "mock",
+    "label": "1 đề thi thử, làm ít nhất 30 phút, dò lại phần Viết trước khi nộp",
+    "est_min": 35,
+    "n": 1,
+    "min_minutes": 30,
+    "min_answered": 0.8,
+    "fallback": [
+     {
+      "kind": "dang",
+      "dang": "W_CUE",
+      "n": 10
+     },
+     {
+      "kind": "dang",
+      "dang": "R_CLOZE",
+      "n": 10
+     }
+    ]
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "dang",
+    "label": "Viết lại câu: 15 câu",
+    "est_min": 18,
+    "dang": "W_RW",
+    "n": 15
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "items",
+    "label": "Trọng âm và phát âm: 22 câu",
+    "est_min": 7,
+    "ids": [
+     "STRESS-w52-01",
+     "STRESS-w52-02",
+     "STRESS-w52-03",
+     "STRESS-w52-04",
+     "STRESS-w52-05",
+     "STRESS-w52-06",
+     "STRESS-w52-07",
+     "STRESS-w52-08",
+     "STRESS-w52-09",
+     "STRESS-w52-10",
+     "STRESS-w52-11",
+     "STRESS-w52-12",
+     "PRON-w52-01",
+     "PRON-w52-02",
+     "PRON-w52-03",
+     "PRON-w52-04",
+     "PRON-w52-05",
+     "PRON-w52-06",
+     "PRON-w52-07",
+     "PRON-w52-08",
+     "PRON-w52-09",
+     "PRON-w52-10"
+    ]
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "items",
+    "label": "Biến đổi câu so sánh: 12 câu",
+    "est_min": 9,
+    "ids": [
+     "RWC-31",
+     "RWC-32",
+     "RWC-33",
+     "RWC-34",
+     "RWC-35",
+     "RWC-36",
+     "RWC-37",
+     "RWC-38",
+     "RWC-39",
+     "RWC-40",
+     "RWC-41",
+     "RWC-42"
+    ]
+   }
+  ],
+  "A6-02": [
+   {
+    "day": "2026-12-19",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "items",
+    "label": "Be hay do: 10 câu",
+    "est_min": 5,
+    "ids": [
+     "BE-31",
+     "BE-32",
+     "BE-33",
+     "BE-34",
+     "BE-35",
+     "BE-36",
+     "BE-37",
+     "BE-38",
+     "BE-39",
+     "BE-40"
+    ]
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "kp",
+    "label": "Do / does: 10 câu",
+    "est_min": 5,
+    "kp": "DO",
+    "n": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "dang",
+    "label": "Viết câu từ gợi ý: 10 câu",
+    "est_min": 13,
+    "dang": "W_CUE",
+    "n": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "dang",
+    "label": "Đọc hiểu: 5 câu",
+    "est_min": 6,
+    "dang": "R_COMP",
+    "n": 5
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "items",
+    "label": "Viết câu có the và chủ ngữ dài: 10 câu",
+    "est_min": 13,
+    "ids": [
+     "W_CUE-w52-01",
+     "W_CUE-w52-02",
+     "W_CUE-w52-03",
+     "W_RW-w52-04",
+     "W_CUE-w52-05",
+     "W_CUE-w52-06",
+     "W_CUE-w52-07",
+     "W_CUE-w52-08",
+     "W_CUE-w52-09",
+     "W_CUE-w52-10"
+    ]
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "kp",
+    "label": "Chỉ đường: 10 câu",
+    "est_min": 5,
+    "kp": "DIR2",
+    "n": 10
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "items",
+    "label": "Trọng âm và phát âm: 22 câu",
+    "est_min": 7,
+    "ids": [
+     "STRESS-w52-01",
+     "STRESS-w52-02",
+     "STRESS-w52-03",
+     "STRESS-w52-04",
+     "STRESS-w52-05",
+     "STRESS-w52-06",
+     "STRESS-w52-07",
+     "STRESS-w52-08",
+     "STRESS-w52-09",
+     "STRESS-w52-10",
+     "STRESS-w52-11",
+     "STRESS-w52-12",
+     "PRON-w52-01",
+     "PRON-w52-02",
+     "PRON-w52-03",
+     "PRON-w52-04",
+     "PRON-w52-05",
+     "PRON-w52-06",
+     "PRON-w52-07",
+     "PRON-w52-08",
+     "PRON-w52-09",
+     "PRON-w52-10"
+    ]
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "dang",
+    "label": "Hiện tại đơn, be/do: 10 câu",
+    "est_min": 4,
+    "dang": "G_PS",
+    "n": 10
+   }
+  ],
+  "A6-03": [
+   {
+    "day": "2026-12-19",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "items",
+    "label": "Although / but / however: 10 câu (viết cả câu)",
+    "est_min": 8,
+    "ids": [
+     "CONJ-31",
+     "CONJ-32",
+     "CONJ-33",
+     "CONJ-34",
+     "CONJ-35",
+     "CONJ-36",
+     "CONJ-37",
+     "CONJ-38",
+     "CONJ-39",
+     "CONJ-40"
+    ]
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "items",
+    "label": "Phrasal verbs: 8 câu",
+    "est_min": 4,
+    "ids": [
+     "PHV-31",
+     "PHV-32",
+     "PHV-33",
+     "PHV-34",
+     "PHV-35",
+     "PHV-36",
+     "PHV-37",
+     "PHV-38"
+    ]
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "dang",
+    "label": "Viết câu từ gợi ý: 10 câu",
+    "est_min": 12,
+    "dang": "W_CUE",
+    "n": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "kp",
+    "label": "Họ từ: 10 câu",
+    "est_min": 5,
+    "kp": "WFX",
+    "n": 10
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "mock",
+    "label": "1 đề thi thử, làm ít nhất 30 phút",
+    "est_min": 32,
+    "n": 1,
+    "min_minutes": 30,
+    "min_answered": 0.8
+   }
+  ],
+  "A6-04": [
+   {
+    "day": "2026-12-19",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "items",
+    "label": "much / far + so sánh hơn: 7 câu",
+    "est_min": 4,
+    "ids": [
+     "INT-31",
+     "INT-32",
+     "INT-33",
+     "INT-34",
+     "INT-35",
+     "INT-36",
+     "INT-37"
+    ]
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "kp",
+    "label": "less / the least: 7 câu",
+    "est_min": 4,
+    "kp": "LESS",
+    "n": 7
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "kp",
+    "label": "So sánh nhất: 9 câu",
+    "est_min": 5,
+    "kp": "SUP",
+    "n": 9
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "items",
+    "label": "Viết câu có the và chủ ngữ dài: 10 câu",
+    "est_min": 12,
+    "ids": [
+     "W_CUE-w52-01",
+     "W_CUE-w52-02",
+     "W_CUE-w52-03",
+     "W_RW-w52-04",
+     "W_CUE-w52-05",
+     "W_CUE-w52-06",
+     "W_CUE-w52-07",
+     "W_CUE-w52-08",
+     "W_CUE-w52-09",
+     "W_CUE-w52-10"
+    ]
+   },
+   {
+    "day": "2026-12-19",
+    "kind": "items",
+    "label": "Trọng âm và phát âm: 22 câu",
+    "est_min": 7,
+    "ids": [
+     "STRESS-w52-01",
+     "STRESS-w52-02",
+     "STRESS-w52-03",
+     "STRESS-w52-04",
+     "STRESS-w52-05",
+     "STRESS-w52-06",
+     "STRESS-w52-07",
+     "STRESS-w52-08",
+     "STRESS-w52-09",
+     "STRESS-w52-10",
+     "STRESS-w52-11",
+     "STRESS-w52-12",
+     "PRON-w52-01",
+     "PRON-w52-02",
+     "PRON-w52-03",
+     "PRON-w52-04",
+     "PRON-w52-05",
+     "PRON-w52-06",
+     "PRON-w52-07",
+     "PRON-w52-08",
+     "PRON-w52-09",
+     "PRON-w52-10"
+    ]
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "mission",
+    "label": "Nhiệm vụ hôm nay (đủ 3 ô)",
+    "est_min": 10
+   },
+   {
+    "day": "2026-12-20",
+    "kind": "mock",
+    "label": "1 đề thi thử, làm ít nhất 30 phút",
+    "est_min": 32,
+    "n": 1,
+    "min_minutes": 30,
+    "min_answered": 0.8
+   }
+  ]
+ }
+}
