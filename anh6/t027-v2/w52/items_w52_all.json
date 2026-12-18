@@ -360,7 +360,7 @@
   "nguon": "w52",
   "de": "The city is noisier than the countryside. / → The countryside is not …",
   "lua_chon": null,
-  "dap_an": "The countryside is not as noisy as the city.",
+  "dap_an": "The countryside is not as noisy as the city. | The countryside is not so noisy as the city.",
   "doan_van": null,
   "giai_thich": "A noisier than B → B is not as noisy as A."
  },
@@ -386,7 +386,7 @@
   "nguon": "w52",
   "de": "Ha Noi is bigger than Hue. / → Hue is not …",
   "lua_chon": null,
-  "dap_an": "Hue is not as big as Ha Noi.",
+  "dap_an": "Hue is not as big as Ha Noi. | Hue is not so big as Ha Noi.",
   "doan_van": null,
   "giai_thich": "bigger than → not as big as (đổi chỗ)."
  },
@@ -1127,7 +1127,7 @@
   "nguon": "w52",
   "de": "Houses / suburbs / much / cheap / houses / city centre.",
   "lua_chon": null,
-  "dap_an": "Houses in the suburbs are much cheaper than houses in the city centre.",
+  "dap_an": "Houses in the suburbs are much cheaper than houses in the city centre. | Houses in the suburbs are much cheaper than those in the city centre.",
   "doan_van": null,
   "giai_thich": "the suburbs, the city centre; Houses số nhiều → are; much + cheaper.",
   "kps": [
@@ -1207,7 +1207,7 @@
   "nguon": "w52",
   "de": "Children / my neighbourhood / often / play / park / after school.",
   "lua_chon": null,
-  "dap_an": "Children in my neighbourhood often play in the park after school.",
+  "dap_an": "Children in my neighbourhood often play in the park after school. | The children in my neighbourhood often play in the park after school.",
   "doan_van": null,
   "giai_thich": "often trước động từ thường; play in the park.",
   "kps": [
@@ -1255,7 +1255,7 @@
   "nguon": "w52",
   "de": "Life / countryside / less / stressful / life / city.",
   "lua_chon": null,
-  "dap_an": "Life in the countryside is less stressful than life in the city.",
+  "dap_an": "Life in the countryside is less stressful than life in the city. | Life in the countryside is less stressful than in the city. | Life in the countryside is less stressful than the life in the city.",
   "doan_van": null,
   "giai_thich": "less + tính từ nguyên dạng; the countryside, the city.",
   "kps": [
