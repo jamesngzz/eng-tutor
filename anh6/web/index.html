@@ -451,7 +451,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "02f670c", "cv": "21b75663d23b", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "14f1673", "cv": "21b75663d23b", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -9379,7 +9379,7 @@ function h2Paint(){
  ensure();v3Style();misStyle();mkStyle();if(typeof dictStyle==="function")dictStyle();
  const k=h2Pick(),sy=window.scrollY;
  document.body.dataset.view="home";
- app.innerHTML=`<div class="home home2"><div id="homeMain">${typeof hwCard==="function"?hwCard():""}<div class="h2-hello">Chào ${esc(S.nick||("bạn số "+String(S.code).replace(/^A6-/,"")))} 👋</div>${kcCard()}${h2Next(k)}${h2More(k)}</div><div id="homeSide">${h2Side(k)}</div></div>`;
+ app.innerHTML=`<div class="home home2"><div id="homeMain">${typeof hwCard==="function"?hwCard():""}<div class="h2-hello">Chào ${esc(S.nick||("bạn số "+String(S.code).replace(/^A6-/,"")))} 👋</div>${h2Next(k)}${h2More(k)}</div><div id="homeSide">${h2Side(k)}</div></div>`;
  document.querySelectorAll('input[name=wh]').forEach(r=>r.onchange=e=>{S.where=e.target.value;save();});
  try{H2_kb();const kb=document.getElementById("kbCard"),hm=document.getElementById("homeMain");if(kb&&hm)hm.appendChild(kb);}catch(e){}
  [["week","weekCard"],["class","classCard"]].forEach(([w,id])=>{if(document.getElementById(id)&&!V3.viewed[w]){V3.viewed[w]=1;emit("goal_view",{which:w});}});
