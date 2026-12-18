@@ -27,10 +27,11 @@ function misKind(kp){const d=MIS.data,k=d&&d.kp_info&&d.kp_info[kp];return k&&k.
 /* câu tự gõ (luật đếm): txt / ord; mục ngữ âm (kind phon) được cả trắc nghiệm */
 function v4Typed(it,kp){return!!it&&(it.t==="txt"||it.t==="ord"||(it.t==="mcq"&&misKind(kp)==="phon"));}
 /* w52 §2.2 (chị duyệt): câu tự gõ mà em gõ rác / quá ngắn (vd "df" cho câu viết lại) → rush (không tính vào chuỗi, kể cả
-   không làm đứt chuỗi), nhắc "Em viết đủ câu nhé", cờ RUSH cho chị. Ngắn = dưới 40% độ dài đáp án ngắn nhất (không tính
-   khoảng trắng; phần cho sẵn pre không tính nếu em không gõ lại); rác = đáp án ≥ 6 chữ mà em gõ ≥ 2 chữ không có nguyên âm.
-   Câu chấm đúng không bao giờ là rác. */
-const JUNK={ratio:0.4,vowelMin:6};
+   không làm đứt chuỗi), nhắc "Em viết đủ câu nhé", cờ RUSH cho chị. Ngắn = đáp án dài (≥ 20 chữ cái, tức câu viết / cụm dài)
+   mà em gõ dưới 40% độ dài đáp án ngắn nhất (không tính khoảng trắng; phần cho sẵn pre không tính nếu em không gõ lại);
+   rác = đáp án ≥ 6 chữ mà em gõ ≥ 2 chữ không có nguyên âm. Câu chấm đúng không bao giờ là rác.
+   Ngưỡng 20: rà export 18/12, câu điền ngắn như "isn't" cho "doesn't usually go" là lỗi kiến thức thật, phải đứt chuỗi như cũ. */
+const JUNK={ratio:0.4,minLen:20,vowelMin:6};
 function junkResp(it,resp){
  if(!it||it.t!=="txt"||resp==null)return false;
  const s=String(resp);if(!s.trim())return false;
@@ -39,7 +40,7 @@ function junkResp(it,resp){
  const ans=(it.ans||[]).map(a=>{const x=norm(a);return pre&&rs.indexOf(pre)!==0&&x.indexOf(pre)===0?x.slice(pre.length):x;});
  const L=ans.map(len).filter(n=>n>0);if(!L.length)return false;
  const need=Math.min.apply(null,L),n=len(s);
- if(n<JUNK.ratio*need)return true;
+ if(need>=JUNK.minLen&&n<JUNK.ratio*need)return true;
  return need>=JUNK.vowelMin&&n>=2&&!/[aeiouy]/.test(rs);
 }
 // M2: câu trong kho đề thi thử không bao giờ ra ở nhiệm vụ / luyện (M1 chưa có kho: MOCK_POOL không tồn tại thì không loại gì)

@@ -50,6 +50,8 @@ blk(`const rw=BYID['W_RW-01']||ITEMS.find(i=>i.s==='W_RW'&&i.t==='txt'&&i.pre);
  assert.ok(junkResp(rw,'df'));assert.ok(!junkResp(rw,rw.ans[0]),'đáp án đúng không bao giờ là rác');
  assert.ok(!junkResp(rw,rw.ans[0].slice(0,-3)),'câu đủ dài mà sai: sai thật, không phải rác');
  assert.ok(!junkResp(BYID['DIR2-29'],'at'),'đáp án ngắn (on): gõ 2 chữ sai vẫn là sai thật');
+ assert.ok(!junkResp(BYID['ADV-30'],"isn't")&&!junkResp(BYID['ADV-27'],'are'),'lỗi kiến thức thật (export 18/12) không phải rác');
+ assert.ok(junkResp(BYID['RWC-22'],'df'),'A6-01 18/12: df ở RWC-22');
  assert.ok(!junkResp(ITEMS.find(i=>i.t==='mcq'),'A'),'trắc nghiệm không xét');`);
 // payload câu trả lời: rush + cờ RUSH cho chị; câu xác nhận 10 câu (check_id) và bài dò không gắn
 blk(`events=[];const it=ITEMS.find(i=>i.s==='RWC'&&i.t==='txt');
