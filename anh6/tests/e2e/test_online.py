@@ -110,7 +110,7 @@ def answer(pg, it, correct=True):
                     en.nth(j).click()
                     break
     elif it["t"] == "txt":
-        pg.fill("#ti", it["ans"][0] if correct else (it["pats"][0][0] if it.get("pats") else "zzz"))
+        pg.fill("#ti", it["ans"][0] if correct else (it["pats"][0][0] if it.get("pats") else it["ans"][0][::-1] + "q"))  # w52: câu sai thật, không phải gõ rác
     else:
         if pg.locator("#slot .tile").count():
             pg.click("text=Xếp lại")

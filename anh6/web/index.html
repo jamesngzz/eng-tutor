@@ -451,7 +451,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "dd95f86", "cv": "2db26967296b", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "13bac90", "cv": "21b75663d23b", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -2552,6 +2552,13 @@ const BYID={};ITEMS.forEach(i=>BYID[i.id]=i);
    Mục được bật trong wordfam_ui.js (activeKPs; kpStatus lấy theo kết quả dò của WF4 và ADJ). */
 SKILLS.WFX={n:"Họ từ: tiền tố, hậu tố",p:6,w:1,kp:true,
  hint:"Nhìn từ đứng trước và sau chỗ trống: trước danh từ → tính từ; sau a / the / my → danh từ; sau động từ thường → trạng từ (-ly). Câu có ý \"không\" → thêm un- / dis- / in- / im-."};
+/* ============ Mục kiến thức ART "Mạo từ" (w52, 18/12, chị duyệt HUONG_DAN_TECH_w52 §1.1) ============
+   Vào KPS (để nhiệm vụ / luyện / câu nhập "kiến thức" dùng được) và SKILLS, nhưng KHÔNG vào KP_ORDER / KP_CLC
+   (đã tính xong ở content2.js): bài dò kiến thức, "xong bài dò" (mainDone) và điểm dự đoán của các em giữ nguyên.
+   Câu luyện: ART-01 … 12 nhập qua "Nhập câu mới" (extra_items). Máy chủ tính chuỗi cho ART từ migration 192. */
+KPS.ART={u:"U2·U4",n:"Mạo từ: a / an / the / không dùng",
+ hint:"the + city / countryside / suburbs / city centre (luôn có the). the với thứ đã nhắc hoặc đã xác định (the new market, the students in my class). a / an khi nhắc lần đầu. Không dùng mạo từ khi nói chung chung (I like music)."};
+SKILLS.ART={n:KPS.ART.n,p:6,w:1,hint:KPS.ART.hint,kp:true};
 /* ============ HỌ TỪ: tiền tố, hậu tố (mục kiến thức WFX) ============
    Nạp SAU content2.js (dùng P() và _id()). File này chỉ khai báo dữ liệu và đẩy câu WFX vào ITEMS;
    việc đăng ký WFX vào KPS/SKILLS/KP_ORDER do người tích hợp làm (xem WFX_KP bên dưới).
@@ -3661,10 +3668,35 @@ function grade(it,resp){
  if(altOK(it,resp,A))return{ok:true};
  // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
  if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
+ // "Câu có 1 lỗi, viết lại phần/từ đúng" (w52, chị duyệt HUONG_DAN_TECH_w52 §2.1): em gõ một khúc liền của câu đã sửa,
+ // có phần sửa (need) và không còn chữ sai (bad) → đúng (vd "far more peaceful" cho đáp án "far"). Chỉ thêm đường "đúng".
+ if(err1OK(it,resp))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
  let typo=false;
  if(!cause&&it.kind==="kp"&&A.some(a=>a.length>=4&&lev(a,r)===1)){typo=true;cause="Nghi gõ nhầm (lệch 1 chữ cái)";}
  return{ok:false,cause,typo};
+}
+/* Câu "Câu có 1 lỗi, viết lại phần / từ đúng": c = câu đã sửa (mọi cách đúng), bad = chữ sai (không được còn), need = chữ phải có.
+   Câu có sẵn đáp án ngắn trong it.ans (vẫn chấm như cũ); bảng này chỉ thêm cách gõ dài hơn mà vẫn đúng. */
+const ERR1={
+ "INT-29":{c:["The village is far more peaceful than the city."],bad:["farther"],need:["far"]},
+ "DO-28":{c:["Does your brother like noodles?"],bad:["likes"],need:["like"]},
+ "DIR2-28":{c:["Go past the cinema and then turn right."],bad:["to"],need:["past"]},
+ "DIR2-29":{c:["The post office is on your left."],bad:["in"],need:["on"]},
+ "ADV-27":{c:["The market is usually crowded before Tet."],bad:["be"],need:["usually","crowded"]},
+ "ADV-30":{c:["She doesn't usually go to bed late."],bad:["goes"],need:["go"]},
+ "CONJ-29":{c:["Although the road is narrow, many people drive on it."],bad:["however"],need:["although"]},
+ "SUP-29":{c:["This is the cheapest café in town."],bad:["most"],need:["cheapest"]},
+ "KC-20261217-DO-07":{c:["Does your sister collect stamps?"],bad:["collects"],need:["collect"]},
+ "KC-20261217-ADJ-10":{c:["The team played badly yesterday."],bad:["bad"],need:["badly"]}
+};
+function err1OK(it,resp){
+ const e=ERR1[it.id];if(!e||it.t!=="txt"||resp==null)return false;
+ const w=norm(resp).split(" ").filter(Boolean);if(!w.length)return false;
+ if(e.bad.some(b=>w.includes(norm(b))))return false;
+ if(!e.need.every(n=>w.includes(norm(n))))return false;
+ const r=" "+w.join(" ")+" ";
+ return e.c.some(c=>(" "+norm(c)+" ").indexOf(r)>=0);
 }
 const isCorrect=(it,resp)=>grade(it,resp).ok;
 function answerText(it){
@@ -4329,8 +4361,10 @@ function seenBefore(id){return(S.attempts||[]).some(a=>a.id===id)||SEEN_SRV.has(
 function record(ok1,sol,selfc){
  const it=PR.it,seen=seenBefore(it.id);PR.seen=seen;
  // bản 4: bỏ độ chắc %. Chỉ đo vội (adaptive.js rushMs); chuỗi đếm "chắc trên web" ở mission.js (kpNow), thạo theo server (kp_state)
- const cf={rush:PR.t1!=null&&PR.t1-cur.t0<rushMs(it)};
- S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
+ // w52 §2.2: câu tự gõ rác / quá ngắn (mission.js junkResp) cũng là vội: không đếm vào chuỗi
+ const junk=typeof SYNC!=="undefined"&&SYNC.on&&typeof junkResp==="function"&&junkResp(it,PR.resps[0]);   // chỉ khi đăng nhập (bản không đăng nhập / golden giữ nguyên)
+ const cf={rush:(PR.t1!=null&&PR.t1-cur.t0<rushMs(it))||junk};
+ S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{},junk?{junk:true}:{}));
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
  else{if(ok1){if(!seen)m.streak++;}else m.streak=0;}
@@ -5032,7 +5066,14 @@ const LESSONS={
   "Nghĩa của tiểu từ giúp em đoán cả cụm: <b>off</b> = tách ra, rời khỏi (take off: cởi ra) · <b>out</b> = dùng đến hết (wear out: mòn hỏng) · <b>in</b> = vào trong (break in: đột nhập, get in: về đến nhà) · <b>up</b> = lên, sẵn sàng (warm up: khởi động, dress up: diện đồ) · <b>around</b> = vòng quanh (turn around: xoay người lại) · <b>down on</b> = giảm xuống (cut down on: cắt giảm).",
   "Riêng <b>show off</b> = khoe khoang: phải nhớ cả cụm."],
   steps:["Đọc câu, nói ra nghĩa cần điền bằng tiếng Việt.","Chọn tiểu từ có hình ảnh khớp với nghĩa đó."],
-  trap:"Bẫy: turn back = quay ngược đường về, khác turn around = xoay người lại."}
+  trap:"Bẫy: turn back = quay ngược đường về, khác turn around = xoay người lại."},
+ /* w52 (18/12): mục ART, lý thuyết theo HUONG_DAN_TECH_w52 §1.1 */
+ ART:{rule:[
+  "<b>the</b> + city / countryside / suburbs / city centre: luôn có the (in <b>the</b> city, in <b>the</b> countryside, in <b>the</b> suburbs, in <b>the</b> city centre).",
+  "<b>the</b> với thứ đã nhắc hoặc đã xác định: <b>the</b> new market, <b>the</b> students in my class.",
+  "<b>a / an</b> khi nhắc lần đầu.",
+  "<b>Không dùng mạo từ</b> khi nói chung chung: I like music."],
+  steps:["Danh từ là city / countryside / suburbs / city centre? Có → the.","Người nghe đã biết đó là cái nào chưa (đã nhắc ở câu trước, có \"in my class\")? Biết rồi → the. Nhắc lần đầu → a / an.","Nói chung chung (music, books nói chung) → không dùng mạo từ."]}
 };
 
 /* gợi ý sau lần sai đầu, theo lỗi máy nhận ra (không chứa đáp án) */
@@ -5131,14 +5172,19 @@ function lockBlocks(){
  return false;
 }
 // sau lần sai đầu: làm vội thì cú gõ búa
+const JUNK_MSG="Em viết đủ câu nhé";
+function junkBox(){return owlBox(JUNK_MSG+".","Câu em gõ ngắn quá so với đáp án. Câu gõ quá ngắn không được đếm. Em đọc lại đề, viết đủ phần đề yêu cầu (cả câu nếu đề bảo viết lại).",false);}
 function rushOnWrong(){
+ if(PR&&typeof junkResp==="function"&&junkResp(PR.it,PR.resps[PR.resps.length-1])){const f=$("#fb");if(f)f.insertAdjacentHTML("afterbegin",junkBox());return;}   // w52 §2.2
  if(!PR||PR.t1==null||PR.t1-cur.t0>=rushMs(PR.it))return;
  const fb=$("#fb");if(!fb)return;
  fb.insertAdjacentHTML("afterbegin",owlBox("Bốp! Chậm lại nào!",`Em làm câu này trong <b style="display:inline;font-size:inherit">${rushSecs()} giây</b>, chưa kịp đọc hết câu và nghĩa của câu. Câu làm vội không được đếm, chuỗi đúng của phần này lại về 0. Đọc kỹ rồi hãy chọn nhé.`,true));
 }
 // đúng mà làm vội: nhắc ngay (câu vội không được đếm vào chuỗi "chắc trên web")
 function rushNote(){
- const fb=$("#fb"),last=S.attempts[S.attempts.length-1];if(!fb||!PR||!last||!last.rush||!last.first)return;
+ const fb=$("#fb"),last=S.attempts[S.attempts.length-1];
+ if(fb&&PR&&last&&last.junk&&!fb.querySelector(".owl")){fb.insertAdjacentHTML("afterbegin",junkBox());return;}   // w52 §2.2
+ if(!fb||!PR||!last||!last.rush||!last.first)return;
  fb.insertAdjacentHTML("afterbegin",owlBox("Đúng, nhưng nhanh quá!",`Em làm trong ${rushSecs()} giây. Câu làm vội không được đếm, dù đúng. Đọc kỹ từng câu thì mới chắc được.`,false));
 }
 hook("record",function(o,a){const r=o.apply(this,a);try{stuckCheck();}catch(e){}setTimeout(rushNote,0);return r;});
@@ -7268,6 +7314,22 @@ function misKpName(kp){const d=MIS.data;return KPS[kp]?KPS[kp].n:(d&&d.kp_info&&
 function misKind(kp){const d=MIS.data,k=d&&d.kp_info&&d.kp_info[kp];return k&&k.kind?k.kind:(KPS[kp]&&isBtnKP(kp)?"phon":null);}
 /* câu tự gõ (luật đếm): txt / ord; mục ngữ âm (kind phon) được cả trắc nghiệm */
 function v4Typed(it,kp){return!!it&&(it.t==="txt"||it.t==="ord"||(it.t==="mcq"&&misKind(kp)==="phon"));}
+/* w52 §2.2 (chị duyệt): câu tự gõ mà em gõ rác / quá ngắn (vd "df" cho câu viết lại) → rush (không tính vào chuỗi, kể cả
+   không làm đứt chuỗi), nhắc "Em viết đủ câu nhé", cờ RUSH cho chị. Ngắn = dưới 40% độ dài đáp án ngắn nhất (không tính
+   khoảng trắng; phần cho sẵn pre không tính nếu em không gõ lại); rác = đáp án ≥ 6 chữ mà em gõ ≥ 2 chữ không có nguyên âm.
+   Câu chấm đúng không bao giờ là rác. */
+const JUNK={ratio:0.4,vowelMin:6};
+function junkResp(it,resp){
+ if(!it||it.t!=="txt"||resp==null)return false;
+ const s=String(resp);if(!s.trim())return false;
+ try{if(grade(it,s).ok)return false;}catch(e){return false;}
+ const len=x=>norm(x).replace(/\s+/g,"").length,pre=it.pre?norm(it.pre):"",rs=norm(s);
+ const ans=(it.ans||[]).map(a=>{const x=norm(a);return pre&&rs.indexOf(pre)!==0&&x.indexOf(pre)===0?x.slice(pre.length):x;});
+ const L=ans.map(len).filter(n=>n>0);if(!L.length)return false;
+ const need=Math.min.apply(null,L),n=len(s);
+ if(n<JUNK.ratio*need)return true;
+ return need>=JUNK.vowelMin&&n>=2&&!/[aeiouy]/.test(rs);
+}
 // M2: câu trong kho đề thi thử không bao giờ ra ở nhiệm vụ / luyện (M1 chưa có kho: MOCK_POOL không tồn tại thì không loại gì)
 function v4Excl(id){return typeof MOCK_POOL!=="undefined"&&!!(MOCK_POOL&&(MOCK_POOL.has?MOCK_POOL.has(id):MOCK_POOL[id]));}
 /* độ khó: 0 viết lại cả câu / xếp câu · 1 sửa lỗi · 2 điền · 3 trắc nghiệm */
@@ -7380,7 +7442,7 @@ function kpLineText(kp){const l=kpLeft(kp);return l.solid?"Phần này em đã c
 function kpLine(sk){return KPS[sk]?`<div class="mut small confline">${esc(kpLineText(sk))}</div>`:"";}
 /* ghi một câu vào chuỗi đếm trên máy. mode: 'check' (câu kiểm/ôn: đứt chuỗi có tính, sai là mất chắc), 'exam' (câu bộ đề), 'prac' */
 function v4Count(it,o){
- const kp=o.kp||itemKps(it)[0];if(!kp||!KPS[kp]||o.seen)return;
+ const kp=o.kp||itemKps(it)[0];if(!kp||!KPS[kp]||o.seen||o.junk)return;   // w52: câu gõ rác / quá ngắn không tính
  if(o.ok1){if(v4Typed(it,kp)&&(o.mode==="check"||!o.rush))MIS.loc.push({kp,ok:true,day:vnDay(),cid:o.cid});return;}
  let lose=o.mode==="check";
  if(o.mode==="exam"){const t=now();lose=(S.attempts||[]).filter(a=>a.scope==="exam"&&!a.first&&!a.sb&&t-a.ts<7*DAY&&itemKps(BYID[a.id])[0]===kp).length>=2;}
@@ -7407,7 +7469,13 @@ hook("emit",function(o,a){
   if(!Array.isArray(p.kps))p.kps=[...new Set([p.kp].concat(tag).filter(Boolean))];
   if(p.seen_before==null)p.seen_before=false;
   if(p.mode!=="diag"&&p.mode!=="web_check"&&p.mode!=="mock"){const c=misCtx();if(c)Object.assign(p,c);}   // M2: câu đề thi thử không thuộc nhiệm vụ
-  return o.apply(this,[a[0],p].concat([].slice.call(a,2)));
+  // w52 §2.2: câu tự gõ rác / quá ngắn → rush (server 192 bỏ qua khi đếm chuỗi) + cờ RUSH cho chị. Không áp cho bài dò,
+  // đề thi thử, từ vựng, bài xác nhận 10 câu (có check_id, luật riêng).
+  const r0=(p.resps||[])[0];
+  if(p.rush==null&&p.mode!=="diag"&&p.mode!=="mock"&&p.mode!=="vocab"&&!p.check_id&&junkResp(it,r0)){p.rush=true;p.rush_why="short";}
+  const cid=o.apply(this,[a[0],p].concat([].slice.call(a,2)));
+  if(p.rush_why==="short")o.apply(this,["flag",{kp:p.kp||null,id:p.id,reason:"RUSH",why:"short",resp:String(r0).slice(0,80),answer_cid:cid||null}]);
+  return cid;
  }
  return o.apply(this,a);
 });
@@ -7419,7 +7487,7 @@ hook("record",function(o,a){
  if(it&&!tv){
   const last=S.attempts[S.attempts.length-1],q=SYNC.q&&SYNC.q.length?SYNC.q[SYNC.q.length-1]:null;
   const cid=q&&q.type==="ev"&&q.e.k==="answer"?q.e.cid:null;
-  v4Count(it,{ok1:!!a[0],seen,rush:!!(last&&last.rush),mode:set?"exam":"prac",cid,kp:KPS[it.s]?it.s:null});
+  v4Count(it,{ok1:!!a[0],seen,rush:!!(last&&last.rush),junk:!!(last&&last.junk),mode:set?"exam":"prac",cid,kp:KPS[it.s]?it.s:null});
  }
  if(r2&&it){r2.used.push(it.id);r2.n++;if(a[0])r2.first++;r2.active+=act;r2.lastWrong=a[0]?null:it.s;save();}
  if(it&&!set&&KPS[it.s])setTimeout(()=>misNote(it,!!a[0],seen),0);
@@ -7428,7 +7496,7 @@ hook("record",function(o,a){
 function misNote(it,ok1,seen){
  const fb=$("#fb");if(!fb||fb.querySelector(".confnote"))return;
  const last=S.attempts[S.attempts.length-1],rush=!!(last&&last.rush);
- const why=seen?"câu em đã gặp: không đếm":!ok1?"chưa đúng ngay: đếm lại từ đầu":rush?"làm vội: không đếm":!v4Typed(it,it.s)?"câu trắc nghiệm: không đếm":"câu mới, đúng ngay: +1";
+ const why=seen?"câu em đã gặp: không đếm":last&&last.junk?"câu viết chưa đủ: không đếm":!ok1?"chưa đúng ngay: đếm lại từ đầu":rush?"làm vội: không đếm":!v4Typed(it,it.s)?"câu trắc nghiệm: không đếm":"câu mới, đúng ngay: +1";
  fb.insertAdjacentHTML("beforeend",`<div class="confnote"><b>${esc(misKpName(it.s))}</b> (${why}). ${esc(kpLineText(it.s))}.</div>`);
 }
 
@@ -7498,13 +7566,14 @@ function p1Show(){
 }
 function p1Submit(){
  if(!respOK())return;
- const r=S.v4.p1,x=r.q[r.i],it=v4Item(x.id,x.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),act=activeMs(),seen=seenBefore(it.id);
+ const r=S.v4.p1,x=r.q[r.i],it=v4Item(x.id,x.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),act=activeMs(),seen=seenBefore(it.id),junk=junkResp(it,resp);
  const cid=emit("answer",Object.assign({mode:"web_check",set_cid:null},itemPayload(it),{kp:x.kp,resps:[resp],out:ok?"R":"W",first:ok,correct:ok,
    cause:g.cause||null,typo:!!g.typo,unsure:false,hints:0,sol:false,self:null,active_ms:act,wall_ms:now()-cur.t0,tabs:cur.tabs,where:S.where,
    seen_before:seen,part:1,day:r.day,mission_id:"day:"+r.day},x.rv?{review:true,stage:x.rv}:{}));
- S.attempts.push(Object.assign({id:it.id,s:x.kp,mode:"web_check",scope:"mission",ts:now(),first:ok,correct:ok,resp,cause:g.cause||null,typo:!!g.typo,hints:0,sol:false,self:null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{},x.rv?{review:true,stage:x.rv}:{}));
- if(!ok)mas(x.kp).streak=0;
- v4Count(it,{kp:x.kp,ok1:ok,seen,mode:"check",cid});
+ S.attempts.push(Object.assign({id:it.id,s:x.kp,mode:"web_check",scope:"mission",ts:now(),first:ok,correct:ok,resp,cause:g.cause||null,typo:!!g.typo,hints:0,sol:false,self:null,guess:false,ms:now()-cur.t0,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{},x.rv?{review:true,stage:x.rv}:{},junk?{rush:true,junk:true}:{}));
+ if(!ok&&!junk)mas(x.kp).streak=0;
+ v4Count(it,{kp:x.kp,ok1:ok,seen,junk,mode:"check",cid});
+ if(junk&&typeof toast==="function")toast("Em viết đủ câu nhé. Câu gõ quá ngắn không được đếm.",3000);
  r.res.push({id:it.id,kp:x.kp,ok,resp,rv:x.rv||0});r.i++;
  if(r.i>=r.q.length)r.step="done";
  save();
@@ -8642,23 +8711,23 @@ kcAdd("BE",[
  ["Điền một từ: ____ your cousins at the sports centre now?","Are"],
  ["Điền một từ: ____ your uncle drive to work every day?","Does"],
  ["Điền một từ: Why ____ these shoes so expensive?","are"],
- ["Điền một từ: Where ____ the school bus stop in the morning?","does"],
+ ["Điền một từ (is / are / do / does): Where ____ the school bus usually stop?","does"],
  ["Điền một từ: ____ there a mirror above the sink?","Is"],
- ["Điền một từ: What time ____ the children have lunch?","do"],
+ ["Điền một từ (is / are / do / does): What time ____ the children have lunch?","do"],
  ["Điền một từ: This suitcase ____ not very heavy.","is"],
- ["Điền một từ: We ____ not use the lift after midnight.","do"],
+ ["Điền một từ (is / are / do / does): We ____ not use the lift after midnight.","do"],
  ["Điền một từ: How old ____ your twin brothers?","are"],
  ["Điền một từ: ____ this machine need clean water?","Does"]
 ]);
 kcAdd("DO",[
- ["Điền một từ: My grandparents ____ not eat meat.","do"],
+ ["Điền một từ (is / are / do / does): My grandparents ____ not eat meat.","do"],
  ["Điền một từ: ____ the new pupil know your name?","Does"],
- ["Điền một từ: When ____ you and your sister practise the piano?","do"],
+ ["Điền một từ (is / are / do / does): When ____ you and your sister practise the piano?","do"],
  ["Điền dạng đúng: The museum does not ____ (open) on Mondays.","open"],
  ["Viết câu phủ định: Our coach works on Sundays.",["Our coach does not work on Sundays.","Our coach doesn't work on Sundays."]],
  ["Viết thành câu hỏi Yes/No: The last train leaves at ten.","Does the last train leave at ten?"],
  ["Sửa đúng một từ: Does your sister collects stamps?","collect"],
- ["Điền một từ: How often ____ these workers check the machines?","do"],
+ ["Điền một từ (is / are / do / does): How often ____ these workers check the machines?","do"],
  ["Viết câu phủ định: I borrow books from that library.",["I do not borrow books from that library.","I don't borrow books from that library."]],
  ["Điền câu trả lời ngắn: Does the cafe sell sandwiches? — No, it ____.",["doesn't","does not"]]
 ]);
@@ -8691,12 +8760,12 @@ kcAdd("CONJ",[
  ["Điền because hoặc although: The shop closed early ____ the owner was ill.","because"],
  ["Điền so hoặc because: The printer had no paper, ____ I could not print the ticket.","so"],
  ["Điền so hoặc although: ____ the suitcase looks small, it holds a lot of clothes.","Although"],
- ["Nối bằng although, bắt đầu bằng Although: The soup was hot. I drank it.","Although the soup was hot, I drank it."],
- ["Nối bằng because: We stayed at the station. Our train was late.","We stayed at the station because our train was late."],
+ ["Viết lại CẢ CÂU, nối bằng although (bắt đầu bằng Although): The soup was hot. I drank it.",["Although the soup was hot, I drank it.","Although the soup was hot, I still drank it."]],
+ ["Viết lại CẢ CÂU, nối bằng because: We stayed at the station. Our train was late.",["We stayed at the station because our train was late.","Because our train was late, we stayed at the station."]],
  ["Điền however hoặc because: The room is tiny. ____, it has a wonderful view.","However"],
  ["Điền so hoặc because: Please speak quietly ____ the baby is asleep.","because"],
- ["Nối bằng so: The bridge was closed. We took another road.","The bridge was closed, so we took another road."],
- ["Nối bằng although, bắt đầu bằng Although: My cousin is young. She cooks very well.","Although my cousin is young, she cooks very well."]
+ ["Viết lại CẢ CÂU, nối bằng so: The bridge was closed. We took another road.","The bridge was closed, so we took another road."],
+ ["Viết lại CẢ CÂU, nối bằng although (bắt đầu bằng Although): My cousin is young. She cooks very well.","Although my cousin is young, she cooks very well."]
 ]);
 kcAdd("ADJ",[
  ["Điền dạng đúng: Please carry the glass ____ (careful).","carefully"],
@@ -8786,7 +8855,41 @@ kcAdd("PHV",[
    Dùng answer mode web_check để trang chị đọc được; không gắn part/ngày nhiệm vụ, không xin sao.
    Retention dùng câu mới sau 3 và 7 ngày từ lần confirm đạt; trượt thì học lại và confirm vào ngày khác. */
 const KC_N=10,KC_PASS=9;
-function kcStore(){return S.knowledgeChecks||(S.knowledgeChecks={runs:[],live:null});}
+function kcStore(){if(S&&!S.kcW52)kcW52Fix();return S.knowledgeChecks||(S.knowledgeChecks={runs:[],live:null});}
+/* w52 (HUONG_DAN_TECH_w52 §3, chị duyệt 18/12): sửa kết quả bài xác nhận 17/12 trên bản lưu của em, mỗi bản S một lần
+   (S.kcW52). Máy chủ sửa cùng lúc bằng supabase/pending/w52/regrade.sql (sự kiện chấm lại / bỏ 4 lượt).
+   1) accept: đáp án đúng ngữ pháp với ĐỀ CŨ (bài làm trước mốc cut) → chấm lại thành đúng, tính lại right / pass.
+      BE-04 cũ "Where ____ the school bus stop in the morning?": "is" cũng đúng (đề mới thêm usually + (is / are / do / does)).
+   2) reopen: em hiểu nhầm yêu cầu (đề cũ không nói viết cả câu) → bỏ 4 lượt sai, mở lại bài đang làm với 6 câu đã làm
+      + 4 câu đề mới; 4 lượt cũ không tính "đã gặp" (chuyển sang S.voided). */
+const KC_W52={cut:Date.parse("2026-12-18T17:00:00Z"),   // 00:00 ngày 19/12 giờ VN
+ accept:{"KC-20261217-BE-04":["is"]},
+ reopen:{"A6-03":{kp:"CONJ",ids:["KC-20261217-CONJ-05","KC-20261217-CONJ-06","KC-20261217-CONJ-09","KC-20261217-CONJ-10"]}}};
+function kcW52Ids(r){const ro=S&&KC_W52.reopen[S.code];return r&&r.reopened==="w52"&&ro?ro.ids:[];}
+function kcW52Fix(){
+ const k=S&&S.knowledgeChecks;if(!S)return;
+ if(!k){S.kcW52=1;return;}
+ let ch=false;
+ (k.runs||[]).concat(k.live?[k.live]:[]).forEach(r=>{
+  let c=false;(r.res||[]).forEach(x=>{const acc=KC_W52.accept[x.id];
+   if(!x.ok&&acc&&(r.started||0)<KC_W52.cut&&acc.indexOf(norm(x.resp))>=0){x.ok=true;x.rg="w52";c=true;}});
+  if(c&&r.finished){r.right=r.res.filter(x=>x.ok).length;r.pass=r.right>=KC_PASS&&!r.res.some(x=>x.seen);r.regraded="w52";}
+  if(c)ch=true;});
+ const ro=KC_W52.reopen[S.code];
+ if(ro){
+  const r=(k.runs||[]).filter(x=>x.kp===ro.kp&&!x.reopened&&(x.started||0)<KC_W52.cut&&(x.res||[]).some(y=>ro.ids.includes(y.id))).slice(-1)[0];
+  if(r&&k.live){if(ch)save();return;}   // em đang làm dở bài khác: mở lại sau khi bài đó xong
+  if(r){
+   const keep=r.res.filter(x=>!ro.ids.includes(x.id));
+   r.voided=r.res.filter(x=>ro.ids.includes(x.id));r.res=keep;r.q=keep.map(x=>x.id).concat(ro.ids);
+   ["finished","right","pass","base"].forEach(f=>delete r[f]);r.reopened="w52";
+   k.runs=k.runs.filter(x=>x!==r);k.live=r;ch=true;
+  }
+  const v=(S.attempts||[]).filter(a=>ro.ids.includes(a.id)&&a.ts<KC_W52.cut);
+  if(v.length){S.voided=(S.voided||[]).concat(v);S.attempts=S.attempts.filter(a=>v.indexOf(a)<0);ch=true;}
+ }
+ S.kcW52=1;save();
+}
 function kcLast(kp){return kcStore().runs.filter(r=>r.kp===kp).slice(-1)[0]||null;}
 function kcNext(kp){
  const r=kcLast(kp);
@@ -8849,11 +8952,11 @@ function kcShow(){
 }
 function kcSubmit(){
  const r=kcStore().live;if(!r||!document.getElementById("knowledgeCheck")||!respOK())return;
- const it=v4Item(r.q[r.res.length],r.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),seen=seenBefore(it.id),t=now();
+ const it=v4Item(r.q[r.res.length],r.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),seen=seenBefore(it.id)&&!kcW52Ids(r).includes(it.id),t=now();
  const p=Object.assign(itemPayload(it),{mode:"web_check",kp:r.kp,check_id:r.id,check_stage:r.stage,item_t:it.t,
   theory_visible:false,source:"web",resps:[resp],out:ok?"R":"W",first:ok,correct:ok,hints:0,sol:false,unsure:false,
   seen_before:seen,active_ms:activeMs(),wall_ms:t-cur.t0,tabs:cur.tabs,where:S.where,cause:g.cause||null,typo:!!g.typo});
- const cid=emit("answer",p,"kc:"+r.id+":"+r.res.length);
+ const cid=emit("answer",p,"kc:"+r.id+":"+r.res.length+(r.reopened?":"+r.reopened:""));   // bài mở lại (w52): cid cũ ":6…:9" đã có trên server
  S.attempts.push({id:it.id,s:r.kp,mode:"web_check",scope:"knowledge_check",ts:t,first:ok,correct:ok,resp,hints:0,sol:false,ms:t-cur.t0,tabs:cur.tabs,check_id:r.id,sup:false,...(seen?{sb:true}:{})});
  r.res.push({id:it.id,ok,resp,seen,cid});
  save();if(r.res.length<KC_N)return kcShow();

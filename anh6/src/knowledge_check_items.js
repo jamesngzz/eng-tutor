@@ -12,23 +12,23 @@ kcAdd("BE",[
  ["Điền một từ: ____ your cousins at the sports centre now?","Are"],
  ["Điền một từ: ____ your uncle drive to work every day?","Does"],
  ["Điền một từ: Why ____ these shoes so expensive?","are"],
- ["Điền một từ: Where ____ the school bus stop in the morning?","does"],
+ ["Điền một từ (is / are / do / does): Where ____ the school bus usually stop?","does"],
  ["Điền một từ: ____ there a mirror above the sink?","Is"],
- ["Điền một từ: What time ____ the children have lunch?","do"],
+ ["Điền một từ (is / are / do / does): What time ____ the children have lunch?","do"],
  ["Điền một từ: This suitcase ____ not very heavy.","is"],
- ["Điền một từ: We ____ not use the lift after midnight.","do"],
+ ["Điền một từ (is / are / do / does): We ____ not use the lift after midnight.","do"],
  ["Điền một từ: How old ____ your twin brothers?","are"],
  ["Điền một từ: ____ this machine need clean water?","Does"]
 ]);
 kcAdd("DO",[
- ["Điền một từ: My grandparents ____ not eat meat.","do"],
+ ["Điền một từ (is / are / do / does): My grandparents ____ not eat meat.","do"],
  ["Điền một từ: ____ the new pupil know your name?","Does"],
- ["Điền một từ: When ____ you and your sister practise the piano?","do"],
+ ["Điền một từ (is / are / do / does): When ____ you and your sister practise the piano?","do"],
  ["Điền dạng đúng: The museum does not ____ (open) on Mondays.","open"],
  ["Viết câu phủ định: Our coach works on Sundays.",["Our coach does not work on Sundays.","Our coach doesn't work on Sundays."]],
  ["Viết thành câu hỏi Yes/No: The last train leaves at ten.","Does the last train leave at ten?"],
  ["Sửa đúng một từ: Does your sister collects stamps?","collect"],
- ["Điền một từ: How often ____ these workers check the machines?","do"],
+ ["Điền một từ (is / are / do / does): How often ____ these workers check the machines?","do"],
  ["Viết câu phủ định: I borrow books from that library.",["I do not borrow books from that library.","I don't borrow books from that library."]],
  ["Điền câu trả lời ngắn: Does the cafe sell sandwiches? — No, it ____.",["doesn't","does not"]]
 ]);
@@ -61,12 +61,12 @@ kcAdd("CONJ",[
  ["Điền because hoặc although: The shop closed early ____ the owner was ill.","because"],
  ["Điền so hoặc because: The printer had no paper, ____ I could not print the ticket.","so"],
  ["Điền so hoặc although: ____ the suitcase looks small, it holds a lot of clothes.","Although"],
- ["Nối bằng although, bắt đầu bằng Although: The soup was hot. I drank it.","Although the soup was hot, I drank it."],
- ["Nối bằng because: We stayed at the station. Our train was late.","We stayed at the station because our train was late."],
+ ["Viết lại CẢ CÂU, nối bằng although (bắt đầu bằng Although): The soup was hot. I drank it.",["Although the soup was hot, I drank it.","Although the soup was hot, I still drank it."]],
+ ["Viết lại CẢ CÂU, nối bằng because: We stayed at the station. Our train was late.",["We stayed at the station because our train was late.","Because our train was late, we stayed at the station."]],
  ["Điền however hoặc because: The room is tiny. ____, it has a wonderful view.","However"],
  ["Điền so hoặc because: Please speak quietly ____ the baby is asleep.","because"],
- ["Nối bằng so: The bridge was closed. We took another road.","The bridge was closed, so we took another road."],
- ["Nối bằng although, bắt đầu bằng Although: My cousin is young. She cooks very well.","Although my cousin is young, she cooks very well."]
+ ["Viết lại CẢ CÂU, nối bằng so: The bridge was closed. We took another road.","The bridge was closed, so we took another road."],
+ ["Viết lại CẢ CÂU, nối bằng although (bắt đầu bằng Although): My cousin is young. She cooks very well.","Although my cousin is young, she cooks very well."]
 ]);
 kcAdd("ADJ",[
  ["Điền dạng đúng: Please carry the glass ____ (careful).","carefully"],

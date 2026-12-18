@@ -2,7 +2,41 @@
    Dùng answer mode web_check để trang chị đọc được; không gắn part/ngày nhiệm vụ, không xin sao.
    Retention dùng câu mới sau 3 và 7 ngày từ lần confirm đạt; trượt thì học lại và confirm vào ngày khác. */
 const KC_N=10,KC_PASS=9;
-function kcStore(){return S.knowledgeChecks||(S.knowledgeChecks={runs:[],live:null});}
+function kcStore(){if(S&&!S.kcW52)kcW52Fix();return S.knowledgeChecks||(S.knowledgeChecks={runs:[],live:null});}
+/* w52 (HUONG_DAN_TECH_w52 §3, chị duyệt 18/12): sửa kết quả bài xác nhận 17/12 trên bản lưu của em, mỗi bản S một lần
+   (S.kcW52). Máy chủ sửa cùng lúc bằng supabase/pending/w52/regrade.sql (sự kiện chấm lại / bỏ 4 lượt).
+   1) accept: đáp án đúng ngữ pháp với ĐỀ CŨ (bài làm trước mốc cut) → chấm lại thành đúng, tính lại right / pass.
+      BE-04 cũ "Where ____ the school bus stop in the morning?": "is" cũng đúng (đề mới thêm usually + (is / are / do / does)).
+   2) reopen: em hiểu nhầm yêu cầu (đề cũ không nói viết cả câu) → bỏ 4 lượt sai, mở lại bài đang làm với 6 câu đã làm
+      + 4 câu đề mới; 4 lượt cũ không tính "đã gặp" (chuyển sang S.voided). */
+const KC_W52={cut:Date.parse("2026-12-18T17:00:00Z"),   // 00:00 ngày 19/12 giờ VN
+ accept:{"KC-20261217-BE-04":["is"]},
+ reopen:{"A6-03":{kp:"CONJ",ids:["KC-20261217-CONJ-05","KC-20261217-CONJ-06","KC-20261217-CONJ-09","KC-20261217-CONJ-10"]}}};
+function kcW52Ids(r){const ro=S&&KC_W52.reopen[S.code];return r&&r.reopened==="w52"&&ro?ro.ids:[];}
+function kcW52Fix(){
+ const k=S&&S.knowledgeChecks;if(!S)return;
+ if(!k){S.kcW52=1;return;}
+ let ch=false;
+ (k.runs||[]).concat(k.live?[k.live]:[]).forEach(r=>{
+  let c=false;(r.res||[]).forEach(x=>{const acc=KC_W52.accept[x.id];
+   if(!x.ok&&acc&&(r.started||0)<KC_W52.cut&&acc.indexOf(norm(x.resp))>=0){x.ok=true;x.rg="w52";c=true;}});
+  if(c&&r.finished){r.right=r.res.filter(x=>x.ok).length;r.pass=r.right>=KC_PASS&&!r.res.some(x=>x.seen);r.regraded="w52";}
+  if(c)ch=true;});
+ const ro=KC_W52.reopen[S.code];
+ if(ro){
+  const r=(k.runs||[]).filter(x=>x.kp===ro.kp&&!x.reopened&&(x.started||0)<KC_W52.cut&&(x.res||[]).some(y=>ro.ids.includes(y.id))).slice(-1)[0];
+  if(r&&k.live){if(ch)save();return;}   // em đang làm dở bài khác: mở lại sau khi bài đó xong
+  if(r){
+   const keep=r.res.filter(x=>!ro.ids.includes(x.id));
+   r.voided=r.res.filter(x=>ro.ids.includes(x.id));r.res=keep;r.q=keep.map(x=>x.id).concat(ro.ids);
+   ["finished","right","pass","base"].forEach(f=>delete r[f]);r.reopened="w52";
+   k.runs=k.runs.filter(x=>x!==r);k.live=r;ch=true;
+  }
+  const v=(S.attempts||[]).filter(a=>ro.ids.includes(a.id)&&a.ts<KC_W52.cut);
+  if(v.length){S.voided=(S.voided||[]).concat(v);S.attempts=S.attempts.filter(a=>v.indexOf(a)<0);ch=true;}
+ }
+ S.kcW52=1;save();
+}
 function kcLast(kp){return kcStore().runs.filter(r=>r.kp===kp).slice(-1)[0]||null;}
 function kcNext(kp){
  const r=kcLast(kp);
@@ -65,11 +99,11 @@ function kcShow(){
 }
 function kcSubmit(){
  const r=kcStore().live;if(!r||!document.getElementById("knowledgeCheck")||!respOK())return;
- const it=v4Item(r.q[r.res.length],r.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),seen=seenBefore(it.id),t=now();
+ const it=v4Item(r.q[r.res.length],r.kp),g=grade(it,sel),ok=!!g.ok,resp=String(sel),seen=seenBefore(it.id)&&!kcW52Ids(r).includes(it.id),t=now();
  const p=Object.assign(itemPayload(it),{mode:"web_check",kp:r.kp,check_id:r.id,check_stage:r.stage,item_t:it.t,
   theory_visible:false,source:"web",resps:[resp],out:ok?"R":"W",first:ok,correct:ok,hints:0,sol:false,unsure:false,
   seen_before:seen,active_ms:activeMs(),wall_ms:t-cur.t0,tabs:cur.tabs,where:S.where,cause:g.cause||null,typo:!!g.typo});
- const cid=emit("answer",p,"kc:"+r.id+":"+r.res.length);
+ const cid=emit("answer",p,"kc:"+r.id+":"+r.res.length+(r.reopened?":"+r.reopened:""));   // bài mở lại (w52): cid cũ ":6…:9" đã có trên server
  S.attempts.push({id:it.id,s:r.kp,mode:"web_check",scope:"knowledge_check",ts:t,first:ok,correct:ok,resp,hints:0,sol:false,ms:t-cur.t0,tabs:cur.tabs,check_id:r.id,sup:false,...(seen?{sb:true}:{})});
  r.res.push({id:it.id,ok,resp,seen,cid});
  save();if(r.res.length<KC_N)return kcShow();

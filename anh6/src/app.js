@@ -393,8 +393,10 @@ function seenBefore(id){return(S.attempts||[]).some(a=>a.id===id)||SEEN_SRV.has(
 function record(ok1,sol,selfc){
  const it=PR.it,seen=seenBefore(it.id);PR.seen=seen;
  // bản 4: bỏ độ chắc %. Chỉ đo vội (adaptive.js rushMs); chuỗi đếm "chắc trên web" ở mission.js (kpNow), thạo theo server (kp_state)
- const cf={rush:PR.t1!=null&&PR.t1-cur.t0<rushMs(it)};
- S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{}));
+ // w52 §2.2: câu tự gõ rác / quá ngắn (mission.js junkResp) cũng là vội: không đếm vào chuỗi
+ const junk=typeof SYNC!=="undefined"&&SYNC.on&&typeof junkResp==="function"&&junkResp(it,PR.resps[0]);   // chỉ khi đăng nhập (bản không đăng nhập / golden giữ nguyên)
+ const cf={rush:(PR.t1!=null&&PR.t1-cur.t0<rushMs(it))||junk};
+ S.attempts.push(Object.assign({id:it.id,s:it.s,mode:PR.mode,scope:pracScope,ts:now(),first:ok1,correct:PR.finalOK,resp:PR.resps.join(" | "),cause:PR.cause||null,hints:PR.hints,sol,self:selfc||null,guess:false,ms:now()-cur.t0,t1:PR.t1!=null?PR.t1-cur.t0:null,rush:cf.rush,tabs:cur.tabs,where:S.where,sup:S.where==="lop"},seen?{sb:true}:{},junk?{junk:true}:{}));
  const m=mas(it.s);
  if(PR.mode==="review"){if(ok1){m.stage++;m.due=now()+(m.stage===2?5*DAY:0);}else{m.mastered=null;m.stage=0;m.streak=0;}}
  else{if(ok1){if(!seen)m.streak++;}else m.streak=0;}

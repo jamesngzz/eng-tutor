@@ -73,10 +73,35 @@ function grade(it,resp){
  if(altOK(it,resp,A))return{ok:true};
  // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
  if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
+ // "Câu có 1 lỗi, viết lại phần/từ đúng" (w52, chị duyệt HUONG_DAN_TECH_w52 §2.1): em gõ một khúc liền của câu đã sửa,
+ // có phần sửa (need) và không còn chữ sai (bad) → đúng (vd "far more peaceful" cho đáp án "far"). Chỉ thêm đường "đúng".
+ if(err1OK(it,resp))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
  let typo=false;
  if(!cause&&it.kind==="kp"&&A.some(a=>a.length>=4&&lev(a,r)===1)){typo=true;cause="Nghi gõ nhầm (lệch 1 chữ cái)";}
  return{ok:false,cause,typo};
+}
+/* Câu "Câu có 1 lỗi, viết lại phần / từ đúng": c = câu đã sửa (mọi cách đúng), bad = chữ sai (không được còn), need = chữ phải có.
+   Câu có sẵn đáp án ngắn trong it.ans (vẫn chấm như cũ); bảng này chỉ thêm cách gõ dài hơn mà vẫn đúng. */
+const ERR1={
+ "INT-29":{c:["The village is far more peaceful than the city."],bad:["farther"],need:["far"]},
+ "DO-28":{c:["Does your brother like noodles?"],bad:["likes"],need:["like"]},
+ "DIR2-28":{c:["Go past the cinema and then turn right."],bad:["to"],need:["past"]},
+ "DIR2-29":{c:["The post office is on your left."],bad:["in"],need:["on"]},
+ "ADV-27":{c:["The market is usually crowded before Tet."],bad:["be"],need:["usually","crowded"]},
+ "ADV-30":{c:["She doesn't usually go to bed late."],bad:["goes"],need:["go"]},
+ "CONJ-29":{c:["Although the road is narrow, many people drive on it."],bad:["however"],need:["although"]},
+ "SUP-29":{c:["This is the cheapest café in town."],bad:["most"],need:["cheapest"]},
+ "KC-20261217-DO-07":{c:["Does your sister collect stamps?"],bad:["collects"],need:["collect"]},
+ "KC-20261217-ADJ-10":{c:["The team played badly yesterday."],bad:["bad"],need:["badly"]}
+};
+function err1OK(it,resp){
+ const e=ERR1[it.id];if(!e||it.t!=="txt"||resp==null)return false;
+ const w=norm(resp).split(" ").filter(Boolean);if(!w.length)return false;
+ if(e.bad.some(b=>w.includes(norm(b))))return false;
+ if(!e.need.every(n=>w.includes(norm(n))))return false;
+ const r=" "+w.join(" ")+" ";
+ return e.c.some(c=>(" "+norm(c)+" ").indexOf(r)>=0);
 }
 const isCorrect=(it,resp)=>grade(it,resp).ok;
 function answerText(it){

@@ -47,7 +47,7 @@ SETUP = SETUP.replace("V4SRV", json.dumps(V4SRV))
 ANSWER = """(ok)=>{
  const chk=document.getElementById("misCheck");
  const it=chk?v4Item(S.v4.p1.q[S.v4.p1.i].id,S.v4.p1.q[S.v4.p1.i].kp):PR.it;
- const right=it.t==="mcq"||it.t==="err"?it.ans:it.ans[0], wrong=it.t==="mcq"?it.opts.find(x=>x!==it.ans):it.t==="err"?["A","B","C","D"].find(x=>x!==it.ans):"zzz qqq";
+ const right=it.t==="mcq"||it.t==="err"?it.ans:it.ans[0], wrong=it.t==="mcq"?it.opts.find(x=>x!==it.ans):it.t==="err"?["A","B","C","D"].find(x=>x!==it.ans):([...String(it.ans[0])].reverse().join("")+"q");  // w52: câu sai thật, không phải gõ rác (rác: test_w52.py)
  const v=ok?right:wrong; const ti=document.getElementById("ti"); if(ti)ti.value=v; sel=v;
  if(chk){cur.t0=Date.now()-9000;p1Submit();return it.id;}
  cur.t0=Date.now()-9000;PR.unlockAt=0;pracCheck();
@@ -63,7 +63,7 @@ RUN = """(o)=>{
   const right=it.t==="mcq"||it.t==="err"?it.ans:it.ans[0];const ti=document.getElementById("ti");
   cur.t0=Date.now()-9000;PR.unlockAt=0;
   if(ok){if(ti)ti.value=right;sel=right;pracCheck();}
-  else{sel=it.t==="mcq"?it.opts.find(x=>x!==it.ans):it.t==="err"?["A","B","C","D"].find(x=>x!==it.ans):"zzz qqq";if(ti)ti.value=sel;pracCheck();pracCheck();if(!PR.done)selfCode("K");}
+  else{sel=it.t==="mcq"?it.opts.find(x=>x!==it.ans):it.t==="err"?["A","B","C","D"].find(x=>x!==it.ans):([...String(it.ans[0])].reverse().join("")+"q");if(ti)ti.value=sel;pracCheck();pracCheck();if(!PR.done)selfCode("K");}
   k++;nextPrac();
   document.querySelectorAll(".toast").forEach(x=>x.remove());
  }

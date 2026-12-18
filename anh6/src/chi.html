@@ -483,10 +483,11 @@ function detailHTML(){
  return head+knowledgeChecksHTML(d)+detQueueHTML(r.em)+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
 }
 function knowledgeChecksHTML(d){
- const list=d.checks||[];
+ // w52: một bài (check_id) có thể có bản chấm lại (regraded) hoặc bài mở lại → chỉ hiện bản mới nhất (list xếp ts giảm dần)
+ const all=d.checks||[],list=all.filter((e,i)=>{const id=e.payload&&e.payload.check_id;return!id||all.findIndex(x=>x.payload&&x.payload.check_id===id)===i;});
  return`<h2>Kiểm tra không lý thuyết</h2><div class="card"><p>Benchmark từng mục: đúng ngay ít nhất 9/10 câu mới. Xác nhận ban đầu và retention được ghi riêng; không thay mức thạo bài giấy.</p>
  ${list.length?`<div class="scroll"><table class="dt"><tr><th>Ngày</th><th>Kiến thức</th><th>Lần kiểm</th><th>Đúng ngay</th><th>Kết quả</th></tr>
- ${list.map(e=>{const p=e.payload||{};return`<tr><td>${dt(e.ts)}</td><td>${h(skName(p.kp))}</td><td>${p.stage==="confirm"?"Xác nhận":p.stage==="retention3"?"Retention 3 ngày":"Retention 7 ngày"}</td><td>${num(p.right)}/${num(p.n)}</td><td>${p.pass?"Đạt":"Cần ôn lại"}</td></tr>`;}).join("")}</table></div>`:"Chưa có bài kiểm tra đã nộp."}</div>`;
+ ${list.map(e=>{const p=e.payload||{};return`<tr><td>${dt(e.ts)}</td><td>${h(skName(p.kp))}</td><td>${p.stage==="confirm"?"Xác nhận":p.stage==="retention3"?"Retention 3 ngày":"Retention 7 ngày"}</td><td>${num(p.right)}/${num(p.n)}</td><td>${p.pass?"Đạt":"Cần ôn lại"}${p.regraded?` <span class="mut">(chấm lại ${h(p.regraded)})</span>`:""}</td></tr>`;}).join("")}</table></div>`:"Chưa có bài kiểm tra đã nộp."}</div>`;
 }
 function detQueueHTML(c){
  return`<h2>Hàng luyện &amp; chuỗi (bản 4)</h2><div class="card" id="detQueue">${st.kst?ksStudentHTML(c,"det"):`<div class="banner err">${h(st.kstErr?kstMissing():"Đang tải…")}</div>`}</div>`;

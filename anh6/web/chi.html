@@ -121,7 +121,7 @@ table.mx td.c{text-align:center;font-weight:800;min-width:70px}
 <div class="wrap" id="app"><div class="mut" style="padding:40px">Đang mở…</div></div>
 <div id="tip" role="tooltip"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "dd95f86", "cv": "2db26967296b", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "13bac90", "cv": "21b75663d23b", "env": "prod"};
 
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
@@ -2223,6 +2223,13 @@ const BYID={};ITEMS.forEach(i=>BYID[i.id]=i);
    Mục được bật trong wordfam_ui.js (activeKPs; kpStatus lấy theo kết quả dò của WF4 và ADJ). */
 SKILLS.WFX={n:"Họ từ: tiền tố, hậu tố",p:6,w:1,kp:true,
  hint:"Nhìn từ đứng trước và sau chỗ trống: trước danh từ → tính từ; sau a / the / my → danh từ; sau động từ thường → trạng từ (-ly). Câu có ý \"không\" → thêm un- / dis- / in- / im-."};
+/* ============ Mục kiến thức ART "Mạo từ" (w52, 18/12, chị duyệt HUONG_DAN_TECH_w52 §1.1) ============
+   Vào KPS (để nhiệm vụ / luyện / câu nhập "kiến thức" dùng được) và SKILLS, nhưng KHÔNG vào KP_ORDER / KP_CLC
+   (đã tính xong ở content2.js): bài dò kiến thức, "xong bài dò" (mainDone) và điểm dự đoán của các em giữ nguyên.
+   Câu luyện: ART-01 … 12 nhập qua "Nhập câu mới" (extra_items). Máy chủ tính chuỗi cho ART từ migration 192. */
+KPS.ART={u:"U2·U4",n:"Mạo từ: a / an / the / không dùng",
+ hint:"the + city / countryside / suburbs / city centre (luôn có the). the với thứ đã nhắc hoặc đã xác định (the new market, the students in my class). a / an khi nhắc lần đầu. Không dùng mạo từ khi nói chung chung (I like music)."};
+SKILLS.ART={n:KPS.ART.n,p:6,w:1,hint:KPS.ART.hint,kp:true};
 /* ============ HỌ TỪ: tiền tố, hậu tố (mục kiến thức WFX) ============
    Nạp SAU content2.js (dùng P() và _id()). File này chỉ khai báo dữ liệu và đẩy câu WFX vào ITEMS;
    việc đăng ký WFX vào KPS/SKILLS/KP_ORDER do người tích hợp làm (xem WFX_KP bên dưới).
@@ -3162,10 +3169,35 @@ function grade(it,resp){
  if(altOK(it,resp,A))return{ok:true};
  // "Lan's shorter" = "Lan is shorter" (chị Trúc 09/12): thử đọc từng "X's" thành "X is"; chỉ đúng khi trùng khít đáp án chuẩn
  if(sIsAlts(norm(resp)).some(x=>{let y=x;if(it.pre&&y.indexOf(norm(it.pre))!==0)y=norm(it.pre+" "+x);if(it.kind==="kp")y=stripCtx(it.q,y);return A.includes(y);}))return{ok:true};
+ // "Câu có 1 lỗi, viết lại phần/từ đúng" (w52, chị duyệt HUONG_DAN_TECH_w52 §2.1): em gõ một khúc liền của câu đã sửa,
+ // có phần sửa (need) và không còn chữ sai (bad) → đúng (vd "far more peaceful" cho đáp án "far"). Chỉ thêm đường "đúng".
+ if(err1OK(it,resp))return{ok:true};
  let cause=null;(it.pats||[]).forEach(([p,c])=>{if(!cause&&norm(p)===r)cause=c;});
  let typo=false;
  if(!cause&&it.kind==="kp"&&A.some(a=>a.length>=4&&lev(a,r)===1)){typo=true;cause="Nghi gõ nhầm (lệch 1 chữ cái)";}
  return{ok:false,cause,typo};
+}
+/* Câu "Câu có 1 lỗi, viết lại phần / từ đúng": c = câu đã sửa (mọi cách đúng), bad = chữ sai (không được còn), need = chữ phải có.
+   Câu có sẵn đáp án ngắn trong it.ans (vẫn chấm như cũ); bảng này chỉ thêm cách gõ dài hơn mà vẫn đúng. */
+const ERR1={
+ "INT-29":{c:["The village is far more peaceful than the city."],bad:["farther"],need:["far"]},
+ "DO-28":{c:["Does your brother like noodles?"],bad:["likes"],need:["like"]},
+ "DIR2-28":{c:["Go past the cinema and then turn right."],bad:["to"],need:["past"]},
+ "DIR2-29":{c:["The post office is on your left."],bad:["in"],need:["on"]},
+ "ADV-27":{c:["The market is usually crowded before Tet."],bad:["be"],need:["usually","crowded"]},
+ "ADV-30":{c:["She doesn't usually go to bed late."],bad:["goes"],need:["go"]},
+ "CONJ-29":{c:["Although the road is narrow, many people drive on it."],bad:["however"],need:["although"]},
+ "SUP-29":{c:["This is the cheapest café in town."],bad:["most"],need:["cheapest"]},
+ "KC-20261217-DO-07":{c:["Does your sister collect stamps?"],bad:["collects"],need:["collect"]},
+ "KC-20261217-ADJ-10":{c:["The team played badly yesterday."],bad:["bad"],need:["badly"]}
+};
+function err1OK(it,resp){
+ const e=ERR1[it.id];if(!e||it.t!=="txt"||resp==null)return false;
+ const w=norm(resp).split(" ").filter(Boolean);if(!w.length)return false;
+ if(e.bad.some(b=>w.includes(norm(b))))return false;
+ if(!e.need.every(n=>w.includes(norm(n))))return false;
+ const r=" "+w.join(" ")+" ";
+ return e.c.some(c=>(" "+norm(c)+" ").indexOf(r)>=0);
 }
 const isCorrect=(it,resp)=>grade(it,resp).ok;
 function answerText(it){
@@ -3932,10 +3964,11 @@ function detailHTML(){
  return head+knowledgeChecksHTML(d)+detQueueHTML(r.em)+dailyHTML(d)+answersHTML(d)+`<div class="cols2"><div>${kpMapHTML(row,d)}</div><div>${wrongHTML(d)}${starsHTML(d)}</div></div>`;
 }
 function knowledgeChecksHTML(d){
- const list=d.checks||[];
+ // w52: một bài (check_id) có thể có bản chấm lại (regraded) hoặc bài mở lại → chỉ hiện bản mới nhất (list xếp ts giảm dần)
+ const all=d.checks||[],list=all.filter((e,i)=>{const id=e.payload&&e.payload.check_id;return!id||all.findIndex(x=>x.payload&&x.payload.check_id===id)===i;});
  return`<h2>Kiểm tra không lý thuyết</h2><div class="card"><p>Benchmark từng mục: đúng ngay ít nhất 9/10 câu mới. Xác nhận ban đầu và retention được ghi riêng; không thay mức thạo bài giấy.</p>
  ${list.length?`<div class="scroll"><table class="dt"><tr><th>Ngày</th><th>Kiến thức</th><th>Lần kiểm</th><th>Đúng ngay</th><th>Kết quả</th></tr>
- ${list.map(e=>{const p=e.payload||{};return`<tr><td>${dt(e.ts)}</td><td>${h(skName(p.kp))}</td><td>${p.stage==="confirm"?"Xác nhận":p.stage==="retention3"?"Retention 3 ngày":"Retention 7 ngày"}</td><td>${num(p.right)}/${num(p.n)}</td><td>${p.pass?"Đạt":"Cần ôn lại"}</td></tr>`;}).join("")}</table></div>`:"Chưa có bài kiểm tra đã nộp."}</div>`;
+ ${list.map(e=>{const p=e.payload||{};return`<tr><td>${dt(e.ts)}</td><td>${h(skName(p.kp))}</td><td>${p.stage==="confirm"?"Xác nhận":p.stage==="retention3"?"Retention 3 ngày":"Retention 7 ngày"}</td><td>${num(p.right)}/${num(p.n)}</td><td>${p.pass?"Đạt":"Cần ôn lại"}${p.regraded?` <span class="mut">(chấm lại ${h(p.regraded)})</span>`:""}</td></tr>`;}).join("")}</table></div>`:"Chưa có bài kiểm tra đã nộp."}</div>`;
 }
 function detQueueHTML(c){
  return`<h2>Hàng luyện &amp; chuỗi (bản 4)</h2><div class="card" id="detQueue">${st.kst?ksStudentHTML(c,"det"):`<div class="banner err">${h(st.kstErr?kstMissing():"Đang tải…")}</div>`}</div>`;

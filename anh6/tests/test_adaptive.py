@@ -13,7 +13,7 @@ ANH6 = pathlib.Path(__file__).resolve().parent.parent
 # Trả lời câu đang hiện: ok = đúng/sai, ms = em đã nghĩ bao lâu (lùi cur.t0), unlock = bỏ khoá nút
 ANS = """(o)=>{const it=PR.it;cur.t0=Date.now()-(o.ms||9000);if(o.unlock!==false)PR.unlockAt=0;
  let v;if(it.t==="mcq"||it.t==="err")v=o.ok?it.ans:(it.t==="err"?["A","B","C","D"].find(x=>x!==it.ans):it.opts.find(x=>x!==it.ans));
- else if(it.t==="ord")v=o.ok?it.ans[0]:"zzz";else v=o.ok?it.ans[0]:"zzz qqq";
+ else if(it.t==="ord")v=o.ok?it.ans[0]:"zzz";else v=o.ok?it.ans[0]:([...String(it.ans[0])].reverse().join("")+"q");  // w52: câu sai thật (không phải gõ rác, xem test_w52.py)
  sel=v;const ti=document.getElementById("ti");if(ti)ti.value=v;pracCheck();
  return{id:it.id,t:it.t,tries:PR.tries,done:PR.done,fb:(document.getElementById("fb")||{}).innerText||""};}"""
 

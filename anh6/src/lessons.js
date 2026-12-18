@@ -69,7 +69,14 @@ const LESSONS={
   "Nghĩa của tiểu từ giúp em đoán cả cụm: <b>off</b> = tách ra, rời khỏi (take off: cởi ra) · <b>out</b> = dùng đến hết (wear out: mòn hỏng) · <b>in</b> = vào trong (break in: đột nhập, get in: về đến nhà) · <b>up</b> = lên, sẵn sàng (warm up: khởi động, dress up: diện đồ) · <b>around</b> = vòng quanh (turn around: xoay người lại) · <b>down on</b> = giảm xuống (cut down on: cắt giảm).",
   "Riêng <b>show off</b> = khoe khoang: phải nhớ cả cụm."],
   steps:["Đọc câu, nói ra nghĩa cần điền bằng tiếng Việt.","Chọn tiểu từ có hình ảnh khớp với nghĩa đó."],
-  trap:"Bẫy: turn back = quay ngược đường về, khác turn around = xoay người lại."}
+  trap:"Bẫy: turn back = quay ngược đường về, khác turn around = xoay người lại."},
+ /* w52 (18/12): mục ART, lý thuyết theo HUONG_DAN_TECH_w52 §1.1 */
+ ART:{rule:[
+  "<b>the</b> + city / countryside / suburbs / city centre: luôn có the (in <b>the</b> city, in <b>the</b> countryside, in <b>the</b> suburbs, in <b>the</b> city centre).",
+  "<b>the</b> với thứ đã nhắc hoặc đã xác định: <b>the</b> new market, <b>the</b> students in my class.",
+  "<b>a / an</b> khi nhắc lần đầu.",
+  "<b>Không dùng mạo từ</b> khi nói chung chung: I like music."],
+  steps:["Danh từ là city / countryside / suburbs / city centre? Có → the.","Người nghe đã biết đó là cái nào chưa (đã nhắc ở câu trước, có \"in my class\")? Biết rồi → the. Nhắc lần đầu → a / an.","Nói chung chung (music, books nói chung) → không dùng mạo từ."]}
 };
 
 /* gợi ý sau lần sai đầu, theo lỗi máy nhận ra (không chứa đáp án) */
