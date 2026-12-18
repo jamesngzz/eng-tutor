@@ -23,7 +23,7 @@ select throws_ok($$select anh_hw_report()$$, 'P0001', 'not_teacher', 'em không 
 select set_config('request.jwt.claims', '{"email":"chi@test.local","role":"authenticated"}', true);
 select throws_ok($$select anh_hw_set('{"hw_id":"t-bad","open":"2026-12-18T21:00:00+07:00","due":"2026-12-17T12:00:00+07:00","students":{}}')$$,
   'P0001', 'bad_hw', 'hạn trước giờ mở → bad_hw');
-select throws_ok($$select anh_hw_set('{"hw_id":"t-bad","open":"2026-12-18T21:00:00+07:00","due":"2026-12-20T12:00:00+07:00","students":{"A6-03":[{"kind":"xx"}]}}')$$,
+select throws_ok($$select anh_hw_set('{"hw_id":"t-bad","open":"2026-12-18T21:00:00+07:00","due":"2026-12-20T15:00:00+07:00","students":{"A6-03":[{"kind":"xx"}]}}')$$,
   'P0001', 'bad_hw', 'kind lạ → bad_hw');
 select is((anh_hw_set(jsonb_build_object('hw_id', 't-main', 'title', 'Bài thử', 'open', now() - interval '1 day', 'due', now() + interval '1 day',
   'bonus_stars', 7, 'students', jsonb_build_object('A6-03', jsonb_build_array(

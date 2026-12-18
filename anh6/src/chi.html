@@ -316,6 +316,8 @@ async function loadOverview(){
  st.pend=pend&&pend.__err?null:pend; // null = máy chủ chưa có cột pending (trước 186)
  if(!st.kpm)try{const k=await get("kps?select=code,name&app=eq.anh6-hk1");st.kpm={};k.forEach(x=>st.kpm[x.code]=x);}catch(e){if(e&&e.code==="not_logged_in")throw e;}
  st.stuck=stuck||[];
+ // w52 (193): bài về nhà bắt buộc — tiến độ tính trên máy chủ từ events (anh_hw_report)
+ try{st.hw=await rpc("anh_hw_report");st.hwErr=null;}catch(e){if(e&&e.code==="not_logged_in")throw e;st.hw=null;st.hwErr=e;}
  // M2 (187): đề thi thử (view mới; máy chủ chưa có view thì báo, trang vẫn chạy)
  try{st.mocks=await getAll("v_anh_mocks_chi?select=*&order=started_at.desc");st.mocksErr=null;}catch(e){if(e&&e.code==="not_logged_in")throw e;st.mocks=null;st.mocksErr=e;}
  st.ov=ov;st.settings={};set.forEach(x=>st.settings[x.key]=x.value);st.goal=st.settings.class_goal&&Array.isArray(st.settings.class_goal.members)?st.settings.class_goal:st.settings.team_goal||null;
@@ -383,13 +385,91 @@ function draw(){
 function overviewHTML(){
  const mem=members(),others=(st.ov||[]).filter(r=>!mem.includes(r)).sort((a,b)=>(b.test-a.test)||(b.n-a.n));
  const all=mem.flatMap(r=>alerts(r).map(a=>Object.assign({code:r.student_code},a))).sort((a,b)=>(a.lv==="red"?0:1)-(b.lv==="red"?0:1));
- return classGoalHTML()+giftQueueHTML(mem)+stuckHTML(mem)+mocksChiHTML(mem)+
+ return hwChiHTML()+classGoalHTML()+giftQueueHTML(mem)+stuckHTML(mem)+mocksChiHTML(mem)+
  `<h2>Cần chú ý</h2>${all.length?`<div class="alerts">${all.map(a=>`<div class="alert ${a.lv}"><b>${a.lv==="red"?"● Đỏ":"● Vàng"}</b><span><a href="#em=${h(a.code)}" style="color:inherit;font-weight:800">${h(a.code)}</a> · ${h(a.t)}</span></div>`).join("")}</div>`:`<div class="mut">Không có gì đáng lo. 👍</div>`}
  <h2>Từng em <span class="mut small" style="font-weight:500">· bấm vào thẻ để xem chi tiết</span></h2>
  <div class="grid2">${mem.map(cardHTML).join("")}</div>
  ${legendHTML()}
  ${others.length?`<details class="test" ${st.showTest?"open":""}><summary>Tài khoản thử, không tính vào số liệu lớp (${others.length}): ${others.slice(0,6).map(r=>h(r.student_code)).join(", ")}${others.length>6?", …":""}</summary><div class="grid2">${others.map(cardHTML).join("")}</div></details>`:""}`;
 }
+/* ============ w52 (193): Bài về nhà bắt buộc (HUONG_DAN_TECH_w52.md §5.5) ============
+   Bảng từng em (anh_hw_report: % xong theo phút ước tính, phút làm thật, đúng ngay, block chưa xong, RUSH, lần vào web gần nhất),
+   "Copy tin nhắc" (tin Zalo), "Nạp bài về nhà" (file / dán JSON theo mẫu hw_2026-12-20.json → anh_hw_set). */
+const HWT=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+function hwVNd(ts){return new Date(new Date(ts).getTime()+7*3600e3);}
+function hwDueText(ts){const d=hwVNd(ts);return`${String(d.getUTCHours()).padStart(2,"0")}:${String(d.getUTCMinutes()).padStart(2,"0")} ${HWT[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth()+1}`;}
+function hwDm(day){return day&&day.length===10?day.slice(8,10)+"/"+day.slice(5,7):"";}
+function hwShort(b){   // cùng luật với anh6/tools/hw_report.py short()
+ const dd=hwDm(b.day);
+ if(b.kind==="mission")return"Nhiệm vụ"+(dd?" "+dd:"");
+ if(b.kind==="mock")return"Đề thi thử"+(dd?" "+dd:"");
+ const lb=b.label||b.kind;return lb.replace(/\s*:\s*\d+\s*câu.*$/,"").trim()||lb;
+}
+function hwMsg(p){
+ const miss=(p.blocks||[]).filter(b=>!b.complete);
+ if(!miss.length)return`${p.student}: Em đã xong bài về nhà. Chị cảm ơn em!`;
+ return`${p.student}: Em còn ${miss.length} phần: ${miss.map(b=>`${hwShort(b)} (${b.done}/${b.total})`).join(", ")}. Hạn ${hwDueText(p.due_at)}.`;
+}
+function hwBlockLine(b){
+ let x=`${b.complete?"✓":"·"} ${hwDm(b.day)} ${h(b.label)}: <b>${b.done}/${b.total}</b>`;
+ if(+b.rush)x+=` <span class="tred">RUSH ${b.rush}</span>`;
+ if(b.kind==="mock")(b.attempts||[]).forEach(m=>{x+=` · đề ${h(fmtHw(m.submitted_at))}: ${m.minutes} phút, ${m.answered}/${m.n} câu${m.ok?" ✓":" (chưa đạt)"}`;});
+ if(b.fallback)x+=" · thay thế: "+b.fallback.map(f=>`${h(f.dang)} ${f.done}/${f.total}`).join(", ")+(b.fallback_on?" (web đã chuyển sang bài thay thế)":"");
+ return`<div class="small">${x}</div>`;
+}
+function fmtHw(ts){if(!ts)return"—";const d=hwVNd(ts);return`${d.getUTCDate()}/${d.getUTCMonth()+1} ${String(d.getUTCHours()).padStart(2,"0")}:${String(d.getUTCMinutes()).padStart(2,"0")}`;}
+function hwChiHTML(){
+ const head=`<h2>Bài về nhà bắt buộc <span class="mut small" style="font-weight:500">· tính từ bài làm trên web; câu làm vội (RUSH) không tính</span></h2>`;
+ const loader=`<details id="hwLoadBox"${st.hwOpen?" open":""}><summary><b>Nạp bài về nhà</b> (file hw_*.json)</summary>
+  <div class="sec-sub"><input type="file" id="hwFile" accept=".json,application/json"></div>
+  <textarea id="hwText" data-keep rows="3" placeholder="…hoặc dán nội dung file hw_*.json vào đây" spellcheck="false"></textarea>
+  <button class="pri" data-act="hwSet">Nạp bài về nhà</button></details>`;
+ if(st.hwErr){const c=String(st.hwErr.code||"");
+  return head+`<div class="card" id="sHw"><div class="banner err">${/does not exist|Could not find|PGRST20[25]|42883/i.test(c)?"Máy chủ chưa có bài về nhà (cần chạy migration 193). Chị báo người làm web.":h(errText(st.hwErr))}</div>${msgHTML("hw")}</div>`;}
+ const L=(st.hw&&st.hw.homework)||[];
+ if(!L.length)return head+`<div class="card" id="sHw"><div class="mut">Chưa có bài về nhà nào đang mở.</div>${msgHTML("hw")}${loader}</div>`;
+ const groups=[];L.forEach(p=>{let g=groups.find(x=>x.id===p.hw_id);if(!g)groups.push(g={id:p.hw_id,title:p.title,due:p.due_at,rows:[]});g.rows.push(p);});
+ return head+`<div class="card" id="sHw">${msgHTML("hw")}${groups.map(g=>`<div style="margin-bottom:10px"><b>${h(g.title)}</b> <span class="mut small">· ${h(g.id)} · hạn ${h(hwDueText(g.due))}</span>
+  <button data-act="hwCopyAll" data-hw="${h(g.id)}" style="margin-left:8px">Copy tin nhắc cả lớp</button></div>
+  <div class="scroll"><table class="dt" data-hw="${h(g.id)}"><tr><th>Em</th><th class="n">% xong</th><th class="n">Phút làm thật</th><th class="n">Đúng ngay</th><th>Phần chưa xong</th><th class="n">RUSH</th><th>Vào web gần nhất</th><th></th></tr>
+  ${g.rows.map(p=>{const miss=(p.blocks||[]).filter(b=>!b.complete),late=p.late;
+   return`<tr data-hw-em="${h(p.student)}"><td><a href="#em=${h(p.student)}" style="font-weight:800">${h(p.student)}</a></td>
+   <td class="n"><b class="${p.complete?"tgreen":late?"tred":""}">${p.complete?"✓ "+p.pct+"%":p.pct+"%"}</b>${late?' <span class="tred small">trễ hạn</span>':""}${p.bonus_given?' <span class="small">+'+num(p.bonus_stars)+" ★</span>":""}</td>
+   <td class="n">${num(p.minutes)}</td><td class="n">${p.first_pct==null?"—":p.first_pct+"%"} <span class="mut small">(${p.first_ok}/${p.first_n})</span></td>
+   <td class="small">${miss.length?miss.map(b=>`${h(hwShort(b))} (${b.done}/${b.total})`).join(", "):"—"}
+    <details><summary class="mut small">từng phần</summary>${(p.blocks||[]).map(hwBlockLine).join("")}</details></td>
+   <td class="n ${+p.rush>=5?"tred":""}">${num(p.rush)}</td><td class="small">${h(ago(p.last_seen))}</td>
+   <td><button data-act="hwCopy" data-hw="${h(p.hw_id)}" data-c="${h(p.student)}">Copy tin nhắc</button></td></tr>`;}).join("")}</table></div>`).join("")}
+  <div id="hwCopyBox"></div>${loader}</div>`;
+}
+async function hwCopyText(t,what){
+ let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true;}}catch(e){}
+ say("hw",true,ok?`Đã copy tin nhắc ${what} (chữ ở ô dưới). Chị dán vào Zalo.`:`Máy không cho copy tự động: chị chọn chữ trong ô dưới rồi copy.`);
+ draw();const box=document.getElementById("hwCopyBox");
+ if(box)box.innerHTML=`<textarea readonly rows="${Math.min(8,t.split("\n").length+1)}" id="hwCopyText" style="width:100%">${h(t)}</textarea>`;
+}
+async function hwSetText(txt){
+ if(!txt){say("hw",false,"Chị chọn file hw_*.json hoặc dán nội dung vào ô trước rồi bấm Nạp bài về nhà.");return draw();}
+ let data;try{data=JSON.parse(txt);}catch(e){say("hw",false,"Nội dung không phải JSON hợp lệ ("+e.message+"). Chị copy lại nguyên file, đừng sửa tay.");return draw();}
+ try{const r=await rpc("anh_hw_set",{p_json:data});
+  say("hw",true,`Đã nạp bài ${r.hw_id}: ${r.students} em, ${r.blocks} phần, hạn ${hwDueText(r.due_at)}. Các em thấy thẻ bài về nhà khi mở trang chủ.`);
+  const t=$("#hwText"),f=$("#hwFile");if(t)t.value="";if(f)f.value="";st.hwOpen=false;}
+ catch(e){if(e.code==="not_logged_in")return loginScreen(errText(e));
+  say("hw",false,e.code==="bad_hw"?"File bài về nhà chưa đúng mẫu"+(e.details||e.hint?" ("+(e.hint||e.details)+")":"")+". Chị đối chiếu với hw_2026-12-20.json.":e.code==="not_teacher"?"Tài khoản này không phải tài khoản chị.":errText(e));}
+ try{st.hw=await rpc("anh_hw_report");st.hwErr=null;}catch(e){}
+ draw();
+}
+function hwAct(a,b){
+ const L=(st.hw&&st.hw.homework)||[];
+ if(a==="hwSet"){st.hwOpen=true;return hwSetText(($("#hwText").value||"").trim());}
+ if(a==="hwCopy"){const p=L.find(x=>x.hw_id===b.dataset.hw&&x.student===b.dataset.c);if(p)hwCopyText(hwMsg(p),"cho "+p.student);return true;}
+ if(a==="hwCopyAll"){const t=L.filter(x=>x.hw_id===b.dataset.hw).map(hwMsg).join("\n");hwCopyText(t,"cả lớp");return true;}
+ return false;
+}
+app.addEventListener("change",e=>{const x=e.target;if(x.id!=="hwFile"||!x.files||!x.files[0])return;const f=x.files[0],rd=new FileReader();st.hwOpen=true;
+ rd.onload=()=>{const t=String(rd.result||"");const box=$("#hwText");if(box)box.value=t;hwSetText(t.trim());};
+ rd.onerror=()=>{say("hw",false,"Không đọc được file này. Chị mở file bằng Notepad, copy hết rồi dán vào ô.");draw();};
+ rd.readAsText(f,"utf-8");});
 /* M2 (187): đề thi thử có giờ của các em, view v_anh_mocks_chi */
 function mocksChiHTML(mem){
  const head=`<h2>Đề thi thử <span class="mut small" style="font-weight:500">· 60 phút, ghép từ câu em chưa gặp; điểm /10, từng phần, sao (chờ = chưa xong nhiệm vụ hôm đó)</span></h2>`;
@@ -602,6 +682,7 @@ app.addEventListener("click",e=>{
   else if(a==="range"){const t=todayVN(),d=b.dataset.d;go(Object.assign({},st.route,d==="all"?{from:"2026-01-01",to:t}:{from:addDays(t,-(+d-1)),to:t}));}
   else if(a==="login")doLogin();
   else if(a==="tab")go(b.dataset.t?{tab:b.dataset.t}:{});
+  else if(a.indexOf("hw")===0)hwAct(a,b);
   else if(!v4Act(a,b))loopAct(a,b);
   return;}
  const c=e.target.closest(".stu[data-em]");if(c&&!e.target.closest("a"))go({em:c.dataset.em});

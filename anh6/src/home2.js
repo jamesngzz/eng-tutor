@@ -160,7 +160,7 @@ function h2Paint(){
  ensure();v3Style();misStyle();mkStyle();if(typeof dictStyle==="function")dictStyle();
  const k=h2Pick(),sy=window.scrollY;
  document.body.dataset.view="home";
- app.innerHTML=`<div class="home home2"><div id="homeMain"><div class="h2-hello">Chào ${esc(S.nick||("bạn số "+String(S.code).replace(/^A6-/,"")))} 👋</div>${kcCard()}${h2Next(k)}${h2More(k)}</div><div id="homeSide">${h2Side(k)}</div></div>`;
+ app.innerHTML=`<div class="home home2"><div id="homeMain">${typeof hwCard==="function"?hwCard():""}<div class="h2-hello">Chào ${esc(S.nick||("bạn số "+String(S.code).replace(/^A6-/,"")))} 👋</div>${kcCard()}${h2Next(k)}${h2More(k)}</div><div id="homeSide">${h2Side(k)}</div></div>`;
  document.querySelectorAll('input[name=wh]').forEach(r=>r.onchange=e=>{S.where=e.target.value;save();});
  try{H2_kb();const kb=document.getElementById("kbCard"),hm=document.getElementById("homeMain");if(kb&&hm)hm.appendChild(kb);}catch(e){}
  [["week","weekCard"],["class","classCard"]].forEach(([w,id])=>{if(document.getElementById(id)&&!V3.viewed[w]){V3.viewed[w]=1;emit("goal_view",{which:w});}});

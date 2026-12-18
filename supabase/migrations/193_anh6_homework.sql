@@ -1,7 +1,7 @@
 -- 193 (18/12) · Bài về nhà bắt buộc (HUONG_DAN_TECH_w52.md §5–6, cấu hình mẫu anh6/t027-v2/w52/hw_2026-12-20.json).
 --  * Bảng homework (một dòng / hw_id + em): chị nạp bằng anh_hw_set(p_json) (định dạng file hw_*.json). RLS bật, chỉ chị SELECT.
 --  * Tiến độ KHÔNG lưu riêng: anh__hw_eval tính lại từ events / star_ledger mỗi lần (anh__hw_progress, anh_hw_status, anh_hw_report).
---  * Luật chống làm vội (§5.3): một câu trả lời chỉ được tính khi active_ms ≥ 4000 (câu tự gõ: item_t txt/ord) / 2000 (trắc nghiệm),
+--  * Luật chống làm vội (§5.3): câu có payload.rush = true (web đánh dấu) là vội; ngoài ra một câu trả lời chỉ được tính khi active_ms ≥ 4000 (câu tự gõ: item_t txt/ord) / 2000 (trắc nghiệm),
 --    và câu txt có độ dài câu em gõ (resps[0]) ≥ 40% độ dài đáp án (payload.key). Câu còn lại là RUSH (đếm, không tính).
 --  * Sao: phần tự chọn (bộ đề, đề thi thử không thuộc bài về nhà) thành sao chờ tới khi xong bài về nhà (trigger trên star_ledger +
 --    bảng homework_holds); xong hết trước hạn → +bonus_stars một lần (kind hw_bonus, reason_key hw:<hw_id>), server tự kiểm.
@@ -96,7 +96,8 @@ begin
        and coalesce(e.payload->>'mode', '') <> 'mock' and coalesce(e.payload->>'id', '') <> ''),
   r0 as (
     select a.*, a.p->>'id' id,
-      (a.ms < case when a.t in ('txt', 'ord') then t_typed else t_mcq end
+      (coalesce((a.p->>'rush')::boolean, false)   -- web đã đánh dấu vội (192: câu gõ rác; hw.js)
+       or a.ms < case when a.t in ('txt', 'ord') then t_typed else t_mcq end
        or (a.t = 'txt' and char_length(btrim(coalesce(a.p->'resps'->>0, a.p->>'ans', '')))
                            < minlen * char_length(btrim(coalesce(a.p->>'key', ''))))) rush,
       row_number() over (partition by a.p->>'id' order by a.ts, a.eid) rn
@@ -139,7 +140,7 @@ begin
           left join jsonb_to_recordset(ids) x(id text, t_ok timestamptz, n_rush int) on x.id = w.id;
         tot := jsonb_array_length(coalesce(b->'ids', '[]'::jsonb));
         used := used || array(select jsonb_array_elements_text(coalesce(b->'ids', '[]'::jsonb)));
-        r := r || jsonb_build_object('done', d, 'total', tot, 'rush', rsh, 'done_ids', lst,
+        r := r || jsonb_build_object('done', d, 'total', tot, 'rush', rsh, 'done_ids', lst, 'ids', coalesce(b->'ids', '[]'::jsonb),
                                      'completed_at', case when d >= tot then tdone end);
       elsif k in ('kp', 'dang') then
         r := r || (select jsonb_build_object('done', least(q.d, q.n), 'total', q.n, 'rush', q.rsh, 'done_ids', q.lst,
