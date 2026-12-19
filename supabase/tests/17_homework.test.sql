@@ -2,6 +2,8 @@
 -- mission/mock/verify, fallback đề thi thử, trễ hạn, thưởng một lần, sao tự chọn thành sao chờ tới khi xong. Quyền.
 begin;
 select plan(38);
+-- 194 đặt ngưỡng chống vội = 0; test này vẫn kiểm cơ chế với ngưỡng cũ (trong giao dịch, rollback)
+update app_settings set value = value || '{"typed_ms":4000,"mcq_ms":2000,"min_len":0.4}'::jsonb where key = 'hw_rules';
 
 delete from homework_holds where student_code = 'A6-03';
 delete from homework where student = 'A6-03';

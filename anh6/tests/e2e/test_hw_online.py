@@ -1,6 +1,6 @@
 """e2e bài về nhà bắt buộc (w52, migration 193) trên Supabase local + build/local:
 chị nạp bài bằng anh_hw_set (định dạng hw_*.json) → em mới đăng nhập: thẻ "Bài về nhà bắt buộc · hạn …" đứng đầu cột trái,
-tiến độ 0/2; bấm Làm block items: câu đầu làm vội → nhắc "Em làm chậm lại / viết đủ câu nhé", câu quay lại cuối phần;
+tiến độ 0/2; bấm Làm block items: làm nhanh vẫn được tính (19/12 bỏ luật chống làm vội);
 làm kỹ → server tính (anh__hw_progress 2/2, RUSH 1), thẻ hiện ✓. Dọn: các dòng homework của em E2E."""
 import datetime as dt
 import time
@@ -63,16 +63,12 @@ def test_hw_the_tren_cung_va_cau_voi_quay_lai(page, site, chi, db):
 
         pg.click("#hwGo0")
         pg.wait_for_selector("#hwQ")
-        first = answer_now(pg, 0)                      # làm vội
-        pg.wait_for_selector("#hwRush")
-        assert "Em làm chậm lại / viết đủ câu nhé" in pg.inner_text("#hwRush")
-        assert pg.evaluate("HW.run.q.length") == 3, "câu vội quay lại cuối phần"
-        pg.click("#nxt")
-        answer_now(pg, 8000)                           # câu thứ hai, làm kỹ
+        # 19/12 (chị): bỏ luật chống làm vội — câu làm nhanh vẫn được tính, không quay lại
+        answer_now(pg, 0)
         assert pg.locator("#hwRush").count() == 0
+        assert pg.evaluate("HW.run.q.length") == 2, "không thêm câu quay lại"
         pg.click("#nxt")
-        again = answer_now(pg, 8000)                   # câu vội quay lại, lần này kỹ
-        assert again["id"] == first["id"]
+        answer_now(pg, 0)
         assert pg.locator("#hwRush").count() == 0
         pg.click("#nxt")
         pg.wait_for_selector("#hwDoneScr")
@@ -80,9 +76,9 @@ def test_hw_the_tren_cung_va_cau_voi_quay_lai(page, site, chi, db):
 
         p = q(db, "select anh__hw_progress(%s, 'hw-e2e')", code)[0][0]
         b0 = p["blocks"][0]
-        assert (b0["done"], b0["total"], b0["rush"], b0["complete"]) == (2, 2, 1, True), b0
+        assert (b0["done"], b0["total"], b0["rush"], b0["complete"]) == (2, 2, 0, True), b0
         ev = q(db, "select payload from events where student_code=%s and kind='answer' and payload->>'mode'='hw' order by id", code)
-        assert [e[0]["rush"] for e in ev] == [True, False, False] and all(e[0]["hw_id"] == "hw-e2e" and e[0]["hw_block"] == 0 for e in ev)
+        assert [e[0]["rush"] for e in ev] == [False, False] and all(e[0]["hw_id"] == "hw-e2e" and e[0]["hw_block"] == 0 for e in ev)
 
         pg.evaluate("home()")
         pg.evaluate("hwLoad(true)")

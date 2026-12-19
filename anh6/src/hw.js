@@ -184,6 +184,7 @@ function hwShow(){
  bindItem(it);
 }
 function hwIsRush(it,resp,act){
+ return false;   // 19/12 (chị): bỏ luật chống làm vội của bài về nhà — active_ms không đếm lúc em đọc đoạn văn nên câu đọc điền từ bị tính vội oan
  const typed=it.t==="txt"||it.t==="ord";
  if(act<(typed?HW_TYPED_MS:HW_MCQ_MS))return true;
  if(it.t==="txt"){const key=String(answerText(it)||"").trim();if(String(resp||"").trim().length<HW_MIN_LEN*key.length)return true;}

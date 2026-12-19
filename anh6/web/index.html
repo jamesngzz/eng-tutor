@@ -451,7 +451,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "14f1673", "cv": "21b75663d23b", "env": "prod"};
+const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "fc80e2c", "cv": "21b75663d23b", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -9160,6 +9160,7 @@ function hwShow(){
  bindItem(it);
 }
 function hwIsRush(it,resp,act){
+ return false;   // 19/12 (chị): bỏ luật chống làm vội của bài về nhà — active_ms không đếm lúc em đọc đoạn văn nên câu đọc điền từ bị tính vội oan
  const typed=it.t==="txt"||it.t==="ord";
  if(act<(typed?HW_TYPED_MS:HW_MCQ_MS))return true;
  if(it.t==="txt"){const key=String(answerText(it)||"").trim();if(String(resp||"").trim().length<HW_MIN_LEN*key.length)return true;}
