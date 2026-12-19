@@ -451,7 +451,7 @@ body[data-view=quiz] #act>.row>button.big{margin:4px 0}
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const CONFIG={"supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "963b9e6", "cv": "21b75663d23b", "env": "prod"};
+const CONFIG={"b": "3547e432c847", "supabase_url": "https://bjgxvifobtxvvsecmgva.supabase.co", "supabase_anon_key": "sb_publishable_LIH7FZRDBIUGDnD9pNy-ZA_0F99ppWQ", "v": "86ffd04", "cv": "21b75663d23b", "env": "prod"};
 "use strict";
 /* ============ Tầng B: các dạng của đề HK1 Tiếng Anh 6 (Global Success U1–6) ============
    w = trọng số ước tính (điểm/10) — GIẢ THUYẾT, chỉnh khi có cấu trúc đề thật của trường */
@@ -9412,6 +9412,21 @@ hook("home",function(o,a){
  try{if(document.getElementById("homeMain"))h2Paint();}catch(e){console.warn("home2",e);}
  return r;
 });
+/* 19/12: tự cập nhật bản web. Các em hay để trang mở cả ngày nên vẫn chạy bản cũ sau khi deploy.
+   build.py ghi web/version.json {b} = mã bản dựng (băm nội dung) và CONFIG.b. Cứ 3 phút và mỗi lần quay lại tab,
+   web hỏi version.json; khác bản đang chạy thì tải lại ngay nếu em đang ở trang chủ, còn đang làm bài thì đợi lúc về trang chủ.
+   Hàng chờ sự kiện và state đã lưu trong máy nên tải lại không mất gì. Mở bằng file:// thì bỏ qua. */
+const AU={stale:false,busy:false};
+function auReload(){try{if(typeof save==="function"&&S)save();}catch(e){}location.reload();}
+function auOnHome(){return document.body&&document.body.dataset.view==="home";}
+async function auCheck(){
+ if(AU.busy||!CONFIG.b||location.protocol==="file:")return;AU.busy=true;
+ try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&j.b&&j.b!==CONFIG.b){AU.stale=true;if(auOnHome())auReload();}}}catch(e){}
+ AU.busy=false;
+}
+setInterval(auCheck,180000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)auCheck();});
+hook("home",function(o,a){if(AU.stale)return auReload();return o.apply(this,a);});
 
 anh6Start();
 </script>
