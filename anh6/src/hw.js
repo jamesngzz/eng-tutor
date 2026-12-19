@@ -180,7 +180,7 @@ function hwShow(){
  <div class="bar"><i style="width:${tt.t?Math.round(100*tt.n/tt.t):0}%"></i></div>
  <div class="card" id="hwQ">${itemHTML(it,curOpts,false)}<div id="fb"></div>
  <div id="act"><button class="pri big" id="chk" onclick="hwCheck()">Kiểm tra</button></div></div>
- <p class="mut small">Câu làm vội (bấm quá nhanh, hoặc câu viết thiếu chữ) không được tính và sẽ quay lại cuối phần.</p>`);
+ `);
  bindItem(it);
 }
 function hwIsRush(it,resp,act){
@@ -205,10 +205,26 @@ function hwCheck(){
  else{r.req[it.id]=(r.req[it.id]||0)+1;if(r.req[it.id]<=HW_REQ_MAX)r.q.push(x);}
  save();
  lockItem();if(it.t==="mcq"||it.t==="err")markOpts(it,sel);
- $("#fb").innerHTML=(ok?`<div class="fb ok"><b>Đúng rồi!</b> ${esc(it.ex||"")}</div>`:`<div class="fb bad"><b>Đáp án: ${ul(answerText(it))}</b><div style="margin-top:4px">${esc(it.ex||"")}</div></div>`)
+ $("#fb").innerHTML=(ok?`<div class="fb ok"><b>Đúng rồi!</b> ${esc(it.ex||"")}</div>`:`<div class="fb bad"><b>Chưa đúng.</b> Đáp án: <b>${ul(answerText(it))}</b>${hwDiffWords(it,resp)}<div style="margin-top:4px">${esc(it.ex||"")}</div></div>`)
   +(rush?`<div class="hw-rush" id="hwRush">Em làm chậm lại / viết đủ câu nhé. Câu này chưa được tính, sẽ quay lại cuối phần.</div>`:"");
  r.pos++;
  $("#act").innerHTML=`<button class="pri big" id="nxt" onclick="hwShow()">${r.pos<r.q.length?"Câu tiếp →":"Xong phần này"}</button>`;focusNext();
+}
+/* 19/12: câu tự gõ sai → chỉ rõ chữ em viết khác đáp án (ví dụ sai chính tả "dificult" → "difficult"), để em không tưởng mình đúng */
+function hwDiffWords(it,resp){
+ if(it.t!=="txt")return"";
+ const tok=x=>String(x||"").toLowerCase().replace(/[^a-z0-9' ]+/g," ").split(/\s+/).filter(Boolean);
+ const ans=(Array.isArray(it.ans)?it.ans:[it.ans]).map(tok),rw=tok(resp);if(!rw.length)return"";
+ const bag=a=>a.reduce((m,w)=>(m[w]=(m[w]||0)+1,m),{});
+ const pick=ans.map(a=>{const b=bag(a),r=bag(rw),miss=[],extra=[];
+   for(const w in b){for(let i=(r[w]||0);i<b[w];i++)miss.push(w);} for(const w in r){for(let i=(b[w]||0);i<r[w];i++)extra.push(w);}
+   return{miss,extra,cost:miss.length+extra.length};}).sort((x,y)=>x.cost-y.cost)[0];
+ if(!pick||!pick.cost||pick.cost>6)return"";
+ const ed=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[b.length];};
+ const parts=[],miss=pick.miss.slice();
+ pick.extra.forEach(w=>{const k=miss.findIndex(m=>ed(w,m)<=2);if(k>=0){parts.push(`<s>${esc(w)}</s> → <b>${esc(miss[k])}</b> (sai chính tả)`);miss.splice(k,1);}else parts.push(`thừa <s>${esc(w)}</s>`);});
+ miss.forEach(m=>parts.push(`thiếu <b>${esc(m)}</b>`));
+ return parts.length?`<div style="margin-top:6px" id="hwDiff">Chỗ em viết khác đáp án: ${parts.join(" · ")}</div>`:"";
 }
 function hwPause(){HW.run=null;home();}
 function hwRunEnd(){
