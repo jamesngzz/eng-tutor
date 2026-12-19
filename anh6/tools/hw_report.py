@@ -34,6 +34,11 @@ def eval_sql():
     if not m:
         sys.exit("Không tìm thấy khối @@HW_EVAL trong " + str(MIG))
     body = m.group(1).replace("create or replace function anh__hw_eval(", "create or replace function pg_temp.anh__hw_eval(")
+    # 195 (19/12): chỉ coi là vội khi có rush_why (câu gõ rác); giữ khớp với hàm đang chạy trên database
+    old = "(coalesce((a.p->>'rush')::boolean, false)   -- web đã đánh dấu vội (192: câu gõ rác; hw.js)"
+    if old not in body:
+        sys.exit("Khối @@HW_EVAL khác bản 193 — cập nhật hw_report.py theo migration mới nhất")
+    body = body.replace(old, "(coalesce((a.p->>'rush')::boolean, false) and a.p ? 'rush_why'")
     if "pg_temp.anh__hw_eval(" not in body:
         sys.exit("Khối @@HW_EVAL không đúng mẫu")
     return body
